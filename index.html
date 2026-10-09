@@ -527,23 +527,24 @@
                 <p class="text-gray-400 mt-3">Certified by ACE, ISSA, and K11 ready to coach you toward your dream transformation.</p>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
                 <template x-for="coach in trainers" :key="coach.id">
-                    <div class="bg-gray-800 rounded-3xl p-6 border border-gray-700 text-center flex flex-col justify-between hover:border-orange-500 transition">
+                    <div class="bg-gray-800 rounded-3xl p-6 border border-gray-700 text-center flex flex-col justify-between hover:border-orange-500 transition shadow-xl hover:shadow-orange-500/10 group">
                         <div>
-                            <div class="relative w-32 h-32 mx-auto mb-5 rounded-2xl overflow-hidden border-2 border-orange-500 shadow-lg">
+                            <div class="relative w-36 h-36 mx-auto mb-5 rounded-2xl overflow-hidden border-2 border-orange-500 shadow-lg group-hover:scale-105 transition-transform duration-300">
                                 <img :src="coach.image" :alt="coach.name" class="w-full h-full object-cover">
                             </div>
                             <h3 class="text-xl font-bold text-white mb-1" x-text="coach.name"></h3>
                             <p class="text-xs text-orange-400 font-semibold mb-2" x-text="coach.role"></p>
-                            <p class="text-xs text-gray-400 mb-4" x-text="coach.bio"></p>
+                            <p class="text-xs text-gray-400 mb-4 leading-relaxed" x-text="coach.bio"></p>
                             <div class="flex justify-center items-center gap-2 text-xs text-gray-300 mb-5">
-                                <span class="bg-gray-900 px-2.5 py-1 rounded-lg" x-text="coach.experience"></span>
-                                <span class="bg-gray-900 px-2.5 py-1 rounded-lg text-amber-400"><i class="fa-solid fa-star"></i> <span x-text="coach.rating"></span></span>
+                                <span class="bg-gray-900 px-3 py-1.5 rounded-lg border border-gray-700/60 font-medium" x-text="coach.experience"></span>
+                                <span class="bg-gray-900 px-3 py-1.5 rounded-lg text-amber-400 border border-gray-700/60 font-semibold"><i class="fa-solid fa-star text-xs"></i> <span x-text="coach.rating"></span></span>
                             </div>
                         </div>
-                        <button @click="openCoachBookingModal(coach)" class="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold py-2.5 rounded-xl transition shadow-lg text-sm">
-                            Book Session (₹999)
+                        <button @click="openCoachBookingModal(coach)" class="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold py-2.5 rounded-xl transition shadow-lg text-sm flex items-center justify-center gap-2">
+                            <i class="fa-regular fa-calendar-check text-xs"></i>
+                            <span>Book Session (₹999 / Free on PRO+)</span>
                         </button>
                     </div>
                 </template>
@@ -1648,6 +1649,8 @@
                             <option value="Priya Sundaram">Priya Sundaram</option>
                             <option value="Arun Karthik">Arun Karthik</option>
                             <option value="Sneha Reddy">Sneha Reddy</option>
+                            <option value="Kavitha Raman">Kavitha Raman</option>
+                            <option value="Devendra Patel">Devendra Patel</option>
                             <option value="General Floor">General Floor</option>
                         </select>
                     </div>
@@ -1839,10 +1842,12 @@
                 ],
 
                 trainers: [
-                    { id: 1, name: 'Vikram Singh', role: 'Head Strength & Hypertrophy Coach', experience: '8+ Years Exp', rating: '4.9 (120+)', bio: 'Specializes in powerlifting overload, hypertrophy, and spine rehabilitation.', image: 'https://images.unsplash.com/photo-1568602471122-7832951cc4c5?w=300&auto=format&fit=crop&q=80' },
-                    { id: 2, name: 'Priya Sundaram', role: 'Yoga & Functional Mobility Lead', experience: '6+ Years Exp', rating: '5.0 (95+)', bio: 'Certified in Ashtanga yoga, postural correction, and functional flexibility.', image: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=300&auto=format&fit=crop&q=80' },
-                    { id: 3, name: 'Arun Karthik', role: 'CrossFit & Fat Loss Specialist', experience: '7+ Years Exp', rating: '4.8 (88+)', bio: 'Expert in high-intensity metabolic conditioning and endurance athletic prep.', image: 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=300&auto=format&fit=crop&q=80' },
-                    { id: 4, name: 'Sneha Reddy', role: 'Clinical Sports Nutritionist', experience: '5+ Years Exp', rating: '4.9 (110+)', bio: 'Helping athletes & women build lean muscle and metabolic health.', image: 'https://images.unsplash.com/photo-1594744803329-e58b31de8bf5?w=300&auto=format&fit=crop&q=80' }
+                    { id: 1, name: 'Vikram Singh', role: 'Head Strength & Hypertrophy Coach', experience: '8+ Years Exp', rating: '4.9 (120+)', bio: 'Specializes in powerlifting overload, hypertrophy, and spine rehabilitation.', image: './assets/trainers/vikram_singh.jpg' },
+                    { id: 2, name: 'Priya Sundaram', role: 'Yoga & Functional Mobility Lead', experience: '6+ Years Exp', rating: '5.0 (95+)', bio: 'Certified in Ashtanga yoga, postural correction, and functional flexibility.', image: './assets/trainers/priya_sundaram.jpg' },
+                    { id: 3, name: 'Arun Karthik', role: 'CrossFit & Fat Loss Specialist', experience: '7+ Years Exp', rating: '4.8 (88+)', bio: 'Expert in high-intensity metabolic conditioning, athletic agility, and rapid fat loss.', image: './assets/trainers/arun_karthik.jpg' },
+                    { id: 4, name: 'Sneha Reddy', role: 'Clinical Sports Nutritionist', experience: '5+ Years Exp', rating: '4.9 (110+)', bio: 'Helping athletes & women build lean muscle, hormonal balance, and metabolic health.', image: './assets/trainers/sneha_reddy.jpg' },
+                    { id: 5, name: 'Kavitha Raman', role: 'Olympic Weightlifting & Calisthenics Coach', experience: '6+ Years Exp', rating: '4.9 (105+)', bio: 'National weightlifting medalist specializing in clean & jerk technique, bodyweight gymnastic strength, and joint mobility.', image: './assets/trainers/kavitha_raman.jpg' },
+                    { id: 6, name: 'Devendra Patel', role: 'MMA, Boxing & Combat Conditioning Specialist', experience: '9+ Years Exp', rating: '5.0 (130+)', bio: 'Elite combat conditioning coach training agility footwork, explosive striking circuits, and cardio endurance.', image: './assets/trainers/devendra_patel.jpg' }
                 ],
 
                 classes: [
@@ -1850,8 +1855,9 @@
                     { id: 102, title: 'CrossFit WOD & Sleds', category: 'High Intensity', trainer: 'Arun Karthik', time: '07:30 AM', day: 'today', spots: 2, totalSpots: 14, desc: 'Cardiovascular grind combining prowler sleds, kettlebells, and bar work.' },
                     { id: 103, title: 'Bollywood Zumba Burn', category: 'Dance Fitness', trainer: 'Ananya S.', time: '06:00 PM', day: 'today', spots: 8, totalSpots: 20, desc: 'High energy dance cardio burning up to 600 calories with Bollywood beats.' },
                     { id: 104, title: 'HIIT & Core Shred', category: 'Strength Circuit', trainer: 'Vikram Singh', time: '07:00 PM', day: 'today', spots: 6, totalSpots: 18, desc: 'Full abdominal and metabolic conditioning circuit with battle ropes.' },
-                    { id: 105, title: 'Olympic Lifting Clinic', category: 'Strength', trainer: 'Vikram Singh', time: '08:00 AM', day: 'tomorrow', spots: 5, totalSpots: 10, desc: 'Clean & jerk and snatch bar technique breakdown for athletes.' },
-                    { id: 106, title: 'Ice Bath Recovery Circle', category: 'Wellness', trainer: 'Priya Sundaram', time: '09:30 AM', day: 'weekend', spots: 7, totalSpots: 12, desc: 'Guided breathwork followed by 3-minute 3°C cold plunge tubs.' }
+                    { id: 105, title: 'Olympic Lifting Clinic', category: 'Strength', trainer: 'Kavitha Raman', time: '08:00 AM', day: 'tomorrow', spots: 5, totalSpots: 10, desc: 'Clean & jerk and snatch bar technique breakdown for athletes.' },
+                    { id: 106, title: 'Combat Boxing & Agility', category: 'High Intensity', trainer: 'Devendra Patel', time: '05:30 PM', day: 'tomorrow', spots: 6, totalSpots: 15, desc: 'Footwork agility, heavy bag power drills, and reflex slip conditioning.' },
+                    { id: 107, title: 'Ice Bath Recovery Circle', category: 'Wellness', trainer: 'Priya Sundaram', time: '09:30 AM', day: 'weekend', spots: 7, totalSpots: 12, desc: 'Guided breathwork followed by 3-minute 3°C cold plunge tubs.' }
                 ],
 
                 products: [
@@ -2309,9 +2315,9 @@
                     { id: 3, name: 'Karthik Ramasamy', initials: 'KR', memberId: 'SED-88423', location: 'T. Nagar, Chennai', plan: 'Normal (Gym Only)', validTill: '12 Nov 2026', attendanceCount: 16, totalDays: 30, streak: 3, lastCheckIn: 'Yesterday, 06:45 PM', coach: 'General Floor', phone: '9840288423', status: 'Expiring in 3d' },
                     { id: 4, name: 'Deepika Subramanian', initials: 'DS', memberId: 'SED-88424', location: 'Koramangala, BLR', plan: 'PRO+ VIP (Annual)', validTill: '05 Dec 2027', attendanceCount: 28, totalDays: 30, streak: 21, lastCheckIn: 'Today, 08:00 AM', coach: 'Sneha Reddy', phone: '9880388424', status: 'Active' },
                     { id: 5, name: 'Siddharth Menon', initials: 'SM', memberId: 'SED-88425', location: 'Anna Nagar, Chennai', plan: 'PRO (Quarterly)', validTill: '28 Oct 2026', attendanceCount: 19, totalDays: 30, streak: 5, lastCheckIn: 'Yesterday, 07:15 PM', coach: 'Arun Karthik', phone: '9840488425', status: 'Active' },
-                    { id: 6, name: 'Pooja Narayanan', initials: 'PN', memberId: 'SED-88426', location: 'T. Nagar, Chennai', plan: 'Normal (Both Gym + Classes)', validTill: '18 Dec 2026', attendanceCount: 14, totalDays: 30, streak: 2, lastCheckIn: '2 days ago', coach: 'Priya Sundaram', phone: '9840588426', status: 'Active' },
+                    { id: 6, name: 'Pooja Narayanan', initials: 'PN', memberId: 'SED-88426', location: 'T. Nagar, Chennai', plan: 'Normal (Both Gym + Classes)', validTill: '18 Dec 2026', attendanceCount: 14, totalDays: 30, streak: 2, lastCheckIn: '2 days ago', coach: 'Kavitha Raman', phone: '9840588426', status: 'Active' },
                     { id: 7, name: 'Vignesh Balaji', initials: 'VB', memberId: 'SED-88427', location: 'Indiranagar, BLR', plan: 'PRO+ VIP (Annual)', validTill: '14 Feb 2027', attendanceCount: 25, totalDays: 30, streak: 11, lastCheckIn: 'Today, 06:00 AM', coach: 'Vikram Singh', phone: '9880688427', status: 'Active' },
-                    { id: 8, name: 'Divya Krishnan', initials: 'DK', memberId: 'SED-88428', location: 'Koramangala, BLR', plan: 'PRO (Quarterly)', validTill: '30 Nov 2026', attendanceCount: 20, totalDays: 30, streak: 6, lastCheckIn: 'Today, 09:15 AM', coach: 'Sneha Reddy', phone: '9880788428', status: 'Active' }
+                    { id: 8, name: 'Divya Krishnan', initials: 'DK', memberId: 'SED-88428', location: 'Koramangala, BLR', plan: 'PRO (Quarterly)', validTill: '30 Nov 2026', attendanceCount: 20, totalDays: 30, streak: 6, lastCheckIn: 'Today, 09:15 AM', coach: 'Devendra Patel', phone: '9880788428', status: 'Active' }
                 ],
 
                 bookedSessions: [
