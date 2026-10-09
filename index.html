@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>sed fitness | Premium Fitness & Wellness Club (Chennai & Bangalore)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {
+                            DEFAULT: '#111827',
+                            card: '#1f2937',
+                            border: '#374151'
+                        },
+                        sed: {
+                            orange: '#f97316',
+                            yellow: '#f59e0b',
+                            darkorange: '#ea580c'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Alpine.js for reactivity -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #111827; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #374151; border-radius: 3px; }
+    </style>
+</head>
+<body class="bg-[#111827] text-gray-100 min-h-screen flex flex-col custom-scrollbar" x-data="sedGymApp()">
+
+    <div class="bg-gradient-to-r from-orange-600 to-amber-600 text-white text-xs sm:text-sm py-2 px-4 text-center font-medium flex justify-center items-center gap-2">
+        <span>🔥 <strong>Festival Special Offer:</strong> Join 12 Months Membership & Get 1 Month FREE + Free Diet Plan! Use Code: <span class="bg-black/30 px-2 py-0.5 rounded font-bold">FESTIVE13</span></span>
+        <button @click="currentTab = 'memberships'" class="underline hover:text-gray-200 hidden md:inline">Claim Now</button>
+    </div>
+
+    <header class="sticky top-0 z-50 bg-[#111827]/95 backdrop-blur-md border-b border-gray-800 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <!-- Brand Logo -->
+                <div class="flex items-center gap-3 cursor-pointer" @click="currentTab = 'home'">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center shadow-lg shadow-orange-500/30">
+                        <i class="fa-solid fa-dumbbell text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <span class="text-2xl font-black tracking-wider text-white">SED<span class="text-orange-500">FITNESS</span></span>
+                        <span class="block text-[10px] tracking-widest text-gray-400 font-semibold uppercase">India Wellness Club</span>
+                    </div>
+                </div>
+
+                <!-- Desktop Navigation Links -->
+                <nav class="hidden xl:flex items-center space-x-6 text-sm font-medium">
+                    <button @click="currentTab = 'home'" :class="currentTab === 'home' ? 'text-orange-500 font-bold' : 'text-gray-300 hover:text-orange-400'" class="transition">Home</button>
+                    <button @click="currentTab = 'memberships'" :class="currentTab === 'memberships' ? 'text-orange-500 font-bold' : 'text-gray-300 hover:text-orange-400'" class="transition">Memberships</button>
+                    <button @click="currentTab = 'facilities'" :class="currentTab === 'facilities' ? 'text-orange-500 font-bold' : 'text-gray-300 hover:text-orange-400'" class="transition">Facilities</button>
+                    <button @click="currentTab = 'trainers'" :class="currentTab === 'trainers' ? 'text-orange-500 font-bold' : 'text-gray-300 hover:text-orange-400'" class="transition">Trainers</button>
+                    <button @click="currentTab = 'programs'" :class="currentTab === 'programs' ? 'text-orange-500 font-bold' : 'text-gray-300 hover:text-orange-400'" class="transition">Programs</button>
+                    <button @click="currentTab = 'workout'" :class="currentTab === 'workout' ? 'text-orange-500 font-bold' : 'text-gray-300 hover:text-orange-400'" class="transition">Workout & Diet</button>
+                    <button @click="currentTab = 'store'" :class="currentTab === 'store' ? 'text-orange-500 font-bold' : 'text-gray-300 hover:text-orange-400'" class="transition flex items-center gap-1">Store <span class="bg-orange-500 text-white text-[10px] px-1.5 py-0.5 rounded-full" x-text="cart.length"></span></button>
+                    <template x-if="isLoggedIn">
+                        <div class="flex items-center space-x-4">
+                            <button @click="currentTab = 'dashboard'" :class="currentTab === 'dashboard' ? 'text-orange-500 font-bold' : 'text-gray-300 hover:text-orange-400'" class="transition">Dashboard</button>
+                            <button @click="currentTab = 'admin'" :class="currentTab === 'admin' ? 'text-orange-500 font-bold' : 'text-gray-300 hover:text-orange-400'" class="transition text-amber-400 flex items-center gap-1"><i class="fa-solid fa-shield-halved"></i> Admin</button>
+                        </div>
+                    </template>
+                    <button @click="currentTab = 'contact'" :class="currentTab === 'contact' ? 'text-orange-500 font-bold' : 'text-gray-300 hover:text-orange-400'" class="transition">Contact</button>
+                </nav>
+
+                <!-- Right Actions (Auth & Cart & Mobile Menu) -->
+                <div class="hidden xl:flex items-center space-x-4">
+                    <!-- Cart Button -->
+                    <button @click="showCartDrawer = true" class="relative p-2.5 text-gray-300 hover:text-orange-500 bg-gray-800 hover:bg-gray-700 rounded-xl transition">
+                        <i class="fa-solid fa-cart-shopping text-lg"></i>
+                        <span x-show="cart.length > 0" class="absolute -top-1 -right-1 bg-orange-500 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center" x-text="cart.length"></span>
+                    </button>
+
+                    <!-- Notification Bell with Popover -->
+                    <div class="relative">
+                        <button @click="showNotifications = !showNotifications" class="relative p-2.5 text-gray-300 hover:text-orange-500 bg-gray-800 hover:bg-gray-700 rounded-xl transition">
+                            <i class="fa-solid fa-bell text-lg"></i>
+                            <span class="absolute -top-1 -right-1 bg-amber-500 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">3</span>
+                        </button>
+                        <!-- Notifications Dropdown -->
+                        <div x-show="showNotifications" @click.outside="showNotifications = false" x-transition class="absolute right-0 mt-3 w-80 bg-gray-900 border border-gray-700 rounded-2xl shadow-2xl p-4 z-50 space-y-3">
+                            <div class="flex items-center justify-between border-b border-gray-800 pb-2">
+                                <h4 class="font-bold text-sm text-white flex items-center gap-2"><i class="fa-solid fa-bell text-amber-500"></i> Notifications</h4>
+                                <span class="text-[10px] bg-orange-500/20 text-orange-400 px-2 py-0.5 rounded-full font-bold">3 Unread</span>
+                            </div>
+                            <div class="space-y-2.5 text-xs">
+                                <div class="p-2.5 rounded-xl bg-gray-800/80 hover:bg-gray-800 border border-gray-700/60 transition">
+                                    <div class="flex items-center gap-1.5 font-bold text-orange-400 mb-1">
+                                        <i class="fa-solid fa-fire"></i> Festival Offer Active
+                                    </div>
+                                    <p class="text-gray-300">Get 1 month free on any 12-month membership plan with code <span class="text-white font-mono font-bold">FESTIVE13</span>.</p>
+                                </div>
+                                <div class="p-2.5 rounded-xl bg-gray-800/80 hover:bg-gray-800 border border-gray-700/60 transition">
+                                    <div class="flex items-center gap-1.5 font-bold text-amber-400 mb-1">
+                                        <i class="fa-solid fa-dumbbell"></i> New Trainer Slot Open
+                                    </div>
+                                    <p class="text-gray-300">Vikram Singh has slots open today at the Anna Nagar branch from 6 PM to 8 PM.</p>
+                                </div>
+                                <div class="p-2.5 rounded-xl bg-gray-800/80 hover:bg-gray-800 border border-gray-700/60 transition">
+                                    <div class="flex items-center gap-1.5 font-bold text-green-400 mb-1">
+                                        <i class="fa-solid fa-tag"></i> Store Discount
+                                    </div>
+                                    <p class="text-gray-300">Whey Protein Isolate is currently ₹2,499 with free shaker on orders over ₹1,999.</p>
+                                </div>
+                            </div>
+                            <button @click="showNotifications = false; toast('All notifications marked as read')" class="w-full text-center text-[11px] text-gray-400 hover:text-orange-400 font-semibold pt-1">Mark all as read</button>
+                        </div>
+                    </div>
+
+                    <template x-if="!isLoggedIn">
+                        <div class="flex items-center space-x-3">
+                            <button @click="showLoginModal = true" class="text-sm font-semibold text-gray-300 hover:text-white px-4 py-2 rounded-xl hover:bg-gray-800 transition">Login</button>
+                            <button @click="currentTab = 'memberships'" class="bg-gradient-to-r from-orange-500 to-amber-500 text-white text-sm font-bold px-5 py-2.5 rounded-xl shadow-lg shadow-orange-500/20 hover:shadow-orange-500/40 hover:scale-105 transition transform">Join Now</button>
+                        </div>
+                    </template>
+                    <template x-if="isLoggedIn">
+                        <div class="flex items-center space-x-3">
+                            <div class="flex items-center gap-2 bg-gray-800 px-3 py-1.5 rounded-xl border border-gray-700">
+                                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80" alt="User" class="w-8 h-8 rounded-lg object-cover">
+                                <span class="text-sm font-semibold text-white">Rahul V.</span>
+                            </div>
+                            <button @click="isLoggedIn = false; toast('Logged out successfully')" class="text-gray-400 hover:text-red-400 p-2"><i class="fa-solid fa-right-from-bracket text-lg"></i></button>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Mobile Menu Button -->
+                <div class="flex items-center space-x-3 xl:hidden">
+                    <button @click="showCartDrawer = true" class="relative p-2 text-gray-300 bg-gray-800 rounded-lg">
+                        <i class="fa-solid fa-cart-shopping"></i>
+                        <span x-show="cart.length > 0" class="absolute -top-1 -right-1 bg-orange-500 text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center" x-text="cart.length"></span>
+                    </button>
+                    <button @click="mobileMenuOpen = !mobileMenuOpen" class="text-gray-300 hover:text-white p-2 focus:outline-none">
+                        <i class="fa-solid fa-bars text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Drawer Navigation -->
+        <div x-show="mobileMenuOpen" class="xl:hidden bg-gray-900 border-b border-gray-800 px-4 pt-2 pb-6 space-y-3" x-transition>
+            <button @click="currentTab = 'home'; mobileMenuOpen = false" class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Home</button>
+            <button @click="currentTab = 'memberships'; mobileMenuOpen = false" class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Memberships</button>
+            <button @click="currentTab = 'facilities'; mobileMenuOpen = false" class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Facilities</button>
+            <button @click="currentTab = 'trainers'; mobileMenuOpen = false" class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Trainers</button>
+            <button @click="currentTab = 'programs'; mobileMenuOpen = false" class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Programs</button>
+            <button @click="currentTab = 'workout'; mobileMenuOpen = false" class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Workout & Diet</button>
+            <button @click="currentTab = 'store'; mobileMenuOpen = false" class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Store</button>
+            <button @click="currentTab = 'dashboard'; mobileMenuOpen = false" class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Dashboard</button>
+            <button @click="currentTab = 'admin'; mobileMenuOpen = false" class="block w-full text-left py-2 text-amber-400 font-medium"><i class="fa-solid fa-shield-halved"></i> Admin Panel</button>
+            <button @click="currentTab = 'contact'; mobileMenuOpen = false" class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Contact</button>
+            <div class="pt-4 border-t border-gray-800 flex flex-col gap-3">
+                <template x-if="!isLoggedIn">
+                    <div class="flex gap-2">
+                        <button @click="showLoginModal = true; mobileMenuOpen = false" class="flex-1 bg-gray-800 text-white py-2.5 rounded-xl font-semibold">Login</button>
+                        <button @click="currentTab = 'memberships'; mobileMenuOpen = false" class="flex-1 bg-orange-500 text-white py-2.5 rounded-xl font-semibold">Join Now</button>
+                    </div>
+                </template>
+                <template x-if="isLoggedIn">
+                    <button @click="isLoggedIn = false; mobileMenuOpen = false; toast('Logged out')" class="w-full bg-red-600/20 text-red-400 py-2.5 rounded-xl font-semibold">Logout</button>
+                </template>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow">
+
+        <!-- ==================== TAB 1: HOME ==================== -->
+        <div x-show="currentTab === 'home'" x-transition.opacity>
+            <!-- Hero Section -->
+            <section class="relative bg-gray-900 text-white py-24 lg:py-32 overflow-hidden">
+                <div class="absolute inset-0 z-0 opacity-45">
+                    <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1600&auto=format&fit=crop&q=80" alt="Indian Gym Environment" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-r from-[#111827] via-[#111827]/80 to-transparent"></div>
+                </div>
+                <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="max-w-3xl">
+                        <span class="inline-flex items-center gap-2 bg-orange-500/20 text-orange-400 border border-orange-500/30 px-3.5 py-1.5 rounded-full text-sm font-semibold mb-6">
+                            <i class="fa-solid fa-bolt"></i> Chennai & Bangalore's Premier Fitness Destination
+                        </span>
+                        <h1 class="text-4xl sm:text-6xl font-black tracking-tight leading-tight mb-6">
+                            Your Fitness Journey Starts Here, <span class="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-amber-400">Unleash Your Potential</span>
+                        </h1>
+                        <p class="text-lg sm:text-xl text-gray-300 mb-8 leading-relaxed">
+                            Experience state-of-the-art gym equipment, certified professional trainers, customized Indian-friendly fitness programs, and complete wellness facilities including steam and ice baths.
+                        </p>
+                        <div class="flex flex-col sm:flex-row gap-4">
+                            <button @click="currentTab = 'memberships'" class="bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold px-8 py-4 rounded-xl shadow-xl shadow-orange-500/30 hover:scale-105 transition transform text-center">
+                                Join Now (₹999/mo onwards)
+                            </button>
+                            <button @click="currentTab = 'facilities'" class="bg-gray-800/80 hover:bg-gray-800 border border-gray-700 text-white font-semibold px-8 py-4 rounded-xl transition text-center">
+                                Explore Facilities
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Gym Highlights / Stats Bar -->
+            <section class="bg-[#1f2937] border-y border-gray-800 py-10">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+                        <div class="p-4 bg-gray-900/50 rounded-2xl border border-gray-800">
+                            <div class="text-3xl sm:text-4xl font-extrabold text-orange-500 mb-1">5,000+</div>
+                            <div class="text-sm text-gray-400 font-medium">Active Members</div>
+                        </div>
+                        <div class="p-4 bg-gray-900/50 rounded-2xl border border-gray-800">
+                            <div class="text-3xl sm:text-4xl font-extrabold text-amber-500 mb-1">20+</div>
+                            <div class="text-sm text-gray-400 font-medium">Professional Trainers</div>
+                        </div>
+                        <div class="p-4 bg-gray-900/50 rounded-2xl border border-gray-800">
+                            <div class="text-3xl sm:text-4xl font-extrabold text-orange-500 mb-1">50+</div>
+                            <div class="text-sm text-gray-400 font-medium">Modern Equipment</div>
+                        </div>
+                        <div class="p-4 bg-gray-900/50 rounded-2xl border border-gray-800">
+                            <div class="text-3xl sm:text-4xl font-extrabold text-amber-500 mb-1">7 Days</div>
+                            <div class="text-sm text-gray-400 font-medium">Open & Sanitized</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- About the Gym -->
+            <section class="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                    <div>
+                        <span class="text-orange-500 font-bold uppercase tracking-wider text-sm">About sed fitness</span>
+                        <h2 class="text-3xl sm:text-4xl font-black text-white mt-2 mb-6">Designed for Real Results, Built for Indian Fitness Enthusiasts</h2>
+                        <p class="text-gray-300 mb-6 leading-relaxed">
+                            sed fitness brings world-class fitness infrastructure to Chennai and Bangalore. Whether you are looking for pure bodybuilding, weight loss, functional training, or mental wellness through our steam and ice baths, we provide a hygienic, encouraging, and high-energy environment.
+                        </p>
+                        <div class="grid grid-cols-2 gap-4 mb-8">
+                            <div class="flex items-center gap-3 bg-gray-800/60 p-3.5 rounded-xl border border-gray-700">
+                                <i class="fa-solid fa-circle-check text-orange-500 text-lg"></i>
+                                <span class="font-semibold text-sm">Modern Equipment</span>
+                            </div>
+                            <div class="flex items-center gap-3 bg-gray-800/60 p-3.5 rounded-xl border border-gray-700">
+                                <i class="fa-solid fa-circle-check text-orange-500 text-lg"></i>
+                                <span class="font-semibold text-sm">Experienced Trainers</span>
+                            </div>
+                            <div class="flex items-center gap-3 bg-gray-800/60 p-3.5 rounded-xl border border-gray-700">
+                                <i class="fa-solid fa-circle-check text-orange-500 text-lg"></i>
+                                <span class="font-semibold text-sm">Clean & Air-Conditioned</span>
+                            </div>
+                            <div class="flex items-center gap-3 bg-gray-800/60 p-3.5 rounded-xl border border-gray-700">
+                                <i class="fa-solid fa-circle-check text-orange-500 text-lg"></i>
+                                <span class="font-semibold text-sm">Flexible Memberships</span>
+                            </div>
+                        </div>
+                        <button @click="currentTab = 'facilities'" class="text-orange-400 font-bold hover:text-orange-300 flex items-center gap-2">Explore All Facilities <i class="fa-solid fa-arrow-right"></i></button>
+                    </div>
+                    <div class="relative">
+                        <div class="absolute -inset-2 bg-gradient-to-r from-orange-500 to-amber-500 rounded-2xl blur opacity-30"></div>
+                        <img src="https://images.unsplash.com/photo-1540497077202-7c8a3999166f?w=1000&auto=format&fit=crop&q=80" alt="Gym Workout Environment" class="relative rounded-2xl shadow-2xl object-cover w-full h-[450px]">
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ==================== TAB 2: MEMBERSHIPS ==================== -->
+        <div x-show="currentTab === 'memberships'" x-transition.opacity class="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-12">
+                <span class="text-orange-500 font-bold uppercase tracking-wider text-sm">Flexible & Affordable</span>
+                <h1 class="text-3xl sm:text-5xl font-black text-white mt-2">Choose Your Membership Plan</h1>
+                <p class="text-gray-400 mt-3">Transparent Indian Rupee (₹) pricing with festival offers and easy payment options.</p>
+                
+                <!-- Duration Selector Tabs -->
+                <div class="flex flex-wrap justify-center gap-2 mt-8 bg-gray-800 p-2 rounded-2xl max-w-md mx-auto border border-gray-700">
+                    <button @click="membershipDuration = '1M'" :class="membershipDuration === '1M' ? 'bg-orange-500 text-white font-bold' : 'text-gray-300 hover:text-white'" class="flex-1 py-2 px-4 rounded-xl text-sm transition">1 Month</button>
+                    <button @click="membershipDuration = '3M'" :class="membershipDuration === '3M' ? 'bg-orange-500 text-white font-bold' : 'text-gray-300 hover:text-white'" class="flex-1 py-2 px-4 rounded-xl text-sm transition">3 Months</button>
+                    <button @click="membershipDuration = '6M'" :class="membershipDuration === '6M' ? 'bg-orange-500 text-white font-bold' : 'text-gray-300 hover:text-white'" class="flex-1 py-2 px-4 rounded-xl text-sm transition">6 Months</button>
+                    <button @click="membershipDuration = '12M'" :class="membershipDuration === '12M' ? 'bg-orange-500 text-white font-bold' : 'text-gray-300 hover:text-white'" class="flex-1 py-2 px-4 rounded-xl text-sm transition">12 + 1 Mo 🎉</button>
+                </div>
+            </div>
+
+            <!-- Tiers Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
+                <!-- NORMAL TIER -->
+                <div class="bg-gray-800/90 rounded-3xl p-8 border border-gray-700 flex flex-col justify-between relative">
+                    <div>
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="bg-gray-700 text-gray-300 text-xs font-bold px-3 py-1 rounded-full uppercase">Basic Access</span>
+                            <span class="text-xs text-orange-400 font-semibold">3 Sub-options</span>
+                        </div>
+                        <h3 class="text-2xl font-black text-white mb-2">NORMAL</h3>
+                        <p class="text-gray-400 text-sm mb-6">Choose cardio-only, workout-only, or combined basic gym access.</p>
+                        
+                        <div class="mb-6 bg-gray-900/60 p-4 rounded-2xl border border-gray-800">
+                            <div class="text-3xl font-black text-white" x-text="getNormalPrice()"></div>
+                            <div class="text-xs text-gray-400 mt-1" x-text="membershipDuration === '12M' ? 'Includes 1 Month Free Festival Offer' : 'Per duration billing'"></div>
+                        </div>
+
+                        <div class="space-y-3 mb-8 text-sm text-gray-300">
+                            <label class="flex items-center gap-2 cursor-pointer bg-gray-900/40 p-2.5 rounded-xl border border-gray-700/50">
+                                <input type="radio" name="normalType" value="cardio" x-model="normalSubtype" class="text-orange-500 focus:ring-orange-500">
+                                <span>Normal – Cardio Only</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer bg-gray-900/40 p-2.5 rounded-xl border border-gray-700/50">
+                                <input type="radio" name="normalType" value="workout" x-model="normalSubtype" class="text-orange-500 focus:ring-orange-500">
+                                <span>Normal – Workout Only</span>
+                            </label>
+                            <label class="flex items-center gap-2 cursor-pointer bg-gray-900/40 p-2.5 rounded-xl border border-gray-700/50">
+                                <input type="radio" name="normalType" value="both" x-model="normalSubtype" class="text-orange-500 focus:ring-orange-500">
+                                <span>Normal – Cardio + Workout</span>
+                            </label>
+                        </div>
+                    </div>
+                    <button @click="openCheckout('Normal Membership (' + normalSubtype + ')', getNormalPriceNumeric())" class="w-full bg-gray-700 hover:bg-gray-600 text-white font-bold py-3.5 rounded-xl transition shadow-lg">Choose Normal</button>
+                </div>
+
+                <!-- PRO TIER -->
+                <div class="bg-gray-800/90 rounded-3xl p-8 border-2 border-orange-500 flex flex-col justify-between relative shadow-2xl shadow-orange-500/10">
+                    <div class="absolute -top-4 left-1/2 -translate-x-1/2 bg-orange-500 text-white text-xs font-black uppercase px-4 py-1.5 rounded-full shadow-md">Most Popular</div>
+                    <div>
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="bg-orange-500/20 text-orange-400 text-xs font-bold px-3 py-1 rounded-full uppercase">Full Fitness</span>
+                            <span class="text-xs text-orange-400 font-semibold">Recommended</span>
+                        </div>
+                        <h3 class="text-2xl font-black text-white mb-2">PRO</h3>
+                        <p class="text-gray-400 text-sm mb-6">Full cardio & workout access, diet guidance, group fitness, and progress tracking.</p>
+                        
+                        <div class="mb-6 bg-gray-900/60 p-4 rounded-2xl border border-gray-800">
+                            <div class="text-3xl font-black text-white" x-text="getProPrice()"></div>
+                            <div class="text-xs text-gray-400 mt-1" x-text="membershipDuration === '12M' ? 'Includes 1 Month Free Festival Offer' : 'Per duration billing'"></div>
+                        </div>
+
+                        <ul class="space-y-3 mb-8 text-sm text-gray-300">
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-orange-500"></i> Full Cardio & Workout Access</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-orange-500"></i> Custom Workout Plan</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-orange-500"></i> Basic Diet Guidance</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-orange-500"></i> Group Fitness Classes</li>
+                        </ul>
+                    </div>
+                    <button @click="openCheckout('PRO Membership', getProPriceNumeric())" class="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold py-3.5 rounded-xl transition shadow-xl shadow-orange-500/20">Choose PRO</button>
+                </div>
+
+                <!-- PRO+ TIER -->
+                <div class="bg-gray-800/90 rounded-3xl p-8 border border-amber-500/80 flex flex-col justify-between relative">
+                    <div class="absolute -top-4 left-1/2 -translate-x-1/2 bg-amber-500 text-black font-extrabold text-xs uppercase px-4 py-1.5 rounded-full shadow-md">VIP All Access</div>
+                    <div>
+                        <div class="flex justify-between items-center mb-4">
+                            <span class="bg-amber-500/20 text-amber-400 text-xs font-bold px-3 py-1 rounded-full uppercase">Elite Wellness</span>
+                            <span class="text-xs text-amber-400 font-semibold">Maximum Benefits</span>
+                        </div>
+                        <h3 class="text-2xl font-black text-white mb-2">PRO+</h3>
+                        <p class="text-gray-400 text-sm mb-6">Personal trainer, personalized diet & workout, unlimited steam & ice bath recovery.</p>
+                        
+                        <div class="mb-6 bg-gray-900/60 p-4 rounded-2xl border border-gray-800">
+                            <div class="text-3xl font-black text-white" x-text="getProPlusPrice()"></div>
+                            <div class="text-xs text-gray-400 mt-1" x-text="membershipDuration === '12M' ? 'Includes 1 Month Free Festival Offer' : 'Per duration billing'"></div>
+                        </div>
+
+                        <ul class="space-y-3 mb-8 text-sm text-gray-300">
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-amber-400"></i> Full Gym + Personal Trainer</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-amber-400"></i> Personalized Diet & Workout Plan</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-amber-400"></i> Unlimited Steam Bath & Ice Bath</li>
+                        </ul>
+                    </div>
+                    <button @click="openCheckout('PRO+ Membership', getProPlusPriceNumeric())" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold py-3.5 rounded-xl transition shadow-xl">Choose PRO+</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 3: FACILITIES ==================== -->
+        <div x-show="currentTab === 'facilities'" x-transition.opacity class="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-16">
+                <span class="text-orange-500 font-bold uppercase tracking-wider text-sm">World Class Infrastructure</span>
+                <h1 class="text-3xl sm:text-5xl font-black text-white mt-2">Facilities & Wellness Zones</h1>
+                <p class="text-gray-400 mt-3">Designed with international safety and hygiene standards across our Chennai and Bangalore clubs.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <div class="bg-gray-800 rounded-2xl overflow-hidden border border-gray-700 hover:border-orange-500/60 transition group">
+                    <div class="h-52 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1576678927484-cc907957088c?w=600&auto=format&fit=crop&q=80" alt="Cardio Zone" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold text-white mb-2">Cardio Zone</h3>
+                        <p class="text-gray-400 text-sm mb-4">LifeFitness treadmills, Concept2 rowers, ski ergs, and curved treadmills with heart rate analytics.</p>
+                        <span class="text-xs bg-orange-500/20 text-orange-400 px-3 py-1 rounded-full font-semibold">Available in All Clubs</span>
+                    </div>
+                </div>
+                <div class="bg-gray-800 rounded-2xl overflow-hidden border border-gray-700 hover:border-orange-500/60 transition group">
+                    <div class="h-52 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1534367507873-d2d7e24c797f?w=600&auto=format&fit=crop&q=80" alt="Free Weights & Strength" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold text-white mb-2">Free Weights & Strength</h3>
+                        <p class="text-gray-400 text-sm mb-4">Heavy-duty calibrated plates, Olympic power racks, dumbbells up to 55kg, and isolateral lever machines.</p>
+                        <span class="text-xs bg-orange-500/20 text-orange-400 px-3 py-1 rounded-full font-semibold">Professional Grade</span>
+                    </div>
+                </div>
+                <div class="bg-gray-800 rounded-2xl overflow-hidden border border-gray-700 hover:border-amber-500/60 transition group">
+                    <div class="h-52 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1507652313519-d4e9174996dd?w=600&auto=format&fit=crop&q=80" alt="Ice Bath & Steam" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold text-white mb-2">Steam & Ice Bath Recovery</h3>
+                        <p class="text-gray-400 text-sm mb-4">Accelerate muscle recovery, reduce systemic inflammation, and reset your CNS with eucalyptus steam and 3°C cold plunge tubs.</p>
+                        <span class="text-xs bg-amber-500/20 text-amber-400 px-3 py-1 rounded-full font-semibold">PRO & PRO+ Perk</span>
+                    </div>
+                </div>
+                <div class="bg-gray-800 rounded-2xl overflow-hidden border border-gray-700 hover:border-orange-500/60 transition group">
+                    <div class="h-52 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80" alt="Functional Turf" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold text-white mb-2">Functional Turf & Cross-Arena</h3>
+                        <p class="text-gray-400 text-sm mb-4">Sprint sleds, battle ropes, plyo jump boxes, suspension rings, and kettlebells for athletic performance training.</p>
+                        <span class="text-xs bg-orange-500/20 text-orange-400 px-3 py-1 rounded-full font-semibold">Athletic Conditioning</span>
+                    </div>
+                </div>
+                <div class="bg-gray-800 rounded-2xl overflow-hidden border border-gray-700 hover:border-orange-500/60 transition group">
+                    <div class="h-52 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1518611012118-696072aa579a?w=600&auto=format&fit=crop&q=80" alt="Women's Studio" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold text-white mb-2">Dedicated Women's Studio</h3>
+                        <p class="text-gray-400 text-sm mb-4">Empowering private fitness zone with female trainers, pilates equipment, resistance bands, and full air conditioning.</p>
+                        <span class="text-xs bg-pink-500/20 text-pink-400 px-3 py-1 rounded-full font-semibold">Comfort & Privacy</span>
+                    </div>
+                </div>
+                <div class="bg-gray-800 rounded-2xl overflow-hidden border border-gray-700 hover:border-orange-500/60 transition group">
+                    <div class="h-52 overflow-hidden">
+                        <img src="https://images.unsplash.com/photo-1550989460-0adf9ea622e2?w=600&auto=format&fit=crop&q=80" alt="Nutrition Bar" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold text-white mb-2">Protein Bar & Wellness Lounge</h3>
+                        <p class="text-gray-400 text-sm mb-4">Fresh post-workout whey shakes, electrolyte smoothies, tender coconut water, and high-protein snack prep.</p>
+                        <span class="text-xs bg-green-500/20 text-green-400 px-3 py-1 rounded-full font-semibold">Healthy Nutrition</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 4: TRAINERS ==================== -->
+        <div x-show="currentTab === 'trainers'" x-transition.opacity class="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-16">
+                <span class="text-orange-500 font-bold uppercase tracking-wider text-sm">Expert Guidance</span>
+                <h1 class="text-3xl sm:text-5xl font-black text-white mt-2">Meet Our Certified Personal Trainers</h1>
+                <p class="text-gray-400 mt-3">Experienced elite coaches certified by ACE, ISSA, and K11 ready to transform your health.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                <!-- Trainer 1 -->
+                <div class="bg-gray-800 rounded-3xl p-6 border border-gray-700 text-center flex flex-col justify-between hover:border-orange-500 transition">
+                    <div>
+                        <div class="relative w-32 h-32 mx-auto mb-5 rounded-2xl overflow-hidden border-2 border-orange-500 shadow-lg">
+                            <img src="https://images.unsplash.com/photo-1568602471122-7832951cc4c5?w=300&auto=format&fit=crop&q=80" alt="Vikram Singh" class="w-full h-full object-cover">
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-1">Vikram Singh</h3>
+                        <p class="text-xs text-orange-400 font-semibold mb-3">Senior Strength & Conditioning Coach</p>
+                        <p class="text-xs text-gray-400 mb-4">Specializes in hypertrophy, powerlifting, and injury rehabilitation.</p>
+                        <div class="flex justify-center items-center gap-2 text-xs text-gray-300 mb-5">
+                            <span class="bg-gray-900 px-2.5 py-1 rounded-lg">8+ Years Exp</span>
+                            <span class="bg-gray-900 px-2.5 py-1 rounded-lg text-amber-400"><i class="fa-solid fa-star"></i> 4.9 (120+)</span>
+                        </div>
+                    </div>
+                    <button @click="openBooking('Vikram Singh', 'Strength & Hypertrophy')" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-2.5 rounded-xl transition shadow-lg text-sm">Book Session</button>
+                </div>
+
+                <!-- Trainer 2 -->
+                <div class="bg-gray-800 rounded-3xl p-6 border border-gray-700 text-center flex flex-col justify-between hover:border-orange-500 transition">
+                    <div>
+                        <div class="relative w-32 h-32 mx-auto mb-5 rounded-2xl overflow-hidden border-2 border-amber-500 shadow-lg">
+                            <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=300&auto=format&fit=crop&q=80" alt="Priya Sundaram" class="w-full h-full object-cover">
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-1">Priya Sundaram</h3>
+                        <p class="text-xs text-amber-400 font-semibold mb-3">Yoga & Mobility Specialist</p>
+                        <p class="text-xs text-gray-400 mb-4">Certified in Ashtanga yoga, postural correction, and functional flexibility.</p>
+                        <div class="flex justify-center items-center gap-2 text-xs text-gray-300 mb-5">
+                            <span class="bg-gray-900 px-2.5 py-1 rounded-lg">6+ Years Exp</span>
+                            <span class="bg-gray-900 px-2.5 py-1 rounded-lg text-amber-400"><i class="fa-solid fa-star"></i> 5.0 (95+)</span>
+                        </div>
+                    </div>
+                    <button @click="openBooking('Priya Sundaram', 'Yoga & Posture Correction')" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-2.5 rounded-xl transition shadow-lg text-sm">Book Session</button>
+                </div>
+
+                <!-- Trainer 3 -->
+                <div class="bg-gray-800 rounded-3xl p-6 border border-gray-700 text-center flex flex-col justify-between hover:border-orange-500 transition">
+                    <div>
+                        <div class="relative w-32 h-32 mx-auto mb-5 rounded-2xl overflow-hidden border-2 border-orange-500 shadow-lg">
+                            <img src="https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=300&auto=format&fit=crop&q=80" alt="Arun Karthik" class="w-full h-full object-cover">
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-1">Arun Karthik</h3>
+                        <p class="text-xs text-orange-400 font-semibold mb-3">CrossFit & Fat Loss Specialist</p>
+                        <p class="text-xs text-gray-400 mb-4">Expert in high-intensity metabolic conditioning and endurance athletic prep.</p>
+                        <div class="flex justify-center items-center gap-2 text-xs text-gray-300 mb-5">
+                            <span class="bg-gray-900 px-2.5 py-1 rounded-lg">7+ Years Exp</span>
+                            <span class="bg-gray-900 px-2.5 py-1 rounded-lg text-amber-400"><i class="fa-solid fa-star"></i> 4.8 (88+)</span>
+                        </div>
+                    </div>
+                    <button @click="openBooking('Arun Karthik', 'CrossFit & Fat Loss')" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-2.5 rounded-xl transition shadow-lg text-sm">Book Session</button>
+                </div>
+
+                <!-- Trainer 4 -->
+                <div class="bg-gray-800 rounded-3xl p-6 border border-gray-700 text-center flex flex-col justify-between hover:border-amber-500 transition">
+                    <div>
+                        <div class="relative w-32 h-32 mx-auto mb-5 rounded-2xl overflow-hidden border-2 border-amber-500 shadow-lg">
+                            <img src="https://images.unsplash.com/photo-1594744803329-e58b31de8bf5?w=300&auto=format&fit=crop&q=80" alt="Sneha Reddy" class="w-full h-full object-cover">
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-1">Sneha Reddy</h3>
+                        <p class="text-xs text-amber-400 font-semibold mb-3">Nutrition & Female Transformation</p>
+                        <p class="text-xs text-gray-400 mb-4">Certified Clinical Sports Nutritionist helping women build lean tone and energy.</p>
+                        <div class="flex justify-center items-center gap-2 text-xs text-gray-300 mb-5">
+                            <span class="bg-gray-900 px-2.5 py-1 rounded-lg">5+ Years Exp</span>
+                            <span class="bg-gray-900 px-2.5 py-1 rounded-lg text-amber-400"><i class="fa-solid fa-star"></i> 4.9 (110+)</span>
+                        </div>
+                    </div>
+                    <button @click="openBooking('Sneha Reddy', 'Diet & Women Transformation')" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-2.5 rounded-xl transition shadow-lg text-sm">Book Session</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 5: PROGRAMS ==================== -->
+        <div x-show="currentTab === 'programs'" x-transition.opacity class="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-16">
+                <span class="text-orange-500 font-bold uppercase tracking-wider text-sm">Goal-Oriented Training</span>
+                <h1 class="text-3xl sm:text-5xl font-black text-white mt-2">Fitness Programs</h1>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
+                    <h3 class="text-xl font-bold text-white mb-2">Weight Loss & Fat Burn</h3>
+                    <p class="text-gray-400 text-sm mb-4">High-intensity interval training combined with fat-burning cardio protocols.</p>
+                    <button @click="toast('Joined program successfully!')" class="w-full bg-orange-500 text-white font-bold py-2 rounded-xl">Join Program</button>
+                </div>
+                <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
+                    <h3 class="text-xl font-bold text-white mb-2">Muscle Building & Hypertrophy</h3>
+                    <p class="text-gray-400 text-sm mb-4">Structured progressive overload training for maximum muscle gains.</p>
+                    <button @click="toast('Joined program successfully!')" class="w-full bg-orange-500 text-white font-bold py-2 rounded-xl">Join Program</button>
+                </div>
+                <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
+                    <h3 class="text-xl font-bold text-white mb-2">Strength & Powerlifting</h3>
+                    <p class="text-gray-400 text-sm mb-4">Master squat, bench press, and deadlift with expert guidance.</p>
+                    <button @click="toast('Joined program successfully!')" class="w-full bg-orange-500 text-white font-bold py-2 rounded-xl">Join Program</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 6: WORKOUT & DIET ==================== -->
+        <div x-show="currentTab === 'workout'" x-transition.opacity class="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-10">
+                <span class="text-orange-500 font-bold uppercase tracking-wider text-sm">Personalized Guidance</span>
+                <h1 class="text-3xl sm:text-5xl font-black text-white mt-2">Workout & Indian Nutrition</h1>
+                <p class="text-gray-400 mt-3">Tailored routines designed for Indian body types and regional meal preferences.</p>
+            </div>
+
+            <!-- Subtab Switcher -->
+            <div class="flex justify-center gap-3 mb-10 flex-wrap">
+                <button @click="workoutDietSubtab = 'workout'" :class="workoutDietSubtab === 'workout' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white'" class="px-6 py-3 rounded-2xl text-sm transition">
+                    <i class="fa-solid fa-dumbbell mr-1.5"></i> Daily Workout Split
+                </button>
+                <button @click="workoutDietSubtab = 'diet'" :class="workoutDietSubtab === 'diet' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white'" class="px-6 py-3 rounded-2xl text-sm transition">
+                    <i class="fa-solid fa-utensils mr-1.5"></i> Indian Diet Plans
+                </button>
+                <button @click="workoutDietSubtab = 'bmi'" :class="workoutDietSubtab === 'bmi' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white'" class="px-6 py-3 rounded-2xl text-sm transition">
+                    <i class="fa-solid fa-calculator mr-1.5"></i> BMI & Calorie Target
+                </button>
+            </div>
+
+            <!-- SUBTAB: WORKOUT ROUTINES -->
+            <div x-show="workoutDietSubtab === 'workout'" class="space-y-6 max-w-5xl mx-auto">
+                <!-- Days Selector -->
+                <div class="flex gap-2 overflow-x-auto pb-2 scrollbar-none justify-start sm:justify-center">
+                    <button @click="selectedWorkoutDay = 'mon'" :class="selectedWorkoutDay === 'mon' ? 'bg-orange-500 text-white font-bold' : 'bg-gray-800 text-gray-400 hover:text-white'" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition">Mon: Chest & Triceps</button>
+                    <button @click="selectedWorkoutDay = 'tue'" :class="selectedWorkoutDay === 'tue' ? 'bg-orange-500 text-white font-bold' : 'bg-gray-800 text-gray-400 hover:text-white'" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition">Tue: Back & Biceps</button>
+                    <button @click="selectedWorkoutDay = 'wed'" :class="selectedWorkoutDay === 'wed' ? 'bg-orange-500 text-white font-bold' : 'bg-gray-800 text-gray-400 hover:text-white'" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition">Wed: Legs & Calves</button>
+                    <button @click="selectedWorkoutDay = 'thu'" :class="selectedWorkoutDay === 'thu' ? 'bg-orange-500 text-white font-bold' : 'bg-gray-800 text-gray-400 hover:text-white'" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition">Thu: Shoulders & Abs</button>
+                    <button @click="selectedWorkoutDay = 'fri'" :class="selectedWorkoutDay === 'fri' ? 'bg-orange-500 text-white font-bold' : 'bg-gray-800 text-gray-400 hover:text-white'" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition">Fri: Athletic HIIT & Core</button>
+                    <button @click="selectedWorkoutDay = 'sat'" :class="selectedWorkoutDay === 'sat' ? 'bg-orange-500 text-white font-bold' : 'bg-gray-800 text-gray-400 hover:text-white'" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition">Sat: Steam & Ice Plunge</button>
+                </div>
+
+                <!-- Daily Workout Card -->
+                <div class="bg-gray-800/90 rounded-3xl p-6 sm:p-8 border border-gray-700 shadow-2xl">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-gray-700 pb-6 mb-6">
+                        <div>
+                            <span class="text-xs bg-orange-500/20 text-orange-400 px-3 py-1 rounded-full font-bold uppercase" x-text="getWorkoutSplitTitle().badge"></span>
+                            <h2 class="text-2xl sm:text-3xl font-black text-white mt-2" x-text="getWorkoutSplitTitle().title"></h2>
+                            <p class="text-sm text-gray-400 mt-1" x-text="getWorkoutSplitTitle().desc"></p>
+                        </div>
+                        <button @click="toast('Session logged in your workout history! 🔥')" class="bg-green-600 hover:bg-green-700 text-white text-sm font-bold px-6 py-3 rounded-xl transition flex items-center gap-2 shadow-lg">
+                            <i class="fa-solid fa-check"></i> Mark Complete
+                        </button>
+                    </div>
+
+                    <!-- Exercises List -->
+                    <div class="space-y-4">
+                        <template x-for="(ex, index) in getWorkoutExercises()" :key="index">
+                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-gray-900/70 p-4 rounded-2xl border border-gray-800 gap-4 hover:border-gray-700 transition">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-10 h-10 rounded-xl bg-orange-500/10 text-orange-400 flex items-center justify-center font-bold text-sm" x-text="index + 1"></div>
+                                    <div>
+                                        <h4 class="font-bold text-white text-base" x-text="ex.name"></h4>
+                                        <div class="text-xs text-gray-400 mt-0.5">Target: <span class="text-gray-300 font-semibold" x-text="ex.muscle"></span> | Rest: <span class="text-amber-400" x-text="ex.rest"></span></div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end">
+                                    <div class="text-right">
+                                        <div class="text-sm font-bold text-orange-400" x-text="ex.sets"></div>
+                                        <div class="text-xs text-gray-400" x-text="ex.reps"></div>
+                                    </div>
+                                    <input type="checkbox" class="w-5 h-5 rounded text-orange-500 focus:ring-orange-500 bg-gray-800 border-gray-700">
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUBTAB: INDIAN DIET PLANS -->
+            <div x-show="workoutDietSubtab === 'diet'" class="space-y-6 max-w-5xl mx-auto">
+                <!-- Diet Type Selector -->
+                <div class="flex justify-center gap-4 mb-6">
+                    <button @click="dietPlanType = 'nonveg'" :class="dietPlanType === 'nonveg' ? 'bg-orange-500 text-white font-bold' : 'bg-gray-800 text-gray-400'" class="px-5 py-2.5 rounded-xl text-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-drumstick-bite"></i> Non-Vegetarian High Protein (2,450 kcal)
+                    </button>
+                    <button @click="dietPlanType = 'veg'" :class="dietPlanType === 'veg' ? 'bg-green-600 text-white font-bold' : 'bg-gray-800 text-gray-400'" class="px-5 py-2.5 rounded-xl text-sm transition flex items-center gap-2">
+                        <i class="fa-solid fa-leaf"></i> Indian Vegetarian Clean Build (2,200 kcal)
+                    </button>
+                </div>
+
+                <!-- Macro Cards Bar -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div class="bg-gray-800 p-4 rounded-2xl border border-gray-700 text-center">
+                        <span class="text-xs text-gray-400 font-medium">Daily Calories</span>
+                        <div class="text-2xl font-black text-white mt-1" x-text="dietPlanType === 'nonveg' ? '2,450 kcal' : '2,200 kcal'"></div>
+                    </div>
+                    <div class="bg-gray-800 p-4 rounded-2xl border border-gray-700 text-center">
+                        <span class="text-xs text-gray-400 font-medium">Protein Target</span>
+                        <div class="text-2xl font-black text-orange-500 mt-1" x-text="dietPlanType === 'nonveg' ? '155g' : '125g'"></div>
+                    </div>
+                    <div class="bg-gray-800 p-4 rounded-2xl border border-gray-700 text-center">
+                        <span class="text-xs text-gray-400 font-medium">Complex Carbs</span>
+                        <div class="text-2xl font-black text-amber-500 mt-1" x-text="dietPlanType === 'nonveg' ? '240g' : '260g'"></div>
+                    </div>
+                    <div class="bg-gray-800 p-4 rounded-2xl border border-gray-700 text-center">
+                        <span class="text-xs text-gray-400 font-medium">Healthy Fats</span>
+                        <div class="text-2xl font-black text-green-400 mt-1" x-text="dietPlanType === 'nonveg' ? '58g' : '52g'"></div>
+                    </div>
+                </div>
+
+                <!-- Meal Timeline Breakdown -->
+                <div class="space-y-4">
+                    <template x-for="meal in getDietMeals()" :key="meal.time">
+                        <div class="bg-gray-800 rounded-2xl p-5 border border-gray-700 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                            <div class="flex items-center gap-4">
+                                <div class="bg-orange-500/20 text-orange-400 p-3 rounded-xl text-center min-w-[75px]">
+                                    <div class="text-xs font-bold" x-text="meal.time"></div>
+                                    <div class="text-[10px] text-gray-400 font-medium uppercase" x-text="meal.label"></div>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-white text-base" x-text="meal.title"></h4>
+                                    <p class="text-sm text-gray-300 mt-0.5" x-text="meal.items"></p>
+                                </div>
+                            </div>
+                            <div class="bg-gray-900 px-4 py-2 rounded-xl text-xs font-bold text-orange-400 border border-gray-800 self-end md:self-center" x-text="meal.macros"></div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- SUBTAB: BMI & CALORIE CALCULATOR -->
+            <div x-show="workoutDietSubtab === 'bmi'" class="max-w-xl mx-auto bg-gray-800 p-8 rounded-3xl border border-gray-700 shadow-2xl">
+                <h3 class="text-2xl font-black text-white mb-2 text-center">BMI & Caloric Needs Calculator</h3>
+                <p class="text-xs text-gray-400 text-center mb-6">Calculate your Body Mass Index and daily protein requirements based on standard Indian health parameters.</p>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm text-gray-300 mb-1">Weight (kg)</label>
+                        <input type="number" x-model="bmiWeight" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-orange-500" placeholder="e.g. 72">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-300 mb-1">Height (cm)</label>
+                        <input type="number" x-model="bmiHeight" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-orange-500" placeholder="e.g. 175">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-gray-300 mb-1">Activity Level</label>
+                        <select x-model="bmiActivity" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-orange-500">
+                            <option value="1.2">Sedentary (Little or no exercise)</option>
+                            <option value="1.4">Moderate (3-4 gym sessions / week)</option>
+                            <option value="1.6" selected>Active (5-6 intense gym workouts / week)</option>
+                            <option value="1.8">Athlete (High intensity + functional recovery)</option>
+                        </select>
+                    </div>
+                    <button @click="calculateBMI()" class="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold py-3.5 rounded-xl transition shadow-lg">Calculate Nutrition & BMI</button>
+                    
+                    <template x-if="bmiResult !== null">
+                        <div class="mt-6 p-6 bg-gray-900 rounded-2xl border border-gray-700 space-y-4 text-center">
+                            <div>
+                                <div class="text-xs text-gray-400 uppercase tracking-wider font-semibold">Your BMI Score</div>
+                                <div class="text-4xl font-black text-orange-500 my-1" x-text="bmiResult"></div>
+                                <div class="text-sm font-bold text-white" x-text="bmiCategory"></div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3 pt-3 border-t border-gray-800 text-left">
+                                <div class="bg-gray-800/80 p-3 rounded-xl border border-gray-700">
+                                    <span class="text-[11px] text-gray-400">Target Daily Calories</span>
+                                    <div class="text-lg font-black text-amber-400" x-text="bmiTargetCalories + ' kcal'"></div>
+                                </div>
+                                <div class="bg-gray-800/80 p-3 rounded-xl border border-gray-700">
+                                    <span class="text-[11px] text-gray-400">Recommended Protein</span>
+                                    <div class="text-lg font-black text-orange-400" x-text="bmiTargetProtein + ' g / day'"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 8: DASHBOARD ==================== -->
+        <div x-show="currentTab === 'dashboard'" x-transition.opacity class="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+                <div>
+                    <span class="text-orange-500 font-bold uppercase tracking-wider text-sm">Welcome Back</span>
+                    <h1 class="text-3xl sm:text-4xl font-black text-white mt-1">Rahul V. (Member ID: #SED-88421)</h1>
+                    <p class="text-gray-400 text-sm">Registered Branch: Anna Nagar, Chennai</p>
+                </div>
+                <div class="flex gap-3">
+                    <button @click="checkInToday()" class="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-5 py-3 rounded-xl text-sm transition shadow-lg flex items-center gap-2">
+                        <i class="fa-solid fa-qrcode"></i> <span x-text="hasCheckedInToday ? 'Attendance Logged (Done)' : 'Gym Check-In Today'"></span>
+                    </button>
+                    <button @click="showCheckoutModal = true; checkoutItemName = 'PRO+ Membership Renewal (12M)'; checkoutAmount = 37792" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white font-semibold px-4 py-3 rounded-xl text-sm transition">Renew Plan</button>
+                </div>
+            </div>
+
+            <!-- Top Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
+                    <div class="text-sm text-gray-400">Membership Tier</div>
+                    <div class="text-2xl font-bold text-orange-500 mt-1">PRO+ VIP</div>
+                    <div class="text-xs text-green-400 mt-2 flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> Active till 15 Oct 2027</div>
+                </div>
+                <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
+                    <div class="text-sm text-gray-400">Attendance This Month</div>
+                    <div class="text-2xl font-bold text-amber-500 mt-1" x-text="attendanceDays + ' Days'"></div>
+                    <div class="text-xs text-gray-400 mt-2">7-Day Consistency Streak 🔥</div>
+                </div>
+                <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
+                    <div class="text-sm text-gray-400">Personal Trainer</div>
+                    <div class="text-2xl font-bold text-white mt-1">Vikram Singh</div>
+                    <div class="text-xs text-orange-400 mt-2">Next Session: Today @ 6:00 PM</div>
+                </div>
+                <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
+                    <div class="text-sm text-gray-400">Wellness Recovery Access</div>
+                    <div class="text-2xl font-bold text-blue-400 mt-1">Unlimited</div>
+                    <div class="text-xs text-gray-400 mt-2">Steam Room & Ice Bath Tubs</div>
+                </div>
+            </div>
+
+            <!-- Quick Access Sections -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Member Pass Card -->
+                <div class="bg-gradient-to-br from-gray-900 to-gray-800 p-6 rounded-3xl border border-orange-500/30 relative overflow-hidden shadow-2xl">
+                    <div class="absolute -right-10 -bottom-10 opacity-10 text-orange-500 text-9xl"><i class="fa-solid fa-dumbbell"></i></div>
+                    <div class="flex justify-between items-center mb-6">
+                        <span class="text-xs uppercase font-extrabold tracking-widest text-orange-400 bg-orange-500/10 px-3 py-1 rounded-lg">Digital Pass</span>
+                        <span class="text-xs text-gray-400 font-mono">SED-88421</span>
+                    </div>
+                    <div class="flex items-center gap-4 mb-6">
+                        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80" class="w-16 h-16 rounded-2xl object-cover border-2 border-orange-500">
+                        <div>
+                            <h3 class="text-lg font-bold text-white">Rahul Venkatesh</h3>
+                            <div class="text-xs text-gray-400">Member since Oct 2025</div>
+                            <span class="inline-block mt-1 text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-bold">PRO+ VIP CLUB</span>
+                        </div>
+                    </div>
+                    <div class="bg-gray-950/80 p-4 rounded-2xl border border-gray-800 text-center">
+                        <div class="w-36 h-36 bg-white mx-auto p-2 rounded-xl flex items-center justify-center">
+                            <i class="fa-solid fa-qrcode text-black text-8xl"></i>
+                        </div>
+                        <span class="block text-[11px] text-gray-400 mt-2">Scan at turnstile gate entry</span>
+                    </div>
+                </div>
+
+                <!-- Active Programs & Nutrition -->
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="bg-gray-800 p-6 rounded-3xl border border-gray-700">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-bold text-lg text-white">Today's Assigned Workout Routine</h3>
+                            <button @click="currentTab = 'workout'" class="text-xs text-orange-400 font-bold hover:underline">View Full Plan</button>
+                        </div>
+                        <div class="p-4 bg-gray-900 rounded-2xl border border-gray-800 flex items-center justify-between">
+                            <div>
+                                <span class="text-xs text-orange-400 font-bold uppercase">Chest & Triceps Hypertrophy</span>
+                                <h4 class="text-base font-bold text-white mt-0.5">5 Exercises Scheduled (Estimated 55 mins)</h4>
+                                <p class="text-xs text-gray-400 mt-1">Barbell bench, incline dumbbell presses, cable crossovers, skull crushers.</p>
+                            </div>
+                            <button @click="toast('Session started! Stay hydrated 💧')" class="bg-orange-500 text-white font-bold px-4 py-2 rounded-xl text-xs">Start Now</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-800 p-6 rounded-3xl border border-gray-700">
+                        <h3 class="font-bold text-lg text-white mb-4">Recent Store Orders & Bookings</h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center p-3 bg-gray-900 rounded-xl border border-gray-800 text-sm">
+                                <div>
+                                    <div class="font-bold text-white">Whey Protein Isolate (1kg)</div>
+                                    <div class="text-xs text-gray-400">Delivered to Anna Nagar locker #24</div>
+                                </div>
+                                <span class="text-xs font-bold text-green-400 bg-green-500/10 px-2.5 py-1 rounded-lg">₹2,499 (Paid)</span>
+                            </div>
+                            <div class="flex justify-between items-center p-3 bg-gray-900 rounded-xl border border-gray-800 text-sm">
+                                <div>
+                                    <div class="font-bold text-white">PT Session with Vikram Singh</div>
+                                    <div class="text-xs text-gray-400">Completed yesterday</div>
+                                </div>
+                                <span class="text-xs font-bold text-orange-400 bg-orange-500/10 px-2.5 py-1 rounded-lg">PRO+ Included</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 9: ADMIN PANEL ==================== -->
+        <div x-show="currentTab === 'admin'" x-transition.opacity class="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+                <div>
+                    <h1 class="text-3xl font-black text-white flex items-center gap-3">
+                        <i class="fa-solid fa-shield-halved text-amber-400"></i> sed fitness Operations Control
+                    </h1>
+                    <p class="text-gray-400 text-sm mt-1">Live management dashboard for Chennai (Anna Nagar, T. Nagar) & Bangalore (Indiranagar, Koramangala).</p>
+                </div>
+                <div class="flex gap-2">
+                    <button @click="toast('Exported today\'s member roster as CSV!')" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition">
+                        <i class="fa-solid fa-download mr-1"></i> Export Data
+                    </button>
+                    <button @click="toast('New member registration modal opened')" class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-4 py-2.5 rounded-xl text-sm transition shadow-lg">
+                        <i class="fa-solid fa-user-plus mr-1"></i> Add Member
+                    </button>
+                </div>
+            </div>
+
+            <!-- Key Metric Counters -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
+                    <div class="text-gray-400 text-sm">Total Active Members</div>
+                    <div class="text-3xl font-black text-orange-500 mt-1">5,140</div>
+                    <div class="text-xs text-green-400 mt-2 font-semibold">▲ +12.4% vs last month</div>
+                </div>
+                <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
+                    <div class="text-gray-400 text-sm">Monthly Revenue</div>
+                    <div class="text-3xl font-black text-amber-500 mt-1">₹42.8 Lakhs</div>
+                    <div class="text-xs text-green-400 mt-2 font-semibold">▲ +18.2% annual growth</div>
+                </div>
+                <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
+                    <div class="text-gray-400 text-sm">Certified Trainers on Floor</div>
+                    <div class="text-3xl font-black text-white mt-1">22</div>
+                    <div class="text-xs text-gray-400 mt-2">Across 4 locations</div>
+                </div>
+                <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
+                    <div class="text-gray-400 text-sm">Store Orders Today</div>
+                    <div class="text-3xl font-black text-green-400 mt-1">84</div>
+                    <div class="text-xs text-gray-400 mt-2">₹1,18,500 fulfilled</div>
+                </div>
+            </div>
+
+            <!-- Live Member Directory -->
+            <div class="bg-gray-800 rounded-3xl border border-gray-700 p-6 shadow-2xl">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                    <h3 class="text-xl font-bold text-white">Recent Member Activity & Registrations</h3>
+                    <span class="text-xs bg-gray-900 border border-gray-700 text-gray-300 px-3 py-1.5 rounded-xl font-mono">Live Roster</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm text-gray-300">
+                        <thead class="text-xs uppercase bg-gray-900/80 text-gray-400 border-b border-gray-700">
+                            <tr>
+                                <th class="p-3.5">Member Name</th>
+                                <th class="p-3.5">Location</th>
+                                <th class="p-3.5">Plan Tier</th>
+                                <th class="p-3.5">Assigned Coach</th>
+                                <th class="p-3.5">Status</th>
+                                <th class="p-3.5 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-700/60">
+                            <tr class="hover:bg-gray-750">
+                                <td class="p-3.5 font-bold text-white flex items-center gap-2">
+                                    <div class="w-7 h-7 rounded-full bg-orange-500/20 text-orange-400 flex items-center justify-center text-xs">RV</div>
+                                    Rahul Venkatesh
+                                </td>
+                                <td class="p-3.5">Anna Nagar, Chennai</td>
+                                <td class="p-3.5"><span class="bg-amber-500/20 text-amber-300 text-xs px-2.5 py-1 rounded-lg font-bold">PRO+ VIP</span></td>
+                                <td class="p-3.5 text-gray-300">Vikram Singh</td>
+                                <td class="p-3.5"><span class="bg-green-500/20 text-green-400 text-xs px-2 py-0.5 rounded-full font-semibold">Active</span></td>
+                                <td class="p-3.5 text-right">
+                                    <button @click="toast('Sent WhatsApp session reminder to Rahul!')" class="text-orange-400 hover:text-orange-300 font-bold text-xs bg-gray-900 px-3 py-1.5 rounded-lg border border-gray-700">Ping</button>
+                                </td>
+                            </tr>
+                            <tr class="hover:bg-gray-750">
+                                <td class="p-3.5 font-bold text-white flex items-center gap-2">
+                                    <div class="w-7 h-7 rounded-full bg-pink-500/20 text-pink-400 flex items-center justify-center text-xs">AI</div>
+                                    Ananya Iyer
+                                </td>
+                                <td class="p-3.5">Indiranagar, BLR</td>
+                                <td class="p-3.5"><span class="bg-orange-500/20 text-orange-400 text-xs px-2.5 py-1 rounded-lg font-bold">PRO</span></td>
+                                <td class="p-3.5 text-gray-300">Priya Sundaram</td>
+                                <td class="p-3.5"><span class="bg-green-500/20 text-green-400 text-xs px-2 py-0.5 rounded-full font-semibold">Active</span></td>
+                                <td class="p-3.5 text-right">
+                                    <button @click="toast('Sent WhatsApp reminder to Ananya!')" class="text-orange-400 hover:text-orange-300 font-bold text-xs bg-gray-900 px-3 py-1.5 rounded-lg border border-gray-700">Ping</button>
+                                </td>
+                            </tr>
+                            <tr class="hover:bg-gray-750">
+                                <td class="p-3.5 font-bold text-white flex items-center gap-2">
+                                    <div class="w-7 h-7 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center text-xs">KR</div>
+                                    Karthik Ramasamy
+                                </td>
+                                <td class="p-3.5">T. Nagar, Chennai</td>
+                                <td class="p-3.5"><span class="bg-gray-700 text-gray-300 text-xs px-2.5 py-1 rounded-lg font-bold">Normal (Both)</span></td>
+                                <td class="p-3.5 text-gray-400">General Floor</td>
+                                <td class="p-3.5"><span class="bg-amber-500/20 text-amber-300 text-xs px-2 py-0.5 rounded-full font-semibold">Expiring in 3d</span></td>
+                                <td class="p-3.5 text-right">
+                                    <button @click="toast('Renewal invoice sent to Karthik via SMS')" class="text-amber-400 hover:text-amber-300 font-bold text-xs bg-gray-900 px-3 py-1.5 rounded-lg border border-gray-700">Renew</button>
+                                </td>
+                            </tr>
+                            <tr class="hover:bg-gray-750">
+                                <td class="p-3.5 font-bold text-white flex items-center gap-2">
+                                    <div class="w-7 h-7 rounded-full bg-purple-500/20 text-purple-400 flex items-center justify-center text-xs">DS</div>
+                                    Deepika Subramanian
+                                </td>
+                                <td class="p-3.5">Koramangala, BLR</td>
+                                <td class="p-3.5"><span class="bg-amber-500/20 text-amber-300 text-xs px-2.5 py-1 rounded-lg font-bold">PRO+ VIP</span></td>
+                                <td class="p-3.5 text-gray-300">Sneha Reddy</td>
+                                <td class="p-3.5"><span class="bg-green-500/20 text-green-400 text-xs px-2 py-0.5 rounded-full font-semibold">Active</span></td>
+                                <td class="p-3.5 text-right">
+                                    <button @click="toast('Sent WhatsApp session reminder to Deepika!')" class="text-orange-400 hover:text-orange-300 font-bold text-xs bg-gray-900 px-3 py-1.5 rounded-lg border border-gray-700">Ping</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 10: CONTACT ==================== -->
+        <div x-show="currentTab === 'contact'" x-transition.opacity class="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-2xl mx-auto mb-12">
+                <span class="text-orange-500 font-bold uppercase tracking-wider text-sm">Get In Touch</span>
+                <h1 class="text-3xl sm:text-4xl font-black text-white mt-2">Visit sed fitness Clubs</h1>
+                <p class="text-gray-400 mt-2">Open 7 Days a week across Chennai (Anna Nagar & T. Nagar) and Bangalore (Indiranagar & Koramangala).</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+                <div class="bg-gray-800 p-8 rounded-3xl border border-gray-700 space-y-6">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 bg-orange-500/20 text-orange-500 rounded-2xl flex items-center justify-center text-xl"><i class="fa-solid fa-location-dot"></i></div>
+                        <div>
+                            <h4 class="font-bold text-white">Headquarters</h4>
+                            <p class="text-sm text-gray-400">14, 2nd Avenue, Anna Nagar, Chennai, Tamil Nadu 600040</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 bg-orange-500/20 text-orange-500 rounded-2xl flex items-center justify-center text-xl"><i class="fa-solid fa-phone"></i></div>
+                        <div>
+                            <h4 class="font-bold text-white">Phone / WhatsApp</h4>
+                            <p class="text-sm text-gray-400">+91 98400 12345 / +91 98800 67890</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-4 pt-4">
+                        <a href="tel:+919840012345" class="flex-1 bg-orange-500 text-white font-bold py-3 rounded-xl text-center shadow-lg">Call Now</a>
+                        <a href="https://wa.me/919840012345" target="_blank" class="flex-1 bg-green-600 text-white font-bold py-3 rounded-xl text-center shadow-lg">WhatsApp Us</a>
+                    </div>
+                </div>
+                <div class="bg-gray-800 p-8 rounded-3xl border border-gray-700 space-y-4">
+                    <h3 class="text-xl font-bold text-white mb-2">Send Us a Message</h3>
+                    <input type="text" placeholder="Your Name" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-orange-500">
+                    <input type="tel" placeholder="Phone Number" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-orange-500">
+                    <textarea placeholder="Your Message" rows="3" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-orange-500"></textarea>
+                    <button @click="toast('Message sent successfully! We will call you back.')" class="w-full bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold py-3.5 rounded-xl shadow-lg">Submit Inquiry</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Toast Message Banner -->
+    <div x-show="toastMessage !== ''" x-transition class="fixed bottom-6 right-6 z-50 bg-gray-900 border border-orange-500 text-white px-6 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3">
+        <i class="fa-solid fa-circle-check text-orange-500 text-lg"></i>
+        <span class="text-sm font-semibold" x-text="toastMessage"></span>
+    </div>
+
+    <!-- Checkout Modal -->
+    <div x-show="showCheckoutModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" x-transition>
+        <div class="bg-gray-900 border border-gray-700 rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-6 relative shadow-2xl">
+            <button @click="showCheckoutModal = false" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h3 class="text-2xl font-black text-white">Checkout & Payment</h3>
+            <div class="bg-gray-800 p-4 rounded-2xl space-y-2">
+                <div class="flex justify-between text-sm"><span class="text-gray-400">Item:</span> <span class="font-bold text-white" x-text="checkoutItemName"></span></div>
+                <div class="flex justify-between text-sm"><span class="text-gray-400">Duration / Plan:</span> <span class="font-bold text-orange-400" x-text="membershipDuration"></span></div>
+                <div class="flex justify-between text-base font-black border-t border-gray-700 pt-2"><span class="text-white">Total Amount:</span> <span class="text-orange-500" x-text="'₹' + checkoutAmount.toLocaleString('en-IN')"></span></div>
+            </div>
+            <div class="space-y-3">
+                <label class="block text-xs font-bold uppercase text-gray-400">Select Payment Method</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <button @click="paymentMethod = 'UPI'" :class="paymentMethod === 'UPI' ? 'border-orange-500 bg-orange-500/20 text-orange-400' : 'border-gray-700 bg-gray-800 text-gray-300'" class="border py-2.5 rounded-xl font-bold text-xs transition">UPI / GPay</button>
+                    <button @click="paymentMethod = 'Card'" :class="paymentMethod === 'Card' ? 'border-orange-500 bg-orange-500/20 text-orange-400' : 'border-gray-700 bg-gray-800 text-gray-300'" class="border py-2.5 rounded-xl font-bold text-xs transition">Credit/Debit</button>
+                    <button @click="paymentMethod = 'NetBanking'" :class="paymentMethod === 'NetBanking' ? 'border-orange-500 bg-orange-500/20 text-orange-400' : 'border-gray-700 bg-gray-800 text-gray-300'" class="border py-2.5 rounded-xl font-bold text-xs transition">Net Banking</button>
+                </div>
+            </div>
+            <button @click="completePayment()" class="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold py-4 rounded-2xl shadow-xl">Pay Securely & Activate</button>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div x-show="showLoginModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" x-transition>
+        <div class="bg-gray-900 border border-gray-700 rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-6 relative">
+            <button @click="showLoginModal = false" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h3 class="text-2xl font-black text-white">Login to sed fitness</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 mb-1">Email or Phone Number</label>
+                    <input type="text" placeholder="rahul@example.com" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-orange-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-400 mb-1">Password</label>
+                    <input type="password" placeholder="••••••••" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-orange-500">
+                </div>
+                <button @click="isLoggedIn = true; showLoginModal = false; toast('Logged in successfully 🎉')" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3.5 rounded-xl transition shadow-lg">Login</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cart Drawer -->
+    <div x-show="showCartDrawer" class="fixed inset-0 z-50 bg-black/70 flex justify-end" x-transition>
+        <div class="bg-gray-900 w-full max-w-md h-full p-6 flex flex-col justify-between border-l border-gray-800">
+            <div>
+                <div class="flex justify-between items-center mb-6 border-b border-gray-800 pb-4">
+                    <h3 class="text-xl font-bold text-white flex items-center gap-2"><i class="fa-solid fa-cart-shopping text-orange-500"></i> Your Cart</h3>
+                    <button @click="showCartDrawer = false" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+                </div>
+                <div class="space-y-4 overflow-y-auto max-h-[60vh]">
+                    <template x-for="(item, index) in cart" :key="index">
+                        <div class="flex justify-between items-center bg-gray-800 p-3.5 rounded-xl border border-gray-700">
+                            <div>
+                                <h4 class="font-bold text-sm text-white" x-text="item.name"></h4>
+                                <div class="text-xs text-orange-400 font-semibold" x-text="'₹' + item.price"></div>
+                            </div>
+                            <button @click="removeFromCart(index)" class="text-red-400 hover:text-red-300 p-2"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </template>
+                    <template x-if="cart.length === 0">
+                        <div class="text-center py-12 text-gray-500">Your cart is empty.</div>
+                    </template>
+                </div>
+            </div>
+            <div class="border-t border-gray-800 pt-4 space-y-4">
+                <div class="flex justify-between text-base font-black text-white"><span>Total:</span> <span class="text-orange-500" x-text="'₹' + cartTotal().toLocaleString('en-IN')"></span></div>
+                <button @click="showCartDrawer = false; openCheckout('Gym Store Order (' + cart.length + ' items)', cartTotal())" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3.5 rounded-xl shadow-lg">Proceed to Checkout</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-gray-950 border-t border-gray-800 py-12 mt-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+                <div>
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center">
+                            <i class="fa-solid fa-dumbbell text-white text-sm"></i>
+                        </div>
+                        <span class="text-xl font-black text-white">SED<span class="text-orange-500">FITNESS</span></span>
+                    </div>
+                    <p class="text-xs text-gray-400 leading-relaxed mb-4">Chennai & Bangalore's premier fitness & wellness destination. Premium equipment, steam & ice baths, and personal training.</p>
+                    <div class="flex gap-3 text-gray-400">
+                        <a href="#" class="hover:text-orange-500"><i class="fa-brands fa-instagram text-lg"></i></a>
+                        <a href="#" class="hover:text-orange-500"><i class="fa-brands fa-facebook text-lg"></i></a>
+                        <a href="#" class="hover:text-orange-500"><i class="fa-brands fa-youtube text-lg"></i></a>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="font-bold text-white text-sm uppercase tracking-wider mb-4">Quick Links</h4>
+                    <ul class="space-y-2 text-xs text-gray-400">
+                        <li><button @click="currentTab = 'home'" class="hover:text-orange-400">Home</button></li>
+                        <li><button @click="currentTab = 'memberships'" class="hover:text-orange-400">Membership Plans</button></li>
+                        <li><button @click="currentTab = 'facilities'" class="hover:text-orange-400">Gym Facilities & Recovery</button></li>
+                        <li><button @click="currentTab = 'trainers'" class="hover:text-orange-400">Personal Trainers</button></li>
+                        <li><button @click="currentTab = 'store'" class="hover:text-orange-400">Supplements & Gear</button></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold text-white text-sm uppercase tracking-wider mb-4">Locations</h4>
+                    <ul class="space-y-2 text-xs text-gray-400">
+                        <li>📍 Anna Nagar, Chennai</li>
+                        <li>📍 T. Nagar, Chennai</li>
+                        <li>📍 Indiranagar, Bangalore</li>
+                        <li>📍 Koramangala, Bangalore</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold text-white text-sm uppercase tracking-wider mb-4">Gym Timings</h4>
+                    <ul class="space-y-2 text-xs text-gray-400">
+                        <li>Monday – Saturday: 5:30 AM – 10:30 PM</li>
+                        <li>Sunday: 6:00 AM – 8:00 PM</li>
+                        <li class="pt-2 text-orange-400 font-semibold"><i class="fa-solid fa-clock"></i> 365 Days Open</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-gray-900 pt-6 text-center text-xs text-gray-500">
+                &copy; 2026 sed fitness India. All rights reserved. Built with passion for fitness & wellness.
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        function sedGymApp() {
+            return {
+                currentTab: 'home',
+                mobileMenuOpen: false,
+                showCartDrawer: false,
+                showNotifications: false,
+                showLoginModal: false,
+                showCheckoutModal: false,
+                isLoggedIn: false,
+                toastMessage: '',
+                membershipDuration: '1M',
+                normalSubtype: 'both',
+                workoutDietSubtab: 'workout',
+                selectedWorkoutDay: 'mon',
+                dietPlanType: 'nonveg',
+                attendanceDays: 18,
+                hasCheckedInToday: false,
+                storeCategory: 'all',
+                storeSearch: '',
+                bmiWeight: '',
+                bmiHeight: '',
+                bmiActivity: '1.6',
+                bmiResult: null,
+                bmiCategory: '',
+                bmiTargetCalories: null,
+                bmiTargetProtein: null,
+                checkoutItemName: '',
+                checkoutAmount: 0,
+                paymentMethod: 'UPI',
+                cart: [],
+                products: [
+                    { id: 1, name: 'Whey Protein Isolate (1kg)', price: 2499, category: 'supplements', rating: 4.9, image: 'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=400&auto=format&fit=crop&q=80' },
+                    { id: 2, name: 'Creatine Monohydrate (250g)', price: 899, category: 'supplements', rating: 4.8, image: 'https://images.unsplash.com/photo-1579722820308-d74e591705a9?w=400&auto=format&fit=crop&q=80' },
+                    { id: 3, name: 'Heavy Duty Gym Wrist Wraps', price: 399, category: 'accessories', rating: 4.7, image: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=400&auto=format&fit=crop&q=80' },
+                    { id: 4, name: 'Leather Weight Lifting Belt', price: 1299, category: 'accessories', rating: 4.9, image: 'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?w=400&auto=format&fit=crop&q=80' },
+                    { id: 5, name: 'Adjustable Resistance Bands Set', price: 699, category: 'equipment', rating: 4.6, image: 'https://images.unsplash.com/photo-1598289431512-b97b05177c44?w=400&auto=format&fit=crop&q=80' },
+                    { id: 6, name: 'sed fitness Pro Shaker Bottle 700ml', price: 299, category: 'accessories', rating: 4.8, image: 'https://images.unsplash.com/photo-1544816155-12df9643f363?w=400&auto=format&fit=crop&q=80' }
+                ],
+                toast(msg) {
+                    this.toastMessage = msg;
+                    setTimeout(() => { this.toastMessage = ''; }, 3500);
+                },
+                getNormalPriceNumeric() {
+                    let base = this.normalSubtype === 'both' ? 1299 : 999;
+                    if (this.membershipDuration === '1M') return base;
+                    if (this.membershipDuration === '3M') return base * 3 * 0.9;
+                    if (this.membershipDuration === '6M') return base * 6 * 0.8;
+                    if (this.membershipDuration === '12M') return base * 12 * 0.7;
+                    return base;
+                },
+                getNormalPrice() { return '₹' + Math.round(this.getNormalPriceNumeric()).toLocaleString('en-IN'); },
+                getProPriceNumeric() {
+                    let base = 2499;
+                    if (this.membershipDuration === '1M') return base;
+                    if (this.membershipDuration === '3M') return base * 3 * 0.9;
+                    if (this.membershipDuration === '6M') return base * 6 * 0.8;
+                    if (this.membershipDuration === '12M') return base * 12 * 0.7;
+                    return base;
+                },
+                getProPrice() { return '₹' + Math.round(this.getProPriceNumeric()).toLocaleString('en-IN'); },
+                getProPlusPriceNumeric() {
+                    let base = 4499;
+                    if (this.membershipDuration === '1M') return base;
+                    if (this.membershipDuration === '3M') return base * 3 * 0.9;
+                    if (this.membershipDuration === '6M') return base * 6 * 0.8;
+                    if (this.membershipDuration === '12M') return base * 12 * 0.7;
+                    return base;
+                },
+                getProPlusPrice() { return '₹' + Math.round(this.getProPlusPriceNumeric()).toLocaleString('en-IN'); },
+                openCheckout(name, amount) {
+                    this.checkoutItemName = name;
+                    this.checkoutAmount = Math.round(amount);
+                    this.showCheckoutModal = true;
+                },
+                completePayment() {
+                    this.showCheckoutModal = false;
+                    this.toast('Payment successful via ' + this.paymentMethod + '! Membership activated 🎉');
+                    this.isLoggedIn = true;
+                    this.currentTab = 'dashboard';
+                },
+                openBooking(trainerName, specialization) {
+                    this.openCheckout('Personal Training Session with ' + trainerName + ' (' + specialization + ')', 999);
+                },
+                addToCart(product) {
+                    this.cart.push(product);
+                    this.toast(product.name + ' added to cart!');
+                },
+                removeFromCart(index) {
+                    this.cart.splice(index, 1);
+                    this.toast('Item removed from cart');
+                },
+                cartTotal() {
+                    return this.cart.reduce((sum, item) => sum + item.price, 0);
+                },
+                filteredProducts() {
+                    return this.products.filter(p => {
+                        let matchesCategory = this.storeCategory === 'all' || p.category === this.storeCategory;
+                        let matchesSearch = p.name.toLowerCase().includes(this.storeSearch.toLowerCase());
+                        return matchesCategory && matchesSearch;
+                    });
+                },
+                checkInToday() {
+                    if (this.hasCheckedInToday) {
+                        this.toast('You have already checked in today! Streak active 🔥');
+                        return;
+                    }
+                    this.attendanceDays++;
+                    this.hasCheckedInToday = true;
+                    this.toast('Checked in successfully at Anna Nagar Turnstile! Have a great workout 💪');
+                },
+                getWorkoutSplitTitle() {
+                    const titles = {
+                        mon: { badge: 'Day 1 – Push', title: 'Chest & Triceps Hypertrophy', desc: 'Target upper & lower pectoral heads, tricep long & lateral heads for size and pressing power.' },
+                        tue: { badge: 'Day 2 – Pull', title: 'Back & Biceps Power', desc: 'Build lats, mid-back density, rhomboids and bicep peak with pulling overload.' },
+                        wed: { badge: 'Day 3 – Legs', title: 'Legs & Core Strength', desc: 'Quads, hamstrings, glute hypertrophy and core stability with compound lower body lifts.' },
+                        thu: { badge: 'Day 4 – Upper', title: 'Shoulders & Traps V-Taper', desc: 'Anterior, lateral & rear deltoids plus upper trap development for shoulder width.' },
+                        fri: { badge: 'Day 5 – Athletic', title: 'Athletic Conditioning & HIIT', desc: 'Metabolic conditioning, functional turf sprint, core stamina and heart-rate optimization.' },
+                        sat: { badge: 'Day 6 – Recovery', title: 'Mobility, Steam & Cold Plunge', desc: 'Active myofascial release, joint mobility, 15m eucalyptus steam and 3m ice bath plunge.' }
+                    };
+                    return titles[this.selectedWorkoutDay] || titles.mon;
+                },
+                getWorkoutExercises() {
+                    const ex = {
+                        mon: [
+                            { name: 'Barbell Flat Bench Press', muscle: 'Pectoralis Major', rest: '90s', sets: '4 Sets', reps: '8 - 10 Reps (Heavy)' },
+                            { name: 'Incline Dumbbell Press (30° Angle)', muscle: 'Clavicular Chest', rest: '60s', sets: '3 Sets', reps: '10 - 12 Reps' },
+                            { name: 'Cable Crossover High-to-Low', muscle: 'Lower Chest / Sternal', rest: '45s', sets: '3 Sets', reps: '15 Reps (Squeeze)' },
+                            { name: 'EZ-Bar Skull Crushers', muscle: 'Triceps Long Head', rest: '60s', sets: '3 Sets', reps: '12 Reps' },
+                            { name: 'Triceps Cable Rope Pushdowns', muscle: 'Triceps Lateral Head', rest: '45s', sets: '3 Sets', reps: '15 Reps (Drop set on last)' }
+                        ],
+                        tue: [
+                            { name: 'Conventional Barbell Deadlift', muscle: 'Full Posterior Chain', rest: '120s', sets: '4 Sets', reps: '6 Reps (Heavy compound)' },
+                            { name: 'Wide-Grip Lat Pulldown', muscle: 'Latissimus Dorsi', rest: '60s', sets: '4 Sets', reps: '10 - 12 Reps' },
+                            { name: 'Seated Cable Row (Neutral Grip)', muscle: 'Rhomboids & Mid-Back', rest: '60s', sets: '3 Sets', reps: '12 Reps' },
+                            { name: 'Incline Dumbbell Bicep Curls', muscle: 'Bicep Long Head (Peak)', rest: '45s', sets: '3 Sets', reps: '12 Reps' },
+                            { name: 'Standing Hammer Curls', muscle: 'Brachialis & Forearms', rest: '45s', sets: '3 Sets', reps: '12 - 15 Reps' }
+                        ],
+                        wed: [
+                            { name: 'Barbell Back Squats', muscle: 'Quadriceps & Glutes', rest: '120s', sets: '4 Sets', reps: '8 Reps (Deep)' },
+                            { name: 'Romanian Deadlifts (RDL)', muscle: 'Hamstrings & Posterior', rest: '90s', sets: '3 Sets', reps: '10 - 12 Reps' },
+                            { name: 'Leg Press 45-Degree Machine', muscle: 'Quad Volume', rest: '75s', sets: '4 Sets', reps: '12 Reps' },
+                            { name: 'Standing Calf Raises', muscle: 'Gastrocnemius', rest: '45s', sets: '4 Sets', reps: '15 - 20 Reps' },
+                            { name: 'Hanging Leg Raises', muscle: 'Lower Abdominals', rest: '45s', sets: '3 Sets', reps: '15 Reps' }
+                        ],
+                        thu: [
+                            { name: 'Overhead Barbell Military Press', muscle: 'Anterior & Medial Delts', rest: '90s', sets: '4 Sets', reps: '8 Reps' },
+                            { name: 'Dumbbell Lateral Raises', muscle: 'Lateral Deltoids (Width)', rest: '45s', sets: '4 Sets', reps: '15 Reps' },
+                            { name: 'Face Pulls with Cable Rope', muscle: 'Rear Delts & Rotator Cuff', rest: '45s', sets: '3 Sets', reps: '15 Reps' },
+                            { name: 'Heavy Dumbbell Shrugs', muscle: 'Upper Trapezius', rest: '60s', sets: '4 Sets', reps: '12 Reps (2s pause)' },
+                            { name: 'Abdominal Cable Crunches', muscle: 'Rectus Abdominis', rest: '45s', sets: '3 Sets', reps: '20 Reps' }
+                        ],
+                        fri: [
+                            { name: 'Kettlebell Swings (24kg)', muscle: 'Explosive Hip Hinge', rest: '45s', sets: '4 Sets', reps: '20 Reps' },
+                            { name: 'Battle Rope Waves & Slams', muscle: 'Upper Body Stamina', rest: '45s', sets: '4 Sets', reps: '45 Seconds Max Effort' },
+                            { name: 'Concept2 Row Machine Sprint', muscle: 'Full Body Aerobic', rest: '90s', sets: '3 Rounds', reps: '500m Sub-1:45 Pace' },
+                            { name: 'Plyometric Box Jumps (24")', muscle: 'Explosive Power', rest: '60s', sets: '3 Sets', reps: '12 Reps' },
+                            { name: 'Plank-to-Pushup with Shoulder Tap', muscle: 'Core Anti-Rotation', rest: '45s', sets: '3 Sets', reps: '15 Reps' }
+                        ],
+                        sat: [
+                            { name: 'Full Body Dynamic Mobility Flow', muscle: 'Hips, Shoulders & Spine', rest: 'None', sets: '1 Routine', reps: '15 Minutes Guided' },
+                            { name: 'Foam Rolling (IT Band, Quads, Lats)', muscle: 'Myofascial Release', rest: 'None', sets: '1 Round', reps: '10 Minutes' },
+                            { name: 'Eucalyptus Steam Therapy', muscle: 'Circulation & Detox', rest: '5m cool down', sets: '1 Session', reps: '15 Minutes @ 48°C' },
+                            { name: 'Cold Plunge Pod Submersion', muscle: 'CNS Reset & Anti-Inflammatory', rest: 'Breathe', sets: '1 Immersion', reps: '3 Minutes @ 3°C' },
+                            { name: 'Hydration with Tender Coconut & Electrolytes', muscle: 'Cellular Hydration', rest: 'Relax', sets: '1 Serving', reps: '500ml' }
+                        ]
+                    };
+                    return ex[this.selectedWorkoutDay] || ex.mon;
+                },
+                getDietMeals() {
+                    if (this.dietPlanType === 'nonveg') {
+                        return [
+                            { time: '07:00 AM', label: 'Pre-Workout', title: 'Energizing Morning Fuel', items: '1 cup black coffee / warm lemon water + 5 soaked badam (almonds) & 2 Medjool dates + 1 banana', macros: '180 kcal | 4g Protein' },
+                            { time: '09:00 AM', label: 'Breakfast', title: 'High-Protein Muscle Breakfast', items: '4 egg whites + 1 whole egg bhurji (scrambled) with spinach + 2 whole wheat chapatis / 3 idlis with sambar & coconut chutney', macros: '480 kcal | 32g Protein' },
+                            { time: '01:30 PM', label: 'Lunch', title: 'Traditional Balanced Power Lunch', items: '180g Grilled Chicken Breast / Chicken Curry (low oil) + 1 cup brown rice or 2 rotis + 1 bowl mixed yellow dal + fresh cucumber tomato salad', macros: '680 kcal | 48g Protein' },
+                            { time: '05:30 PM', label: 'Snack', title: 'Pre-Evening Workout Booster', items: '1 scoop Whey Isolate shaken with water + 1 cup boiled sundal (spiced black chickpeas) or sprout chaat', macros: '340 kcal | 33g Protein' },
+                            { time: '08:30 PM', label: 'Dinner', title: 'Clean Lean Night Recovery', items: '150g Fish Tikka / grilled chicken + 1 bowl vegetable soup + 1 multigrain phulka with stir-fried beans & broccoli', macros: '510 kcal | 38g Protein' }
+                        ];
+                    } else {
+                        return [
+                            { time: '07:00 AM', label: 'Pre-Workout', title: 'Herbal Clean Energy Boost', items: 'Warm cinnamon water / green tea + 6 soaked almonds, 2 walnuts & 2 dates + 1 small banana', macros: '190 kcal | 5g Protein' },
+                            { time: '09:00 AM', label: 'Breakfast', title: 'Desi Vegetarian Power Start', items: '150g low-fat Paneer Bhurji with onions & tomatoes + 2 whole wheat rotis / 3 high-protein moong dal chillas with mint chutney', macros: '450 kcal | 28g Protein' },
+                            { time: '01:30 PM', label: 'Lunch', title: 'Complete Indian Vegetarian Lunch', items: '1 cup cooked Rajma / Chole + 1 bowl rich Greek curd (dahi) + 1 cup quinoa or brown basmati rice + cucumber beetroot salad', macros: '640 kcal | 34g Protein' },
+                            { time: '05:30 PM', label: 'Snack', title: 'Evening Protein Fuel', items: '1 scoop Plant / Whey Protein + 1 bowl roasted chana (Bengal gram) & mixed seeds (flax, pumpkin, chia)', macros: '320 kcal | 28g Protein' },
+                            { time: '08:30 PM', label: 'Dinner', title: 'Light Digestible Recovery Dinner', items: '150g Tofu / Soya chunk curry + 1 cup thick yellow moong dal soup + 1 multigrain roti with sauteed capsicum & paneer cubes', macros: '490 kcal | 30g Protein' }
+                        ];
+                    }
+                },
+                calculateBMI() {
+                    if(!this.bmiWeight || !this.bmiHeight) {
+                        this.toast('Please enter valid weight and height');
+                        return;
+                    }
+                    let hM = this.bmiHeight / 100;
+                    let bmi = (this.bmiWeight / (hM * hM)).toFixed(1);
+                    this.bmiResult = bmi;
+                    if(bmi < 18.5) {
+                        this.bmiCategory = 'Underweight (Recommended: Calorie Surplus + Progressive Overload)';
+                    } else if(bmi < 25) {
+                        this.bmiCategory = 'Normal Healthy Weight (Recommended: Lean Hypertrophy & Maintenance)';
+                    } else if(bmi < 30) {
+                        this.bmiCategory = 'Overweight (Recommended: Moderate Deficit + High-Protein & Cardio)';
+                    } else {
+                        this.bmiCategory = 'Obese (Recommended: Supervised Cardio + Calorie Deficit Plan)';
+                    }
+
+                    // Calculate BMR using Harris-Benedict approximation
+                    let bmr = 10 * this.bmiWeight + 6.25 * this.bmiHeight - 5 * 28 + 5;
+                    let activityMultiplier = parseFloat(this.bmiActivity) || 1.6;
+                    let tdee = Math.round(bmr * activityMultiplier);
+                    this.bmiTargetCalories = tdee;
+                    // Recommended protein: ~1.8g to 2.0g per kg of bodyweight
+                    this.bmiTargetProtein = Math.round(this.bmiWeight * 1.8);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
