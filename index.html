@@ -101,11 +101,9 @@
                     <button @click="currentTab = 'workout'" :class="currentTab === 'workout' ? 'text-orange-500 font-bold border-b-2 border-orange-500 pb-1' : 'text-gray-300 hover:text-orange-400'" class="transition">Workout & Diet</button>
                     <button @click="currentTab = 'store'" :class="currentTab === 'store' ? 'text-orange-500 font-bold border-b-2 border-orange-500 pb-1' : 'text-gray-300 hover:text-orange-400'" class="transition flex items-center gap-1">Store <span class="bg-orange-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold" x-text="cart.length"></span></button>
                     <template x-if="isLoggedIn">
-                        <div class="flex items-center space-x-4">
-                            <button @click="currentTab = 'dashboard'" :class="currentTab === 'dashboard' ? 'text-orange-500 font-bold border-b-2 border-orange-500 pb-1' : 'text-gray-300 hover:text-orange-400'" class="transition">Dashboard</button>
-                            <button @click="currentTab = 'admin'" :class="currentTab === 'admin' ? 'text-orange-500 font-bold border-b-2 border-orange-500 pb-1' : 'text-gray-300 hover:text-orange-400'" class="transition text-amber-400 flex items-center gap-1"><i class="fa-solid fa-shield-halved"></i> Admin</button>
-                        </div>
+                        <button @click="currentTab = 'dashboard'" :class="currentTab === 'dashboard' ? 'text-orange-500 font-bold border-b-2 border-orange-500 pb-1' : 'text-gray-300 hover:text-orange-400'" class="transition">Dashboard</button>
                     </template>
+                    <button @click="currentTab = 'admin'" :class="currentTab === 'admin' ? 'text-orange-500 font-bold border-b-2 border-orange-500 pb-1' : 'text-amber-400 hover:text-amber-300'" class="transition flex items-center gap-1 font-semibold"><i class="fa-solid fa-shield-halved"></i> Admin</button>
                     <button @click="currentTab = 'contact'" :class="currentTab === 'contact' ? 'text-orange-500 font-bold border-b-2 border-orange-500 pb-1' : 'text-gray-300 hover:text-orange-400'" class="transition">Contact</button>
                 </nav>
 
@@ -600,29 +598,72 @@
             </div>
         </div>
 
-        <!-- ==================== TAB 6: WORKOUT & DIET ==================== -->
+        <!-- ==================== TAB 6: WORKOUT & DIET (PRO & PRO+ EXCLUSIVE) ==================== -->
         <div x-show="currentTab === 'workout'" x-transition.opacity class="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center max-w-3xl mx-auto mb-10">
-                <span class="text-orange-500 font-bold uppercase tracking-wider text-sm">Personalized Guidance</span>
-                <h1 class="text-3xl sm:text-5xl font-black text-white mt-2">Workout & Indian Nutrition</h1>
-                <p class="text-gray-400 mt-3">Tailored routines designed for Indian body types and regional meal preferences.</p>
-            </div>
+            <!-- PRO / PRO+ ACCESS CHECK -->
+            <template x-if="!canAccessWorkoutDiet()">
+                <div class="py-12 max-w-3xl mx-auto text-center bg-gray-900/90 p-8 sm:p-12 rounded-3xl border border-orange-500/40 shadow-2xl relative overflow-hidden">
+                    <div class="absolute -top-12 -right-12 w-48 h-48 bg-orange-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                    <div class="w-20 h-20 rounded-3xl bg-orange-500/20 text-orange-400 flex items-center justify-center text-3xl mx-auto mb-6 border border-orange-500/40 shadow-lg shadow-orange-500/10">
+                        <i class="fa-solid fa-lock"></i>
+                    </div>
+                    <span class="inline-block text-xs uppercase font-extrabold tracking-widest text-orange-400 bg-orange-500/10 border border-orange-500/20 px-4 py-1.5 rounded-full mb-4">
+                        PRO & PRO+ Exclusive Zone
+                    </span>
+                    <h2 class="text-3xl sm:text-4xl font-black text-white mb-4">
+                        Unlock Daily Workout Routines & Custom Indian Diet Plans
+                    </h2>
+                    <p class="text-gray-300 text-sm sm:text-base leading-relaxed max-w-xl mx-auto mb-8">
+                        Our structured 6-day hypertrophy splits, authentic South & North Indian meal charts, hydration counters, and TDEE macro calculators are reserved exclusively for <strong>PRO</strong> and <strong>PRO+ VIP</strong> members.
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                        <button @click="currentTab = 'memberships'" class="w-full sm:w-auto bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-8 py-3.5 rounded-xl shadow-xl shadow-orange-500/20 transition transform hover:scale-105 text-sm">
+                            Upgrade to PRO Plan (From ₹2,499)
+                        </button>
+                        <template x-if="!isLoggedIn">
+                            <button @click="showLoginModal = true" class="w-full sm:w-auto bg-gray-800 hover:bg-gray-750 border border-gray-700 text-gray-200 font-semibold px-6 py-3.5 rounded-xl transition text-sm">
+                                Login with PRO Account
+                            </button>
+                        </template>
+                        <!-- Fast demo preview trigger -->
+                        <button @click="enableProPreview()" class="w-full sm:w-auto bg-gray-800/80 hover:bg-gray-800 border border-orange-500/30 text-orange-400 font-bold px-5 py-3.5 rounded-xl transition text-xs flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> One-Click Demo PRO Access
+                        </button>
+                    </div>
+                </div>
+            </template>
 
-            <!-- Subtab Switcher -->
-            <div class="flex justify-center gap-3 mb-10 flex-wrap">
-                <button @click="workoutDietSubtab = 'workout'" :class="workoutDietSubtab === 'workout' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white'" class="px-6 py-3 rounded-2xl text-sm transition">
-                    <i class="fa-solid fa-dumbbell mr-1.5"></i> Daily Workout Split
-                </button>
-                <button @click="workoutDietSubtab = 'diet'" :class="workoutDietSubtab === 'diet' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white'" class="px-6 py-3 rounded-2xl text-sm transition">
-                    <i class="fa-solid fa-utensils mr-1.5"></i> Indian Diet Plans
-                </button>
-                <button @click="workoutDietSubtab = 'water'" :class="workoutDietSubtab === 'water' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white'" class="px-6 py-3 rounded-2xl text-sm transition">
-                    <i class="fa-solid fa-glass-water mr-1.5"></i> Hydration Tracker
-                </button>
-                <button @click="workoutDietSubtab = 'bmi'" :class="workoutDietSubtab === 'bmi' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white'" class="px-6 py-3 rounded-2xl text-sm transition">
-                    <i class="fa-solid fa-calculator mr-1.5"></i> BMI & Calorie Target
-                </button>
-            </div>
+            <!-- FULL WORKOUT & DIET CONTENT (WHEN PRO / PRO+ ACCESS GRANTED) -->
+            <template x-if="canAccessWorkoutDiet()">
+                <div>
+                    <div class="text-center max-w-3xl mx-auto mb-10">
+                        <div class="inline-flex items-center gap-2 mb-3 flex-wrap justify-center">
+                            <span class="bg-orange-500/20 border border-orange-500/30 text-orange-400 px-3.5 py-1 rounded-full text-xs font-bold uppercase flex items-center gap-1.5">
+                                <i class="fa-solid fa-crown text-amber-400"></i> PRO VIP Access Unlocked
+                            </span>
+                            <button @click="setNormalTierDemo()" class="text-[11px] text-gray-400 hover:text-white bg-gray-800 border border-gray-700 hover:border-gray-600 px-3 py-1 rounded-full transition flex items-center gap-1">
+                                <i class="fa-solid fa-lock text-[10px]"></i> Test Normal Tier (Locked View)
+                            </button>
+                        </div>
+                        <h1 class="text-3xl sm:text-5xl font-black text-white">Workout & Indian Nutrition Hub</h1>
+                        <p class="text-gray-400 mt-2 text-sm sm:text-base">Customized splits and nutritional blueprints designed for Indian fitness goals.</p>
+                    </div>
+
+                    <!-- Subtab Switcher -->
+                    <div class="flex justify-center gap-3 mb-10 flex-wrap">
+                        <button @click="workoutDietSubtab = 'workout'" :class="workoutDietSubtab === 'workout' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white'" class="px-6 py-3 rounded-2xl text-sm transition">
+                            <i class="fa-solid fa-dumbbell mr-1.5"></i> Daily Workout Split
+                        </button>
+                        <button @click="workoutDietSubtab = 'diet'" :class="workoutDietSubtab === 'diet' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white'" class="px-6 py-3 rounded-2xl text-sm transition">
+                            <i class="fa-solid fa-utensils mr-1.5"></i> Indian Diet Plans
+                        </button>
+                        <button @click="workoutDietSubtab = 'water'" :class="workoutDietSubtab === 'water' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white'" class="px-6 py-3 rounded-2xl text-sm transition">
+                            <i class="fa-solid fa-glass-water mr-1.5"></i> Hydration Tracker
+                        </button>
+                        <button @click="workoutDietSubtab = 'bmi'" :class="workoutDietSubtab === 'bmi' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white'" class="px-6 py-3 rounded-2xl text-sm transition">
+                            <i class="fa-solid fa-calculator mr-1.5"></i> BMI & Calorie Target
+                        </button>
+                    </div>
 
             <!-- SUBTAB: WORKOUT ROUTINES -->
             <div x-show="workoutDietSubtab === 'workout'" class="space-y-6 max-w-5xl mx-auto">
@@ -796,52 +837,142 @@
                     </template>
                 </div>
             </div>
+            <!-- END OF CAN ACCESS WORKOUT DIET -->
+            </div>
+            </template>
         </div>
 
-        <!-- ==================== TAB 7: STORE ==================== -->
+        <!-- ==================== TAB 7: STORE (FITNESS PRODUCTS, SUBCATEGORIES & MARKET MRP) ==================== -->
         <div x-show="currentTab === 'store'" x-transition.opacity class="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-col md:flex-row justify-between items-center mb-10 gap-4">
+            <!-- Store Header -->
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                 <div>
-                    <span class="text-orange-500 font-bold uppercase tracking-wider text-sm">sed fitness Supplements & Gear</span>
-                    <h1 class="text-3xl sm:text-4xl font-black text-white mt-1">Gym Store</h1>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span class="text-orange-500 font-bold uppercase tracking-wider text-xs">sed fitness Official Supplements & Gear</span>
+                        <span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                            <i class="fa-solid fa-certificate text-[9px]"></i> 100% Authentic Indian Lab-Tested
+                        </span>
+                    </div>
+                    <h1 class="text-3xl sm:text-4xl font-black text-white">Fitness Store & Pro Shop</h1>
+                    <p class="text-gray-400 text-xs sm:text-sm mt-1">Authentic supplements, competition lifting gear, and gym essentials at exclusive member discounts below market MRP.</p>
                 </div>
                 <div class="flex gap-3 w-full md:w-auto">
-                    <input type="text" x-model="storeSearch" placeholder="Search supplements, straps..." class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500 w-full md:w-64">
-                    <button @click="showCartDrawer = true" class="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 shadow-lg">
-                        <i class="fa-solid fa-cart-shopping"></i> <span x-text="cart.length"></span>
+                    <div class="relative w-full md:w-72">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3.5 text-gray-400 text-xs"></i>
+                        <input type="text" x-model="storeSearch" placeholder="Search protein, straps, belts..." class="w-full bg-gray-800/90 border border-gray-700 rounded-xl pl-9 pr-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500 placeholder-gray-500">
+                    </div>
+                    <button @click="showCartDrawer = true" class="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white px-5 py-2.5 rounded-xl font-bold flex items-center gap-2 shadow-lg shadow-orange-500/20 transition whitespace-nowrap">
+                        <i class="fa-solid fa-cart-shopping"></i>
+                        <span class="text-sm">Cart</span>
+                        <span class="bg-black/30 text-white text-xs px-2 py-0.5 rounded-full font-extrabold" x-text="cart.length"></span>
                     </button>
                 </div>
             </div>
 
-            <div class="flex gap-3 overflow-x-auto pb-4 mb-8">
-                <button @click="storeCategory = 'all'" :class="storeCategory === 'all' ? 'bg-orange-500 text-white font-bold' : 'bg-gray-800 text-gray-300'" class="px-5 py-2 rounded-xl text-sm whitespace-nowrap">All Products</button>
-                <button @click="storeCategory = 'supplements'" :class="storeCategory === 'supplements' ? 'bg-orange-500 text-white font-bold' : 'bg-gray-800 text-gray-300'" class="px-5 py-2 rounded-xl text-sm whitespace-nowrap">Supplements</button>
-                <button @click="storeCategory = 'accessories'" :class="storeCategory === 'accessories' ? 'bg-orange-500 text-white font-bold' : 'bg-gray-800 text-gray-300'" class="px-5 py-2 rounded-xl text-sm whitespace-nowrap">Accessories</button>
-                <button @click="storeCategory = 'equipment'" :class="storeCategory === 'equipment' ? 'bg-orange-500 text-white font-bold' : 'bg-gray-800 text-gray-300'" class="px-5 py-2 rounded-xl text-sm whitespace-nowrap">Gear & Bands</button>
+            <!-- Primary Categories Filter Bar -->
+            <div class="mb-4">
+                <span class="text-[11px] uppercase tracking-wider text-gray-400 font-bold block mb-2">Category:</span>
+                <div class="flex gap-2.5 overflow-x-auto pb-2 scrollbar-none">
+                    <button @click="setStoreCategory('all')" :class="storeCategory === 'all' ? 'bg-orange-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-750 border border-gray-700'" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition flex items-center gap-2">
+                        <i class="fa-solid fa-cubes"></i> All Products (<span x-text="products.length"></span>)
+                    </button>
+                    <button @click="setStoreCategory('supplements')" :class="storeCategory === 'supplements' ? 'bg-orange-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-750 border border-gray-700'" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition flex items-center gap-2">
+                        <i class="fa-solid fa-jar"></i> Supplements & Nutrition
+                    </button>
+                    <button @click="setStoreCategory('gear')" :class="storeCategory === 'gear' ? 'bg-orange-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-750 border border-gray-700'" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition flex items-center gap-2">
+                        <i class="fa-solid fa-weight-hanging"></i> Lifting Gear & Straps
+                    </button>
+                    <button @click="setStoreCategory('equipment')" :class="storeCategory === 'equipment' ? 'bg-orange-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-750 border border-gray-700'" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition flex items-center gap-2">
+                        <i class="fa-solid fa-dumbbell"></i> Gym Equipment & Bands
+                    </button>
+                    <button @click="setStoreCategory('apparel')" :class="storeCategory === 'apparel' ? 'bg-orange-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-750 border border-gray-700'" class="px-5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition flex items-center gap-2">
+                        <i class="fa-solid fa-shirt"></i> Apparel & Shakers
+                    </button>
+                </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Sub-Categories Secondary Filter Bar -->
+            <div class="mb-8 p-3.5 bg-gray-900/80 rounded-2xl border border-gray-800 flex items-center gap-3 overflow-x-auto scrollbar-none">
+                <span class="text-[11px] uppercase tracking-wider text-orange-400 font-extrabold flex items-center gap-1.5 whitespace-nowrap">
+                    <i class="fa-solid fa-filter text-xs"></i> Sub-Category:
+                </span>
+                <div class="flex gap-2 flex-wrap sm:flex-nowrap">
+                    <template x-for="sub in availableSubCategories()" :key="sub.id">
+                        <button @click="storeSubCategory = sub.id" :class="storeSubCategory === sub.id ? 'bg-amber-500 text-gray-950 font-black shadow-md' : 'bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-700 border border-gray-700/60'" class="px-3.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition font-medium">
+                            <span x-text="sub.label"></span>
+                        </button>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Products Grid with Real Photos & Rupees MRP -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 <template x-for="product in filteredProducts()" :key="product.id">
-                    <div class="bg-gray-800 rounded-3xl overflow-hidden border border-gray-700 flex flex-col justify-between hover:border-orange-500 transition group shadow-lg">
-                        <div class="h-48 overflow-hidden bg-gray-900 relative">
-                            <img :src="product.image" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" :alt="product.name">
-                            <span class="absolute top-3 left-3 bg-black/60 backdrop-blur-md text-orange-400 text-xs font-bold px-2.5 py-1 rounded-lg" x-text="product.category"></span>
-                        </div>
-                        <div class="p-5 flex flex-col flex-grow justify-between">
-                            <div>
-                                <h3 class="font-bold text-white mb-1" x-text="product.name"></h3>
-                                <div class="flex items-center gap-1 text-xs text-amber-400 mb-2">
-                                    <i class="fa-solid fa-star"></i> <span x-text="product.rating"></span>
-                                </div>
-                                <div class="text-xl font-black text-white mb-4" x-text="'₹' + product.price.toLocaleString('en-IN')"></div>
+                    <div class="bg-gray-800/90 rounded-3xl overflow-hidden border border-gray-700/80 flex flex-col justify-between hover:border-orange-500 hover:shadow-2xl hover:shadow-orange-500/10 transition-all duration-300 group">
+                        <!-- Product Image & Badges -->
+                        <div class="h-52 overflow-hidden bg-gray-900 relative">
+                            <img :src="product.image" class="w-full h-full object-cover group-hover:scale-108 transition duration-500" :alt="product.name" loading="lazy">
+                            <div class="absolute top-3 left-3 flex flex-col gap-1.5 items-start">
+                                <span class="bg-black/75 backdrop-blur-md text-orange-400 text-[11px] font-bold px-2.5 py-1 rounded-lg border border-orange-500/30" x-text="product.categoryTitle"></span>
+                                <span class="bg-amber-500/90 text-gray-950 text-[10px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider shadow-sm" x-text="product.subCategoryLabel"></span>
                             </div>
-                            <button @click="addToCart(product)" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-2.5 rounded-xl transition text-sm flex items-center justify-center gap-2 shadow-md">
-                                <i class="fa-solid fa-cart-plus"></i> Add to Cart
-                            </button>
+                            <!-- Discount Badge -->
+                            <div class="absolute top-3 right-3 bg-red-600 text-white text-[11px] font-black px-2.5 py-1 rounded-lg shadow-lg flex items-center gap-1">
+                                <i class="fa-solid fa-arrow-down text-[9px]"></i>
+                                <span x-text="Math.round(((product.mrp - product.price) / product.mrp) * 100) + '% OFF'"></span>
+                            </div>
+                        </div>
+
+                        <!-- Product Information -->
+                        <div class="p-5 flex flex-col flex-grow justify-between space-y-4">
+                            <div>
+                                <div class="flex items-center justify-between text-xs text-gray-400 mb-1.5">
+                                    <div class="flex items-center gap-1 text-amber-400 font-bold">
+                                        <i class="fa-solid fa-star text-xs"></i>
+                                        <span x-text="product.rating"></span>
+                                        <span class="text-gray-500 font-normal text-[11px]">(<span x-text="product.reviews || 84"></span>)</span>
+                                    </div>
+                                    <span class="text-[11px] text-emerald-400 font-semibold flex items-center gap-1">
+                                        <i class="fa-solid fa-circle-check text-[10px]"></i> In Stock
+                                    </span>
+                                </div>
+                                <h3 class="font-bold text-white text-base leading-snug group-hover:text-orange-400 transition" x-text="product.name"></h3>
+                                <p class="text-xs text-gray-400 mt-1 line-clamp-2" x-text="product.desc"></p>
+                            </div>
+
+                            <!-- Pricing Block with Market MRP in Rupees -->
+                            <div class="pt-3 border-t border-gray-700/60">
+                                <div class="flex items-baseline justify-between mb-1">
+                                    <div class="flex items-baseline gap-2">
+                                        <span class="text-2xl font-black text-white" x-text="'₹' + product.price.toLocaleString('en-IN')"></span>
+                                        <span class="text-xs text-gray-400 line-through" x-text="'MRP ₹' + product.mrp.toLocaleString('en-IN')"></span>
+                                    </div>
+                                    <span class="text-[11px] text-emerald-400 font-bold">
+                                        Save ₹<span x-text="(product.mrp - product.price).toLocaleString('en-IN')"></span>
+                                    </span>
+                                </div>
+                                <div class="text-[10px] text-gray-500 mb-3">Inclusive of all GST & Free Club Counter Pickup</div>
+
+                                <button @click="addToCart(product)" class="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold py-2.5 rounded-xl transition text-sm flex items-center justify-center gap-2 shadow-lg shadow-orange-500/20 active:scale-95">
+                                    <i class="fa-solid fa-cart-plus"></i> Add to Cart
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </template>
             </div>
+
+            <!-- Empty Products State -->
+            <template x-if="filteredProducts().length === 0">
+                <div class="text-center py-16 bg-gray-900 rounded-3xl border border-gray-800">
+                    <i class="fa-solid fa-box-open text-4xl text-gray-600 mb-3"></i>
+                    <h4 class="text-lg font-bold text-white mb-1">No products found matching your filter</h4>
+                    <p class="text-gray-400 text-xs mb-4">Try clearing your search term or switching sub-categories.</p>
+                    <button @click="storeCategory = 'all'; storeSubCategory = 'all'; storeSearch = ''" class="bg-gray-800 hover:bg-gray-700 text-orange-400 font-bold px-4 py-2 rounded-xl text-xs border border-gray-700">
+                        Reset Store Filters
+                    </button>
+                </div>
+            </template>
         </div>
 
         <!-- ==================== TAB 8: DASHBOARD ==================== -->
@@ -960,114 +1091,269 @@
             </div>
         </div>
 
-        <!-- ==================== TAB 9: ADMIN PANEL ==================== -->
+        <!-- ==================== TAB 9: ADMIN PANEL (PROTECTED OPERATIONS & ATTENDANCE) ==================== -->
         <div x-show="currentTab === 'admin'" x-transition.opacity class="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-                <div>
-                    <h1 class="text-3xl font-black text-white flex items-center gap-3">
-                        <i class="fa-solid fa-shield-halved text-amber-400"></i> sed fitness Operations Control
-                    </h1>
-                    <p class="text-gray-400 text-sm mt-1">Live management dashboard for Chennai & Bangalore clubs.</p>
-                </div>
-                <div class="flex gap-2">
-                    <button @click="showAddMemberModal = true" class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-4 py-2.5 rounded-xl text-sm transition shadow-lg flex items-center gap-1.5">
-                        <i class="fa-solid fa-user-plus"></i> Add New Member
-                    </button>
-                    <button @click="exportCSV()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white font-semibold px-4 py-2.5 rounded-xl text-sm transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-download"></i> Export Roster CSV
-                    </button>
-                </div>
-            </div>
+            
+            <!-- 1. RESTRICTED AUTHENTICATION GATE (WHEN NOT LOGGED IN AS ADMIN) -->
+            <template x-if="!isAdminLoggedIn">
+                <div class="max-w-md mx-auto my-8 bg-gray-900 border border-gray-700/80 rounded-3xl p-8 sm:p-10 shadow-2xl relative overflow-hidden">
+                    <div class="absolute -top-16 -right-16 w-44 h-44 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+                    <div class="w-16 h-16 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-2xl mx-auto mb-5 border border-amber-500/30 shadow-lg shadow-amber-500/10">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <div class="text-center mb-6">
+                        <span class="text-[11px] uppercase tracking-widest text-amber-400 font-extrabold bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/20">Authorized Access Only</span>
+                        <h2 class="text-2xl font-black text-white mt-3">sed fitness Admin Portal</h2>
+                        <p class="text-xs text-gray-400 mt-1">Please enter your verified club administrator credentials to view member plans, records, and attendance logs.</p>
+                    </div>
 
-            <!-- Key Metric Counters -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
-                    <div class="text-gray-400 text-sm">Total Active Members</div>
-                    <div class="text-3xl font-black text-orange-500 mt-1" x-text="members.length + 5140"></div>
-                    <div class="text-xs text-green-400 mt-2 font-semibold">▲ +14.2% Growth</div>
-                </div>
-                <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
-                    <div class="text-gray-400 text-sm">Monthly Revenue</div>
-                    <div class="text-3xl font-black text-amber-500 mt-1">₹42.8 Lakhs</div>
-                    <div class="text-xs text-green-400 mt-2 font-semibold">▲ Target Achieved</div>
-                </div>
-                <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
-                    <div class="text-gray-400 text-sm">Trainers on Floor</div>
-                    <div class="text-3xl font-black text-white mt-1" x-text="trainers.length"></div>
-                    <div class="text-xs text-gray-400 mt-2">Across 4 locations</div>
-                </div>
-                <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
-                    <div class="text-gray-400 text-sm">Turnstile Check-ins Today</div>
-                    <div class="text-3xl font-black text-green-400 mt-1" x-text="totalCheckinsToday"></div>
-                    <div class="text-xs text-gray-400 mt-2">Active Floor Traffic</div>
-                </div>
-            </div>
+                    <!-- Credential Requirement Banner -->
+                    <div class="mb-5 p-3.5 bg-gray-800/90 rounded-2xl border border-gray-750 text-xs text-gray-300">
+                        <div class="flex items-center gap-1.5 font-bold text-amber-400 mb-1">
+                            <i class="fa-solid fa-key text-[10px]"></i> Authorized Admin Credentials:
+                        </div>
+                        <div class="font-mono text-[11px] text-gray-300 space-y-0.5">
+                            <div>Email: <strong class="text-white select-all">sedfit@gmail.com</strong></div>
+                            <div>Password: <strong class="text-white select-all">sedfit2026</strong></div>
+                        </div>
+                    </div>
 
-            <!-- Member Directory Table -->
-            <div class="bg-gray-800 rounded-3xl border border-gray-700 p-6 shadow-2xl mb-8">
-                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-                    <h3 class="text-xl font-bold text-white">Live Member Directory</h3>
-                    <input type="text" x-model="adminMemberSearch" placeholder="Filter by name or ID..." class="bg-gray-900 border border-gray-700 text-white text-xs px-3.5 py-2 rounded-xl focus:outline-none focus:border-orange-500">
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-sm text-gray-300">
-                        <thead class="text-xs uppercase bg-gray-900/80 text-gray-400 border-b border-gray-700">
-                            <tr>
-                                <th class="p-3.5">Member Name</th>
-                                <th class="p-3.5">Location</th>
-                                <th class="p-3.5">Plan Tier</th>
-                                <th class="p-3.5">Assigned Coach</th>
-                                <th class="p-3.5">Status</th>
-                                <th class="p-3.5 text-right">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-700/60">
-                            <template x-for="m in filteredAdminMembers()" :key="m.id">
-                                <tr class="hover:bg-gray-750">
-                                    <td class="p-3.5 font-bold text-white flex items-center gap-2">
-                                        <div class="w-8 h-8 rounded-full bg-orange-500/20 text-orange-400 flex items-center justify-center text-xs font-bold" x-text="m.initials"></div>
-                                        <div>
-                                            <div x-text="m.name"></div>
-                                            <div class="text-[10px] text-gray-500 font-mono" x-text="m.memberId"></div>
-                                        </div>
-                                    </td>
-                                    <td class="p-3.5 text-xs" x-text="m.location"></td>
-                                    <td class="p-3.5"><span class="bg-amber-500/20 text-amber-300 text-xs px-2.5 py-1 rounded-lg font-bold" x-text="m.plan"></span></td>
-                                    <td class="p-3.5 text-xs text-gray-300" x-text="m.coach"></td>
-                                    <td class="p-3.5"><span class="bg-green-500/20 text-green-400 text-xs px-2 py-0.5 rounded-full font-semibold" x-text="m.status"></span></td>
-                                    <td class="p-3.5 text-right">
-                                        <button @click="pingMember(m)" class="text-orange-400 hover:text-orange-300 font-bold text-xs bg-gray-900 px-3 py-1.5 rounded-lg border border-gray-700 mr-1">WhatsApp</button>
-                                        <button @click="deleteMember(m.id)" class="text-red-400 hover:text-red-300 text-xs bg-gray-900 px-2 py-1.5 rounded-lg border border-gray-700"><i class="fa-solid fa-trash"></i></button>
-                                    </td>
-                                </tr>
-                            </template>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Inquiries Inbox -->
-            <div class="bg-gray-800 rounded-3xl border border-gray-700 p-6 shadow-2xl">
-                <h3 class="text-xl font-bold text-white mb-4">Contact & Website Inquiries</h3>
-                <div class="space-y-3">
-                    <template x-for="(inq, idx) in inquiries" :key="idx">
-                        <div class="bg-gray-900 p-4 rounded-2xl border border-gray-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                            <div>
-                                <div class="font-bold text-white text-sm" x-text="inq.name + ' (' + inq.phone + ')'"></div>
-                                <p class="text-xs text-gray-300 mt-1" x-text="inq.message"></p>
-                                <span class="text-[10px] text-gray-500" x-text="inq.time"></span>
-                            </div>
-                            <div class="flex gap-2">
-                                <a :href="'https://wa.me/' + inq.phone" target="_blank" class="bg-green-600 hover:bg-green-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg">WhatsApp Reply</a>
-                                <button @click="removeInquiry(idx)" class="text-gray-400 hover:text-red-400 text-xs p-1.5"><i class="fa-solid fa-check"></i></button>
-                            </div>
+                    <!-- Error Alert -->
+                    <template x-if="adminLoginError">
+                        <div class="mb-4 p-3 bg-red-950/70 border border-red-700/80 rounded-xl text-red-200 text-xs flex items-center gap-2">
+                            <i class="fa-solid fa-triangle-exclamation text-red-400"></i>
+                            <span x-text="adminLoginError"></span>
                         </div>
                     </template>
-                    <template x-if="inquiries.length === 0">
-                        <div class="text-center py-6 text-gray-500 text-sm">Inbox clear. No pending inquiries!</div>
-                    </template>
+
+                    <!-- Login Form -->
+                    <form @submit.prevent="verifyAdminLogin()" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-300 mb-1">Admin Email Address</label>
+                            <div class="relative">
+                                <i class="fa-solid fa-envelope absolute left-3.5 top-3.5 text-gray-400 text-xs"></i>
+                                <input type="email" x-model="adminEmailInput" placeholder="sedfit@gmail.com" required class="w-full bg-gray-800 border border-gray-700 rounded-xl pl-9 pr-4 py-3 text-white text-sm focus:outline-none focus:border-amber-500 font-mono">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-300 mb-1">Admin Password</label>
+                            <div class="relative">
+                                <i class="fa-solid fa-lock absolute left-3.5 top-3.5 text-gray-400 text-xs"></i>
+                                <input :type="showAdminPassword ? 'text' : 'password'" x-model="adminPasswordInput" placeholder="••••••••" required class="w-full bg-gray-800 border border-gray-700 rounded-xl pl-9 pr-10 py-3 text-white text-sm focus:outline-none focus:border-amber-500 font-mono">
+                                <button type="button" @click="showAdminPassword = !showAdminPassword" class="absolute right-3.5 top-3.5 text-gray-400 hover:text-white">
+                                    <i :class="showAdminPassword ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'" class="text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-gray-950 font-black py-3.5 rounded-xl transition shadow-lg shadow-amber-500/20 text-sm flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-shield-halved"></i> Verify & Open Admin Portal
+                        </button>
+                    </form>
+
+                    <!-- Auto-Fill Quick Test Button -->
+                    <div class="mt-4 pt-4 border-t border-gray-800 text-center">
+                        <button type="button" @click="fillAdminCredentials()" class="text-xs text-amber-400 hover:text-amber-300 underline flex items-center justify-center gap-1 mx-auto">
+                            <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i> Quick Fill Credentials (sedfit@gmail.com)
+                        </button>
+                    </div>
                 </div>
-            </div>
+            </template>
+
+            <!-- 2. AUTHENTICATED ADMIN OPERATIONS DASHBOARD -->
+            <template x-if="isAdminLoggedIn">
+                <div>
+                    <!-- Top Admin Operations Header -->
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 bg-gray-900/90 border border-gray-700 p-6 rounded-3xl shadow-xl">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1 flex-wrap">
+                                <span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
+                                    <i class="fa-solid fa-circle-check text-[10px]"></i> Admin Verified: sedfit@gmail.com
+                                </span>
+                                <span class="text-xs text-gray-400">Chennai & Bangalore HQ Control</span>
+                            </div>
+                            <h1 class="text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
+                                <i class="fa-solid fa-shield-halved text-amber-400"></i> sed fitness Operations & Member Control
+                            </h1>
+                            <p class="text-gray-400 text-xs mt-1">Live administration of all members, active plan tiers, monthly attendance metrics, and turnstile logs.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2.5">
+                            <button @click="showAddMemberModal = true" class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition shadow-lg flex items-center gap-1.5">
+                                <i class="fa-solid fa-user-plus"></i> Enroll Member
+                            </button>
+                            <button @click="exportCSV()" class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white font-semibold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-download"></i> Export CSV
+                            </button>
+                            <button @click="logoutAdmin()" class="bg-red-950/80 hover:bg-red-900 border border-red-700 text-red-200 font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-lock"></i> Lock Admin
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Key Metric Counters -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
+                            <div class="text-gray-400 text-xs font-bold uppercase tracking-wider">Total Active Members</div>
+                            <div class="text-3xl font-black text-orange-500 mt-1" x-text="members.length + 5140"></div>
+                            <div class="text-xs text-green-400 mt-2 font-semibold">▲ +14.2% Growth This Month</div>
+                        </div>
+                        <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
+                            <div class="text-gray-400 text-xs font-bold uppercase tracking-wider">PRO & PRO+ Subscribers</div>
+                            <div class="text-3xl font-black text-amber-400 mt-1" x-text="getProMembersCount() + ' Members'"></div>
+                            <div class="text-xs text-amber-300 mt-2 font-semibold">🔥 High-Tier Fitness Penetration</div>
+                        </div>
+                        <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
+                            <div class="text-gray-400 text-xs font-bold uppercase tracking-wider">Avg. Monthly Attendance</div>
+                            <div class="text-3xl font-black text-emerald-400 mt-1" x-text="getAverageAttendance() + ' Days'"></div>
+                            <div class="text-xs text-emerald-300 mt-2 font-semibold">⚡ Active Roster Engagement</div>
+                        </div>
+                        <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
+                            <div class="text-gray-400 text-xs font-bold uppercase tracking-wider">Turnstile Check-ins Today</div>
+                            <div class="text-3xl font-black text-blue-400 mt-1" x-text="totalCheckinsToday"></div>
+                            <div class="text-xs text-gray-400 mt-2">Active Floor Traffic Across 4 Clubs</div>
+                        </div>
+                    </div>
+
+                    <!-- Member Directory Table with Plan & Attendance -->
+                    <div class="bg-gray-800 rounded-3xl border border-gray-700 p-6 shadow-2xl mb-8">
+                        <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
+                            <div>
+                                <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                                    <i class="fa-solid fa-users text-orange-500"></i> Member Plan & Attendance Roster
+                                </h3>
+                                <p class="text-xs text-gray-400 mt-0.5">Real-time attendance logs, active membership tier, assigned coaches, and turnstile check-ins.</p>
+                            </div>
+                            
+                            <!-- Search & Filter Controls -->
+                            <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                                <div class="relative flex-grow sm:flex-grow-0">
+                                    <i class="fa-solid fa-search absolute left-3 top-2.5 text-gray-400 text-xs"></i>
+                                    <input type="text" x-model="adminMemberSearch" placeholder="Search by name, ID..." class="bg-gray-900 border border-gray-700 text-white text-xs pl-8 pr-3 py-2 rounded-xl focus:outline-none focus:border-orange-500 w-full sm:w-48">
+                                </div>
+                                <select x-model="adminPlanFilter" class="bg-gray-900 border border-gray-700 text-white text-xs px-3 py-2 rounded-xl focus:outline-none focus:border-orange-500">
+                                    <option value="all">All Plan Tiers</option>
+                                    <option value="pro_plus">PRO+ VIP</option>
+                                    <option value="pro">PRO</option>
+                                    <option value="normal">Normal</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Table -->
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm text-gray-300">
+                                <thead class="text-xs uppercase bg-gray-900/90 text-gray-400 border-b border-gray-700">
+                                    <tr>
+                                        <th class="p-3.5">Member</th>
+                                        <th class="p-3.5">Club Location</th>
+                                        <th class="p-3.5">Membership Plan</th>
+                                        <th class="p-3.5">Attendance Metric</th>
+                                        <th class="p-3.5">Streak & Last Seen</th>
+                                        <th class="p-3.5">Coach</th>
+                                        <th class="p-3.5 text-right">Log & Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-700/60">
+                                    <template x-for="m in filteredAdminMembers()" :key="m.id">
+                                        <tr class="hover:bg-gray-750 transition">
+                                            <!-- Member Info -->
+                                            <td class="p-3.5 font-bold text-white flex items-center gap-2.5">
+                                                <div class="w-9 h-9 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center text-xs font-black border border-orange-500/30" x-text="m.initials"></div>
+                                                <div>
+                                                    <div class="text-white font-bold" x-text="m.name"></div>
+                                                    <div class="text-[10px] text-gray-500 font-mono" x-text="m.memberId + ' • ' + (m.phone || '98401XXXXX')"></div>
+                                                </div>
+                                            </td>
+
+                                            <!-- Location -->
+                                            <td class="p-3.5 text-xs text-gray-300">
+                                                <div class="flex items-center gap-1">
+                                                    <i class="fa-solid fa-location-dot text-orange-400 text-[10px]"></i>
+                                                    <span x-text="m.location"></span>
+                                                </div>
+                                            </td>
+
+                                            <!-- Membership Plan -->
+                                            <td class="p-3.5">
+                                                <div>
+                                                    <span :class="{
+                                                        'bg-amber-500/20 text-amber-300 border border-amber-500/30': m.plan.includes('PRO+'),
+                                                        'bg-orange-500/20 text-orange-300 border border-orange-500/30': m.plan === 'PRO' || (m.plan.includes('PRO') && !m.plan.includes('PRO+')),
+                                                        'bg-blue-500/20 text-blue-300 border border-blue-500/30': m.plan.includes('Normal')
+                                                    }" class="text-xs px-2.5 py-1 rounded-lg font-bold inline-block" x-text="m.plan"></span>
+                                                    <div class="text-[10px] text-gray-400 mt-1" x-text="'Valid till ' + (m.validTill || '31 Dec 2026')"></div>
+                                                </div>
+                                            </td>
+
+                                            <!-- Attendance Metric with Progress Bar -->
+                                            <td class="p-3.5">
+                                                <div>
+                                                    <div class="flex items-center justify-between text-xs font-bold text-white mb-1">
+                                                        <span x-text="m.attendanceCount + ' / 30 Days'"></span>
+                                                        <span class="text-[11px] text-emerald-400 font-extrabold" x-text="Math.round((m.attendanceCount / 30) * 100) + '%'"></span>
+                                                    </div>
+                                                    <div class="w-28 bg-gray-900 h-2 rounded-full overflow-hidden border border-gray-700">
+                                                        <div class="bg-gradient-to-r from-orange-500 to-emerald-400 h-full rounded-full transition-all duration-300" :style="'width: ' + Math.min(100, Math.round((m.attendanceCount / 30) * 100)) + '%'"></div>
+                                                    </div>
+                                                </div>
+                                            </td>
+
+                                            <!-- Streak & Last Seen -->
+                                            <td class="p-3.5">
+                                                <div class="flex items-center gap-1 text-xs text-amber-400 font-bold mb-0.5">
+                                                    <i class="fa-solid fa-fire text-orange-500"></i>
+                                                    <span x-text="m.streak + ' streak'"></span>
+                                                </div>
+                                                <div class="text-[10px] text-gray-400" x-text="'Last: ' + (m.lastCheckIn || 'Today, 07:15 AM')"></div>
+                                            </td>
+
+                                            <!-- Coach -->
+                                            <td class="p-3.5 text-xs text-gray-300" x-text="m.coach"></td>
+
+                                            <!-- Actions: +1 Attendance, WhatsApp, Delete -->
+                                            <td class="p-3.5 text-right whitespace-nowrap">
+                                                <button @click="logMemberAttendance(m)" title="Log +1 Day Attendance" class="bg-emerald-600/30 hover:bg-emerald-600 text-emerald-300 hover:text-white font-bold text-xs px-2.5 py-1.5 rounded-lg border border-emerald-500/40 mr-1.5 transition">
+                                                    <i class="fa-solid fa-calendar-check mr-1"></i> +1 Day
+                                                </button>
+                                                <button @click="pingMember(m)" class="text-orange-400 hover:text-orange-300 font-bold text-xs bg-gray-900 px-2.5 py-1.5 rounded-lg border border-gray-700 mr-1.5">
+                                                    <i class="fa-brands fa-whatsapp"></i>
+                                                </button>
+                                                <button @click="deleteMember(m.id)" class="text-red-400 hover:text-red-300 text-xs bg-gray-900 px-2.5 py-1.5 rounded-lg border border-gray-700">
+                                                    <i class="fa-solid fa-trash"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Inquiries Inbox -->
+                    <div class="bg-gray-800 rounded-3xl border border-gray-700 p-6 shadow-2xl">
+                        <h3 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                            <i class="fa-solid fa-inbox text-amber-400"></i> Membership & Club Enquiries
+                        </h3>
+                        <div class="space-y-3">
+                            <template x-for="(inq, idx) in inquiries" :key="idx">
+                                <div class="bg-gray-900 p-4 rounded-2xl border border-gray-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                                    <div>
+                                        <div class="font-bold text-white text-sm" x-text="inq.name + ' (' + inq.phone + ')'"></div>
+                                        <p class="text-xs text-gray-300 mt-1" x-text="inq.message"></p>
+                                        <span class="text-[10px] text-gray-500" x-text="inq.time"></span>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <a :href="'https://wa.me/' + inq.phone" target="_blank" class="bg-green-600 hover:bg-green-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg">WhatsApp Reply</a>
+                                        <button @click="removeInquiry(idx)" class="text-gray-400 hover:text-red-400 text-xs p-1.5"><i class="fa-solid fa-check"></i></button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="inquiries.length === 0">
+                                <div class="text-center py-6 text-gray-500 text-sm">Inbox clear. No pending inquiries!</div>
+                            </template>
+                        </div>
+                    </div>
+                </div>
+            </template>
         </div>
 
         <!-- ==================== TAB 10: CONTACT ==================== -->
@@ -1257,46 +1543,77 @@
                 <button @click="login()" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3.5 rounded-xl transition shadow-lg text-sm">Login to Member Account</button>
             </div>
 
-            <!-- Fast Demo Login Buttons -->
+            <!-- Fast Demo Login & Profile Switcher Buttons -->
             <div class="pt-3 border-t border-gray-800 space-y-2">
-                <span class="block text-[11px] text-gray-400 text-center uppercase tracking-wider font-semibold">Or One-Click Demo Login</span>
-                <div class="flex gap-2">
-                    <button @click="demoLogin('member')" class="flex-1 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-orange-400 font-bold py-2.5 rounded-xl text-xs transition">
-                        Demo Member
+                <span class="block text-[11px] text-gray-400 text-center uppercase tracking-wider font-semibold">Or Switch Member Profile</span>
+                <div class="grid grid-cols-2 gap-2">
+                    <button @click="demoLogin('pro')" class="bg-gray-800 hover:bg-gray-700 border border-orange-500/40 text-orange-400 font-bold py-2.5 rounded-xl text-xs transition">
+                        PRO+ VIP (Rahul)
                     </button>
-                    <button @click="demoLogin('admin')" class="flex-1 bg-gray-800 hover:bg-gray-700 border border-gray-700 text-amber-400 font-bold py-2.5 rounded-xl text-xs transition">
-                        Demo Admin
+                    <button @click="demoLogin('normal')" class="bg-gray-800 hover:bg-gray-700 border border-blue-500/40 text-blue-400 font-bold py-2.5 rounded-xl text-xs transition">
+                        Normal Tier (Karthik)
                     </button>
                 </div>
+                <button @click="showLoginModal = false; currentTab = 'admin'" class="w-full bg-gray-800/90 hover:bg-gray-800 border border-amber-500/40 text-amber-400 font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-shield-halved"></i> Club Admin Gateway (sedfit@gmail.com)
+                </button>
             </div>
         </div>
     </div>
 
     <!-- ADD MEMBER MODAL (ADMIN ONLY) -->
     <div x-show="showAddMemberModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" x-transition>
-        <div class="bg-gray-900 border border-gray-700 rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-4 relative shadow-2xl">
+        <div class="bg-gray-900 border border-gray-750 rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-4 relative shadow-2xl">
             <button @click="showAddMemberModal = false" class="absolute top-4 right-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
-            <h3 class="text-2xl font-black text-white">Enroll New Member</h3>
+            <h3 class="text-2xl font-black text-white flex items-center gap-2">
+                <i class="fa-solid fa-user-plus text-orange-500"></i> Enroll Member
+            </h3>
             <div class="space-y-3">
-                <input type="text" x-model="newMemberForm.name" placeholder="Member Name" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
-                <select x-model="newMemberForm.branch" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
-                    <option value="Anna Nagar, Chennai">Anna Nagar, Chennai</option>
-                    <option value="T. Nagar, Chennai">T. Nagar, Chennai</option>
-                    <option value="Indiranagar, BLR">Indiranagar, BLR</option>
-                    <option value="Koramangala, BLR">Koramangala, BLR</option>
-                </select>
-                <select x-model="newMemberForm.plan" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
-                    <option value="Normal (Both)">Normal (Both)</option>
-                    <option value="PRO">PRO</option>
-                    <option value="PRO+ VIP">PRO+ VIP</option>
-                </select>
-                <select x-model="newMemberForm.coach" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
-                    <option value="Vikram Singh">Vikram Singh</option>
-                    <option value="Priya Sundaram">Priya Sundaram</option>
-                    <option value="Arun Karthik">Arun Karthik</option>
-                    <option value="Sneha Reddy">Sneha Reddy</option>
-                </select>
-                <button @click="saveNewMember()" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 rounded-xl transition text-sm">Save & Generate Pass</button>
+                <div>
+                    <label class="block text-[11px] text-gray-400 mb-1">Full Name</label>
+                    <input type="text" x-model="newMemberForm.name" placeholder="e.g. Anirudh Ramesh" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] text-gray-400 mb-1">Mobile Number</label>
+                    <input type="tel" x-model="newMemberForm.phone" placeholder="e.g. 9840199882" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">Club Branch</label>
+                        <select x-model="newMemberForm.branch" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-orange-500">
+                            <option value="Anna Nagar, Chennai">Anna Nagar, Chennai</option>
+                            <option value="T. Nagar, Chennai">T. Nagar, Chennai</option>
+                            <option value="Indiranagar, BLR">Indiranagar, BLR</option>
+                            <option value="Koramangala, BLR">Koramangala, BLR</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">Membership Plan</label>
+                        <select x-model="newMemberForm.plan" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-orange-500">
+                            <option value="PRO+ VIP (Annual)">PRO+ VIP (Annual)</option>
+                            <option value="PRO (Quarterly)">PRO (Quarterly)</option>
+                            <option value="Normal (Gym Only)">Normal (Gym Only)</option>
+                            <option value="Normal (Both Gym + Classes)">Normal (Both)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">Assigned Coach</label>
+                        <select x-model="newMemberForm.coach" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-orange-500">
+                            <option value="Vikram Singh">Vikram Singh</option>
+                            <option value="Priya Sundaram">Priya Sundaram</option>
+                            <option value="Arun Karthik">Arun Karthik</option>
+                            <option value="Sneha Reddy">Sneha Reddy</option>
+                            <option value="General Floor">General Floor</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">Initial Attendance (Days)</label>
+                        <input type="number" min="0" max="30" x-model.number="newMemberForm.attendanceCount" placeholder="e.g. 18" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-orange-500">
+                    </div>
+                </div>
+                <button @click="saveNewMember()" class="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold py-3 rounded-xl transition text-sm shadow-lg mt-2">Save & Issue Turnstile Pass</button>
             </div>
         </div>
     </div>
@@ -1412,8 +1729,15 @@
                 totalCheckinsToday: 412,
                 hasCheckedInToday: false,
                 storeCategory: 'all',
+                storeSubCategory: 'all',
                 storeSearch: '',
                 adminMemberSearch: '',
+                adminPlanFilter: 'all',
+                isAdminLoggedIn: false,
+                adminEmailInput: '',
+                adminPasswordInput: '',
+                adminLoginError: '',
+                showAdminPassword: false,
                 loginEmail: '',
                 loginPassword: '',
                 appliedCoupon: '',
@@ -1434,7 +1758,7 @@
                 activeFacilityDetail: null,
                 trialForm: { name: '', phone: '', branch: 'Anna Nagar, Chennai' },
                 contactForm: { name: '', phone: '', message: '' },
-                newMemberForm: { name: '', branch: 'Anna Nagar, Chennai', plan: 'PRO', coach: 'Vikram Singh' },
+                newMemberForm: { name: '', phone: '', branch: 'Anna Nagar, Chennai', plan: 'PRO+ VIP (Annual)', coach: 'Vikram Singh', attendanceCount: 18, validTill: '31 Dec 2026' },
                 
                 user: {
                     name: 'Rahul Venkatesh',
@@ -1478,19 +1802,241 @@
                 ],
 
                 products: [
-                    { id: 1, name: 'Whey Protein Isolate (1kg)', price: 2499, category: 'supplements', rating: 4.9, image: 'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=400&auto=format&fit=crop&q=80' },
-                    { id: 2, name: 'Creatine Monohydrate (250g)', price: 899, category: 'supplements', rating: 4.8, image: 'https://images.unsplash.com/photo-1579722820308-d74e591705a9?w=400&auto=format&fit=crop&q=80' },
-                    { id: 3, name: 'Heavy Duty Gym Wrist Wraps', price: 399, category: 'accessories', rating: 4.7, image: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=400&auto=format&fit=crop&q=80' },
-                    { id: 4, name: 'Leather Weight Lifting Belt', price: 1299, category: 'accessories', rating: 4.9, image: 'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?w=400&auto=format&fit=crop&q=80' },
-                    { id: 5, name: 'Adjustable Resistance Bands Set', price: 699, category: 'equipment', rating: 4.6, image: 'https://images.unsplash.com/photo-1598289431512-b97b05177c44?w=400&auto=format&fit=crop&q=80' },
-                    { id: 6, name: 'sed fitness Pro Shaker Bottle 700ml', price: 299, category: 'accessories', rating: 4.8, image: 'https://images.unsplash.com/photo-1544816155-12df9643f363?w=400&auto=format&fit=crop&q=80' }
+                    {
+                        id: 1,
+                        name: 'Gold Standard 100% Whey Isolate (2kg)',
+                        category: 'supplements',
+                        categoryTitle: 'Supplements',
+                        subCategory: 'protein',
+                        subCategoryLabel: 'Whey Isolate',
+                        price: 5499,
+                        mrp: 7499,
+                        rating: 4.9,
+                        reviews: 142,
+                        desc: 'Ultra-pure microfiltered whey isolate delivering 27g protein and 5.8g BCAAs per scoop with zero added sugar.',
+                        image: 'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=500&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 2,
+                        name: 'Raw Whey Concentrated 80% (1kg Unflavoured)',
+                        category: 'supplements',
+                        categoryTitle: 'Supplements',
+                        subCategory: 'protein',
+                        subCategoryLabel: 'Raw Whey',
+                        price: 2199,
+                        mrp: 2999,
+                        rating: 4.8,
+                        reviews: 98,
+                        desc: 'Clean, minimally processed whey protein concentrate imported from US dairy with no artificial preservatives.',
+                        image: 'https://images.unsplash.com/photo-1579722820308-d74e591705a9?w=500&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 3,
+                        name: 'Micronized Creatine Monohydrate 250g (Creapure)',
+                        category: 'supplements',
+                        categoryTitle: 'Supplements',
+                        subCategory: 'creatine',
+                        subCategoryLabel: 'Creatine Monohydrate',
+                        price: 899,
+                        mrp: 1299,
+                        rating: 4.9,
+                        reviews: 215,
+                        desc: '200 mesh ultra-fine pharmaceutical grade creatine for explosive ATP cellular strength and muscular power.',
+                        image: 'https://images.unsplash.com/photo-1584017911766-d451b3d0e843?w=500&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 4,
+                        name: 'Explosive Pre-Workout Pump Formula (300g, Blueberry)',
+                        category: 'supplements',
+                        categoryTitle: 'Supplements',
+                        subCategory: 'preworkout',
+                        subCategoryLabel: 'Pre-Workout & Pump',
+                        price: 1699,
+                        mrp: 2499,
+                        rating: 4.8,
+                        reviews: 130,
+                        desc: 'High-octane formula packed with 300mg Caffeine, 3.2g Beta-Alanine, and 6g L-Citrulline for skin-splitting pumps.',
+                        image: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=500&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 5,
+                        name: 'Triple Strength Omega-3 Fish Oil (1000mg, 90 Softgels)',
+                        category: 'supplements',
+                        categoryTitle: 'Supplements',
+                        subCategory: 'health',
+                        subCategoryLabel: 'Vitamins & Health',
+                        price: 749,
+                        mrp: 1199,
+                        rating: 4.9,
+                        reviews: 88,
+                        desc: 'Molecularly distilled deep-sea fish oil with 550mg EPA and 380mg DHA for joint mobility and cardiovascular recovery.',
+                        image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=500&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 6,
+                        name: 'Daily Athlete Multivitamin + Minerals (60 Tabs)',
+                        category: 'supplements',
+                        categoryTitle: 'Supplements',
+                        subCategory: 'health',
+                        subCategoryLabel: 'Vitamins & Health',
+                        price: 599,
+                        mrp: 899,
+                        rating: 4.7,
+                        reviews: 74,
+                        desc: 'Comprehensive micronutrient blend with Ashwagandha, Zinc, Magnesium, and Vitamin D3 tailored for lifters.',
+                        image: 'https://images.unsplash.com/photo-1471864190281-a93a3070b6de?w=500&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 7,
+                        name: 'Pro Lever Powerlifting Belt 10mm Top-Grain Leather',
+                        category: 'gear',
+                        categoryTitle: 'Lifting Gear',
+                        subCategory: 'belts',
+                        subCategoryLabel: 'Weight Belts',
+                        price: 3299,
+                        mrp: 4999,
+                        rating: 4.9,
+                        reviews: 112,
+                        desc: 'Heavy-duty competition power belt with zinc-alloy rapid flick lever. Stiff 10mm core for massive intra-abdominal pressure.',
+                        image: 'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?w=500&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 8,
+                        name: 'Heavy Duty Neoprene Padded Wrist Straps (Pair)',
+                        category: 'gear',
+                        categoryTitle: 'Lifting Gear',
+                        subCategory: 'straps',
+                        subCategoryLabel: 'Wrist Straps',
+                        price: 449,
+                        mrp: 799,
+                        rating: 4.8,
+                        reviews: 165,
+                        desc: 'Industrial nylon weave with 5mm thick neoprene wrist cushioning to lock your deadlifts, rows, and heavy shrugs.',
+                        image: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=500&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 9,
+                        name: '7mm Neoprene Heavy Knee Sleeves for Squats',
+                        category: 'gear',
+                        categoryTitle: 'Lifting Gear',
+                        subCategory: 'sleeves',
+                        subCategoryLabel: 'Neoprene Sleeves',
+                        price: 1799,
+                        mrp: 2699,
+                        rating: 4.9,
+                        reviews: 91,
+                        desc: 'Anatomically contoured compression knee sleeves providing maximum warmth, joint rebound, and patella tracking.',
+                        image: 'https://images.unsplash.com/photo-1574680096145-d05b474e2155?w=500&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 10,
+                        name: 'Deadlift & Gymnastics Pure Magnesium Chalk Block',
+                        category: 'gear',
+                        categoryTitle: 'Lifting Gear',
+                        subCategory: 'chalk',
+                        subCategoryLabel: 'Grip Chalk',
+                        price: 299,
+                        mrp: 499,
+                        rating: 4.7,
+                        reviews: 63,
+                        desc: 'Non-toxic, high-density magnesium carbonate gym chalk to completely eliminate palm sweat and grip slipping.',
+                        image: 'https://images.unsplash.com/photo-1526506118085-60ce8714f8c5?w=500&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 11,
+                        name: '5-Level Resistance Tube Bands Set with Door Anchor',
+                        category: 'equipment',
+                        categoryTitle: 'Gym Equipment',
+                        subCategory: 'bands',
+                        subCategoryLabel: 'Tube Bands',
+                        price: 999,
+                        mrp: 1699,
+                        rating: 4.7,
+                        reviews: 140,
+                        desc: '100% natural stackable latex tubes (10lb to 50lb / up to 150lb combined) with cushioned handles and ankle straps.',
+                        image: 'https://images.unsplash.com/photo-1598289431512-b97b05177c44?w=500&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 12,
+                        name: 'High-Density Deep Tissue Grid Foam Roller (45cm)',
+                        category: 'equipment',
+                        categoryTitle: 'Gym Equipment',
+                        subCategory: 'rollers',
+                        subCategoryLabel: 'Foam Rollers',
+                        price: 799,
+                        mrp: 1399,
+                        rating: 4.8,
+                        reviews: 84,
+                        desc: 'Targeted multi-density trigger point zones to release tight IT bands, thoracic spine tension, and glute stiffness.',
+                        image: 'https://images.unsplash.com/photo-1601422407692-ec4eeec1d9b3?w=500&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 13,
+                        name: 'Hex Rubber-Coated Dumbbells Pair (10kg + 10kg)',
+                        category: 'equipment',
+                        categoryTitle: 'Gym Equipment',
+                        subCategory: 'weights',
+                        subCategoryLabel: 'Dumbbells',
+                        price: 3199,
+                        mrp: 4500,
+                        rating: 4.9,
+                        reviews: 76,
+                        desc: 'Solid cast-iron core encased in odorless virgin rubber with ergonomic knurled chrome steel handles.',
+                        image: 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=500&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 14,
+                        name: 'Aluminum Speed Jump Rope with 360° Ball Bearings',
+                        category: 'equipment',
+                        categoryTitle: 'Gym Equipment',
+                        subCategory: 'ropes',
+                        subCategoryLabel: 'Speed Ropes',
+                        price: 499,
+                        mrp: 899,
+                        rating: 4.8,
+                        reviews: 105,
+                        desc: 'Lightweight knurled alloy handles and tangle-free coated steel cable engineered for effortless double-unders.',
+                        image: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?w=500&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 15,
+                        name: 'sed fitness Dry-Fit Performance Athletic Tee (Charcoal)',
+                        category: 'apparel',
+                        categoryTitle: 'Apparel',
+                        subCategory: 'clothing',
+                        subCategoryLabel: 'Performance Wear',
+                        price: 799,
+                        mrp: 1499,
+                        rating: 4.8,
+                        reviews: 95,
+                        desc: '4-way stretch breathable polyester blend with anti-odor silver ion coating and raglan athletic shoulder cut.',
+                        image: 'https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=500&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 16,
+                        name: 'Pro Insulated Stainless Steel Shaker 750ml (Leakproof)',
+                        category: 'apparel',
+                        categoryTitle: 'Apparel',
+                        subCategory: 'shakers',
+                        subCategoryLabel: 'Steel Shakers',
+                        price: 649,
+                        mrp: 1099,
+                        rating: 4.9,
+                        reviews: 120,
+                        desc: 'Double-wall food grade stainless steel keeps protein shakes cold for up to 12 hours with silent blending mesh.',
+                        image: 'https://images.unsplash.com/photo-1550989460-0adf9ea622e2?w=500&auto=format&fit=crop&q=80'
+                    }
                 ],
 
                 members: [
-                    { id: 1, name: 'Rahul Venkatesh', initials: 'RV', memberId: 'SED-88421', location: 'Anna Nagar, Chennai', plan: 'PRO+ VIP', coach: 'Vikram Singh', status: 'Active' },
-                    { id: 2, name: 'Ananya Iyer', initials: 'AI', memberId: 'SED-88422', location: 'Indiranagar, BLR', plan: 'PRO', coach: 'Priya Sundaram', status: 'Active' },
-                    { id: 3, name: 'Karthik Ramasamy', initials: 'KR', memberId: 'SED-88423', location: 'T. Nagar, Chennai', plan: 'Normal (Both)', coach: 'General Floor', status: 'Expiring in 3d' },
-                    { id: 4, name: 'Deepika Subramanian', initials: 'DS', memberId: 'SED-88424', location: 'Koramangala, BLR', plan: 'PRO+ VIP', coach: 'Sneha Reddy', status: 'Active' }
+                    { id: 1, name: 'Rahul Venkatesh', initials: 'RV', memberId: 'SED-88421', location: 'Anna Nagar, Chennai', plan: 'PRO+ VIP (Annual)', validTill: '15 Oct 2027', attendanceCount: 26, totalDays: 30, streak: 14, lastCheckIn: 'Today, 06:15 AM', coach: 'Vikram Singh', phone: '9840188421', status: 'Active' },
+                    { id: 2, name: 'Ananya Iyer', initials: 'AI', memberId: 'SED-88422', location: 'Indiranagar, BLR', plan: 'PRO (Quarterly)', validTill: '20 Jan 2027', attendanceCount: 22, totalDays: 30, streak: 8, lastCheckIn: 'Today, 07:30 AM', coach: 'Priya Sundaram', phone: '9880188422', status: 'Active' },
+                    { id: 3, name: 'Karthik Ramasamy', initials: 'KR', memberId: 'SED-88423', location: 'T. Nagar, Chennai', plan: 'Normal (Gym Only)', validTill: '12 Nov 2026', attendanceCount: 16, totalDays: 30, streak: 3, lastCheckIn: 'Yesterday, 06:45 PM', coach: 'General Floor', phone: '9840288423', status: 'Expiring in 3d' },
+                    { id: 4, name: 'Deepika Subramanian', initials: 'DS', memberId: 'SED-88424', location: 'Koramangala, BLR', plan: 'PRO+ VIP (Annual)', validTill: '05 Dec 2027', attendanceCount: 28, totalDays: 30, streak: 21, lastCheckIn: 'Today, 08:00 AM', coach: 'Sneha Reddy', phone: '9880388424', status: 'Active' },
+                    { id: 5, name: 'Siddharth Menon', initials: 'SM', memberId: 'SED-88425', location: 'Anna Nagar, Chennai', plan: 'PRO (Quarterly)', validTill: '28 Oct 2026', attendanceCount: 19, totalDays: 30, streak: 5, lastCheckIn: 'Yesterday, 07:15 PM', coach: 'Arun Karthik', phone: '9840488425', status: 'Active' },
+                    { id: 6, name: 'Pooja Narayanan', initials: 'PN', memberId: 'SED-88426', location: 'T. Nagar, Chennai', plan: 'Normal (Both Gym + Classes)', validTill: '18 Dec 2026', attendanceCount: 14, totalDays: 30, streak: 2, lastCheckIn: '2 days ago', coach: 'Priya Sundaram', phone: '9840588426', status: 'Active' },
+                    { id: 7, name: 'Vignesh Balaji', initials: 'VB', memberId: 'SED-88427', location: 'Indiranagar, BLR', plan: 'PRO+ VIP (Annual)', validTill: '14 Feb 2027', attendanceCount: 25, totalDays: 30, streak: 11, lastCheckIn: 'Today, 06:00 AM', coach: 'Vikram Singh', phone: '9880688427', status: 'Active' },
+                    { id: 8, name: 'Divya Krishnan', initials: 'DK', memberId: 'SED-88428', location: 'Koramangala, BLR', plan: 'PRO (Quarterly)', validTill: '30 Nov 2026', attendanceCount: 20, totalDays: 30, streak: 6, lastCheckIn: 'Today, 09:15 AM', coach: 'Sneha Reddy', phone: '9880788428', status: 'Active' }
                 ],
 
                 bookedSessions: [
@@ -1501,7 +2047,7 @@
                 bookedClassIds: [],
 
                 orders: [
-                    { itemName: 'Whey Protein Isolate (1kg)', amount: 2499, date: '08 Oct 2026', invoiceNo: 'INV-7741', status: 'Delivered (Locker #24)' }
+                    { itemName: 'Gold Standard 100% Whey Isolate (2kg)', amount: 5499, date: '08 Oct 2026', invoiceNo: 'INV-7741', status: 'Delivered (Club Locker #24)' }
                 ],
 
                 inquiries: [
@@ -1530,6 +2076,10 @@
                     let savedCheckedToday = localStorage.getItem('sed_checked_today');
                     if (savedCheckedToday === 'true') {
                         this.hasCheckedInToday = true;
+                    }
+                    let savedAdminAuth = sessionStorage.getItem('sed_admin_authenticated');
+                    if (savedAdminAuth === 'true') {
+                        this.isAdminLoggedIn = true;
                     }
                 },
 
@@ -1693,21 +2243,20 @@
                 },
 
                 demoLogin(type) {
-                    if (type === 'admin') {
+                    if (type === 'normal') {
                         this.user = {
-                            name: 'Operations Admin',
-                            memberId: 'SED-ADM01',
-                            branch: this.selectedBranch,
-                            membershipTier: 'Club Admin',
-                            expiryDate: 'Lifetime',
-                            trainer: 'Head Trainer Coordinator',
-                            avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80'
+                            name: 'Karthik Ramasamy',
+                            memberId: 'SED-88423',
+                            branch: 'T. Nagar, Chennai',
+                            membershipTier: 'Normal (Gym Only)',
+                            expiryDate: '12 Nov 2026',
+                            trainer: 'General Floor',
+                            avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80'
                         };
                         this.isLoggedIn = true;
                         this.showLoginModal = false;
                         this.saveState();
-                        this.currentTab = 'admin';
-                        this.toast('Switched to Admin Control Panel 🛡️');
+                        this.toast('Switched to Normal Membership Demo (Workout/Diet gated).');
                     } else {
                         this.user = {
                             name: 'Rahul Venkatesh',
@@ -1722,8 +2271,128 @@
                         this.showLoginModal = false;
                         this.saveState();
                         this.currentTab = 'dashboard';
-                        this.toast('Logged into Member Dashboard 🏋️');
+                        this.toast('Logged into Member Dashboard with PRO+ VIP Access 🏋️');
                     }
+                },
+
+                verifyAdminLogin() {
+                    if (this.adminEmailInput.trim().toLowerCase() === 'sedfit@gmail.com' && this.adminPasswordInput === 'sedfit2026') {
+                        this.isAdminLoggedIn = true;
+                        this.adminLoginError = '';
+                        sessionStorage.setItem('sed_admin_authenticated', 'true');
+                        this.playChime();
+                        if (window.confetti) confetti();
+                        this.toast('Admin verification passed! Welcome sedfit@gmail.com.');
+                    } else {
+                        this.adminLoginError = 'Access Denied: Invalid credentials. Authorized admin email is sedfit@gmail.com';
+                    }
+                },
+
+                logoutAdmin() {
+                    this.isAdminLoggedIn = false;
+                    this.adminEmailInput = '';
+                    this.adminPasswordInput = '';
+                    this.adminLoginError = '';
+                    sessionStorage.removeItem('sed_admin_authenticated');
+                    this.toast('Admin operations session locked.');
+                },
+
+                fillAdminCredentials() {
+                    this.adminEmailInput = 'sedfit@gmail.com';
+                    this.adminPasswordInput = 'sedfit2026';
+                    this.adminLoginError = '';
+                    this.toast('Credentials prefilled: sedfit@gmail.com / sedfit2026');
+                },
+
+                canAccessWorkoutDiet() {
+                    if (!this.isLoggedIn) return false;
+                    if (!this.user || !this.user.membershipTier) return false;
+                    let tier = this.user.membershipTier.toLowerCase();
+                    return tier.includes('pro') || tier.includes('vip') || tier.includes('admin');
+                },
+
+                enableProPreview() {
+                    this.isLoggedIn = true;
+                    this.user.name = 'Rahul Venkatesh';
+                    this.user.membershipTier = 'PRO+ VIP';
+                    this.saveState();
+                    this.toast('PRO+ VIP membership activated! Enjoy workout & diet routines.');
+                },
+
+                setNormalTierDemo() {
+                    this.isLoggedIn = true;
+                    this.user.name = 'Karthik Ramasamy';
+                    this.user.membershipTier = 'Normal (Gym Only)';
+                    this.saveState();
+                    this.toast('Switched to Normal Membership Demo (Workout/Diet gated).');
+                },
+
+                logMemberAttendance(m) {
+                    m.attendanceCount = Math.min(30, m.attendanceCount + 1);
+                    m.streak++;
+                    let now = new Date();
+                    m.lastCheckIn = 'Today, ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    this.totalCheckinsToday++;
+                    this.playTickSound();
+                    this.toast('Attendance logged for ' + m.name + '! (' + m.attendanceCount + '/30 Days)');
+                },
+
+                getProMembersCount() {
+                    return this.members.filter(m => m.plan.includes('PRO')).length + 3720;
+                },
+
+                getAverageAttendance() {
+                    if (this.members.length === 0) return 21;
+                    let total = this.members.reduce((acc, m) => acc + (m.attendanceCount || 0), 0);
+                    return (total / this.members.length).toFixed(1);
+                },
+
+                setStoreCategory(cat) {
+                    this.storeCategory = cat;
+                    this.storeSubCategory = 'all';
+                },
+
+                availableSubCategories() {
+                    if (this.storeCategory === 'supplements') {
+                        return [
+                            { id: 'all', label: 'All Supplements' },
+                            { id: 'protein', label: 'Whey Protein' },
+                            { id: 'creatine', label: 'Creatine & BCAA' },
+                            { id: 'preworkout', label: 'Pre-Workout & Pump' },
+                            { id: 'health', label: 'Vitamins & Fish Oil' }
+                        ];
+                    } else if (this.storeCategory === 'gear') {
+                        return [
+                            { id: 'all', label: 'All Gear' },
+                            { id: 'belts', label: 'Weightlifting Belts' },
+                            { id: 'straps', label: 'Wrist Straps & Wraps' },
+                            { id: 'sleeves', label: 'Neoprene Sleeves' },
+                            { id: 'chalk', label: 'Grip Chalk' }
+                        ];
+                    } else if (this.storeCategory === 'equipment') {
+                        return [
+                            { id: 'all', label: 'All Equipment' },
+                            { id: 'bands', label: 'Resistance Bands' },
+                            { id: 'rollers', label: 'Foam Rollers' },
+                            { id: 'weights', label: 'Dumbbells & Weights' },
+                            { id: 'ropes', label: 'Speed Ropes' }
+                        ];
+                    } else if (this.storeCategory === 'apparel') {
+                        return [
+                            { id: 'all', label: 'All Apparel' },
+                            { id: 'clothing', label: 'Performance Wear' },
+                            { id: 'shakers', label: 'Steel Shakers' }
+                        ];
+                    }
+                    return [
+                        { id: 'all', label: 'All Subcategories' },
+                        { id: 'protein', label: 'Proteins' },
+                        { id: 'creatine', label: 'Creatine' },
+                        { id: 'preworkout', label: 'Pre-Workout' },
+                        { id: 'belts', label: 'Belts & Straps' },
+                        { id: 'bands', label: 'Bands & Rollers' },
+                        { id: 'shakers', label: 'Shakers' }
+                    ];
                 },
 
                 logout() {
@@ -1839,8 +2508,10 @@
                 filteredProducts() {
                     return this.products.filter(p => {
                         let matchesCategory = this.storeCategory === 'all' || p.category === this.storeCategory;
-                        let matchesSearch = p.name.toLowerCase().includes(this.storeSearch.toLowerCase());
-                        return matchesCategory && matchesSearch;
+                        let matchesSubCategory = this.storeSubCategory === 'all' || p.subCategory === this.storeSubCategory;
+                        let q = this.storeSearch.toLowerCase();
+                        let matchesSearch = !q || p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q) || p.subCategoryLabel.toLowerCase().includes(q);
+                        return matchesCategory && matchesSubCategory && matchesSearch;
                     });
                 },
 
@@ -1973,18 +2644,27 @@
 
                 filteredAdminMembers() {
                     return this.members.filter(m => {
-                        return m.name.toLowerCase().includes(this.adminMemberSearch.toLowerCase()) ||
-                               m.memberId.toLowerCase().includes(this.adminMemberSearch.toLowerCase());
+                        let q = this.adminMemberSearch.toLowerCase();
+                        let matchesSearch = !q || m.name.toLowerCase().includes(q) || m.memberId.toLowerCase().includes(q) || (m.phone && m.phone.includes(q));
+                        let matchesPlan = true;
+                        if (this.adminPlanFilter === 'pro_plus') matchesPlan = m.plan.includes('PRO+');
+                        else if (this.adminPlanFilter === 'pro') matchesPlan = m.plan === 'PRO' || (m.plan.includes('PRO') && !m.plan.includes('PRO+'));
+                        else if (this.adminPlanFilter === 'normal') matchesPlan = m.plan.includes('Normal');
+                        return matchesSearch && matchesPlan;
                     });
                 },
 
                 pingMember(m) {
-                    this.toast('WhatsApp message sent to ' + m.name + '! 📲');
+                    let msg = encodeURIComponent(`Hello ${m.name}, greetings from sed fitness ${m.location}! We noticed your amazing attendance streak of ${m.streak} days (${m.attendanceCount}/30 Days attended this month). Keep crushing your fitness goals!`);
+                    window.open(`https://wa.me/91${m.phone}?text=${msg}`, '_blank');
+                    this.toast('WhatsApp window opened for ' + m.name + '! 📲');
                 },
 
                 deleteMember(id) {
-                    this.members = this.members.filter(m => m.id !== id);
-                    this.toast('Member record removed');
+                    if (confirm('Are you sure you want to remove this member record?')) {
+                        this.members = this.members.filter(m => m.id !== id);
+                        this.toast('Member record removed');
+                    }
                 },
 
                 saveNewMember() {
@@ -2000,23 +2680,30 @@
                         memberId: 'SED-' + Math.floor(10000 + Math.random() * 90000),
                         location: this.newMemberForm.branch,
                         plan: this.newMemberForm.plan,
+                        validTill: this.newMemberForm.validTill || '31 Dec 2026',
+                        attendanceCount: parseInt(this.newMemberForm.attendanceCount) || 1,
+                        totalDays: 30,
+                        streak: 1,
+                        lastCheckIn: 'Just now',
                         coach: this.newMemberForm.coach,
+                        phone: this.newMemberForm.phone || '98401' + Math.floor(10000 + Math.random() * 90000),
                         status: 'Active'
                     });
                     this.showAddMemberModal = false;
                     this.newMemberForm.name = '';
-                    this.toast('New member added to system! 📋');
+                    this.newMemberForm.phone = '';
+                    this.toast('New member registered! Pass and attendance card issued 📋');
                 },
 
                 exportCSV() {
-                    let csvContent = "data:text/csv;charset=utf-8,ID,Name,Branch,Plan,Coach,Status\n";
+                    let csvContent = "data:text/csv;charset=utf-8,ID,Name,Phone,Branch,Plan,Validity,Attendance,Streak,LastCheckIn,Coach,Status\n";
                     this.members.forEach(m => {
-                        csvContent += `${m.memberId},${m.name},"${m.location}",${m.plan},${m.coach},${m.status}\n`;
+                        csvContent += `${m.memberId},"${m.name}",${m.phone || ''},"${m.location}","${m.plan}","${m.validTill || ''}",${m.attendanceCount}/30,${m.streak} days,"${m.lastCheckIn}","${m.coach}",${m.status}\n`;
                     });
                     let encodedUri = encodeURI(csvContent);
                     let link = document.createElement("a");
                     link.setAttribute("href", encodedUri);
-                    link.setAttribute("download", "sed_fitness_members.csv");
+                    link.setAttribute("download", "sed_fitness_members_roster.csv");
                     document.body.appendChild(link);
                     link.click();
                     document.body.removeChild(link);
