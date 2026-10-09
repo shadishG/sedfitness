@@ -937,7 +937,50 @@
                                     </span>
                                 </div>
                                 <h3 class="font-bold text-white text-base leading-snug group-hover:text-orange-400 transition" x-text="product.name"></h3>
-                                <p class="text-xs text-gray-400 mt-1 line-clamp-2" x-text="product.desc"></p>
+                                
+                                <!-- Motivational Quote Banner -->
+                                <template x-if="product.motivationalQuote">
+                                    <div class="mt-2.5 bg-gradient-to-r from-orange-500/20 via-amber-500/15 to-transparent border-l-4 border-orange-500 rounded-r-xl px-3 py-1.5 flex items-center gap-2 shadow-sm">
+                                        <i class="fa-solid fa-fire text-orange-400 text-xs"></i>
+                                        <span class="text-orange-300 font-black text-[11px] tracking-wider uppercase" x-text="'“' + product.motivationalQuote + '”'"></span>
+                                    </div>
+                                </template>
+
+                                <p class="text-xs text-gray-400 mt-2 line-clamp-2" x-text="product.desc"></p>
+
+                                <!-- T-Shirt Size Selector -->
+                                <template x-if="product.sizes && product.sizes.length > 0">
+                                    <div class="mt-3 pt-2.5 border-t border-gray-700/50">
+                                        <div class="flex items-center justify-between mb-1.5">
+                                            <span class="text-[10px] text-gray-400 font-extrabold uppercase tracking-wider">Size:</span>
+                                            <span class="text-[11px] text-orange-400 font-black" x-text="product.selectedSize || product.sizes[1] || product.sizes[0]"></span>
+                                        </div>
+                                        <div class="flex gap-1.5 flex-wrap">
+                                            <template x-for="sz in product.sizes" :key="sz">
+                                                <button type="button" @click.stop="product.selectedSize = sz" :class="(product.selectedSize || product.sizes[1] || product.sizes[0]) === sz ? 'bg-orange-500 text-white font-extrabold border-orange-400 shadow-md shadow-orange-500/20' : 'bg-gray-900/90 text-gray-300 hover:bg-gray-700 border-gray-700'" class="px-2.5 py-1 rounded-lg text-[10px] font-bold border transition">
+                                                    <span x-text="sz"></span>
+                                                </button>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </template>
+
+                                <!-- T-Shirt Colour Swatches -->
+                                <template x-if="product.colors && product.colors.length > 0">
+                                    <div class="mt-2.5">
+                                        <div class="flex items-center justify-between mb-1.5">
+                                            <span class="text-[10px] text-gray-400 font-extrabold uppercase tracking-wider">Colour:</span>
+                                            <span class="text-[11px] text-amber-400 font-black" x-text="product.selectedColor || product.colors[0].name"></span>
+                                        </div>
+                                        <div class="flex gap-2 items-center">
+                                            <template x-for="col in product.colors" :key="col.name">
+                                                <button type="button" @click.stop="product.selectedColor = col.name" :class="(product.selectedColor || product.colors[0].name) === col.name ? 'ring-2 ring-orange-500 scale-110 shadow-lg' : 'opacity-70 hover:opacity-100'" class="w-5 h-5 rounded-full border border-gray-600 transition flex items-center justify-center relative" :style="'background-color: ' + col.hex" :title="col.name">
+                                                    <i x-show="(product.selectedColor || product.colors[0].name) === col.name" class="fa-solid fa-check text-[9px] text-white"></i>
+                                                </button>
+                                            </template>
+                                        </div>
+                                    </div>
+                                </template>
                             </div>
 
                             <!-- Pricing Block with Market MRP in Rupees -->
@@ -1628,12 +1671,22 @@
                 </div>
                 <div class="space-y-4 overflow-y-auto max-h-[60vh]">
                     <template x-for="(item, index) in cart" :key="index">
-                        <div class="flex justify-between items-center bg-gray-800 p-3.5 rounded-xl border border-gray-700">
-                            <div>
-                                <h4 class="font-bold text-sm text-white" x-text="item.name"></h4>
-                                <div class="text-xs text-orange-400 font-semibold" x-text="'₹' + item.price.toLocaleString('en-IN')"></div>
+                        <div class="flex items-center gap-3 bg-gray-800/90 p-3 rounded-2xl border border-gray-700">
+                            <img :src="item.image" class="w-14 h-14 rounded-xl object-cover border border-gray-700 bg-gray-900 flex-shrink-0" :alt="item.name">
+                            <div class="flex-grow min-w-0">
+                                <h4 class="font-bold text-xs text-white leading-snug truncate" x-text="item.name"></h4>
+                                <template x-if="item.selectedSize || item.selectedColor">
+                                    <div class="text-[10px] text-orange-400 font-bold mt-0.5 flex items-center gap-1.5 flex-wrap">
+                                        <span x-show="item.selectedSize" class="bg-orange-500/10 px-1.5 py-0.5 rounded border border-orange-500/20">Size: <span x-text="item.selectedSize"></span></span>
+                                        <span x-show="item.selectedColor" class="bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">Colour: <span x-text="item.selectedColor"></span></span>
+                                    </div>
+                                </template>
+                                <template x-if="item.motivationalQuote">
+                                    <div class="text-[9px] text-gray-400 italic truncate mt-0.5">“<span x-text="item.motivationalQuote"></span>”</div>
+                                </template>
+                                <div class="text-xs text-white font-black mt-1" x-text="'₹' + item.price.toLocaleString('en-IN')"></div>
                             </div>
-                            <button @click="removeFromCart(index)" class="text-red-400 hover:text-red-300 p-2"><i class="fa-solid fa-trash"></i></button>
+                            <button @click="removeFromCart(index)" class="text-gray-400 hover:text-red-400 p-2 transition flex-shrink-0" title="Remove item"><i class="fa-solid fa-trash-can text-sm"></i></button>
                         </div>
                     </template>
                     <template x-if="cart.length === 0">
@@ -1812,9 +1865,9 @@
                         price: 5499,
                         mrp: 7499,
                         rating: 4.9,
-                        reviews: 142,
-                        desc: 'Ultra-pure microfiltered whey isolate delivering 27g protein and 5.8g BCAAs per scoop with zero added sugar.',
-                        image: 'https://images.unsplash.com/photo-1593095948071-474c5cc2989d?w=500&auto=format&fit=crop&q=80'
+                        reviews: 184,
+                        desc: 'Ultra-pure microfiltered whey isolate delivering 27g protein and 5.8g BCAAs per scoop with zero added sugar and instant mixability.',
+                        image: './assets/products/whey_isolate.jpg'
                     },
                     {
                         id: 2,
@@ -1826,13 +1879,13 @@
                         price: 2199,
                         mrp: 2999,
                         rating: 4.8,
-                        reviews: 98,
-                        desc: 'Clean, minimally processed whey protein concentrate imported from US dairy with no artificial preservatives.',
-                        image: 'https://images.unsplash.com/photo-1579722820308-d74e591705a9?w=500&auto=format&fit=crop&q=80'
+                        reviews: 115,
+                        desc: 'Clean, minimally processed 80% whey protein concentrate imported from US dairy with no artificial preservatives, zero fillers, and natural unflavored taste.',
+                        image: 'https://images.unsplash.com/photo-1693996045300-521e9d08cabc?w=600&auto=format&fit=crop&q=80'
                     },
                     {
                         id: 3,
-                        name: 'Micronized Creatine Monohydrate 250g (Creapure)',
+                        name: 'Force Labs Micronized Creatine Monohydrate (Creapure 250g)',
                         category: 'supplements',
                         categoryTitle: 'Supplements',
                         subCategory: 'creatine',
@@ -1840,13 +1893,13 @@
                         price: 899,
                         mrp: 1299,
                         rating: 4.9,
-                        reviews: 215,
-                        desc: '200 mesh ultra-fine pharmaceutical grade creatine for explosive ATP cellular strength and muscular power.',
-                        image: 'https://images.unsplash.com/photo-1584017911766-d451b3d0e843?w=500&auto=format&fit=crop&q=80'
+                        reviews: 248,
+                        desc: '200-mesh ultra-fine pharmaceutical grade creatine monohydrate for explosive ATP cellular strength, rapid power output, and muscle volumization.',
+                        image: './assets/products/creatine.jpg'
                     },
                     {
                         id: 4,
-                        name: 'Explosive Pre-Workout Pump Formula (300g, Blueberry)',
+                        name: 'High Stim Explosive Pre-Workout Pump Formula (300g, Fruit Punch)',
                         category: 'supplements',
                         categoryTitle: 'Supplements',
                         subCategory: 'preworkout',
@@ -1854,13 +1907,13 @@
                         price: 1699,
                         mrp: 2499,
                         rating: 4.8,
-                        reviews: 130,
-                        desc: 'High-octane formula packed with 300mg Caffeine, 3.2g Beta-Alanine, and 6g L-Citrulline for skin-splitting pumps.',
-                        image: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=500&auto=format&fit=crop&q=80'
+                        reviews: 160,
+                        desc: 'High-octane pre-workout packed with 300mg Caffeine, 3.2g Beta-Alanine, and 6g L-Citrulline Malate for skin-splitting pumps and dialed-in laser focus.',
+                        image: './assets/products/preworkout.jpg'
                     },
                     {
                         id: 5,
-                        name: 'Triple Strength Omega-3 Fish Oil (1000mg, 90 Softgels)',
+                        name: 'Triple Strength Omega-3 Deep Sea Fish Oil (1000mg, 90 Softgels)',
                         category: 'supplements',
                         categoryTitle: 'Supplements',
                         subCategory: 'health',
@@ -1868,13 +1921,13 @@
                         price: 749,
                         mrp: 1199,
                         rating: 4.9,
-                        reviews: 88,
-                        desc: 'Molecularly distilled deep-sea fish oil with 550mg EPA and 380mg DHA for joint mobility and cardiovascular recovery.',
-                        image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=500&auto=format&fit=crop&q=80'
+                        reviews: 94,
+                        desc: 'Molecularly distilled deep-sea fish oil with 550mg EPA and 380mg DHA for joint mobility, cardiovascular health, and post-lift cellular recovery.',
+                        image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=600&auto=format&fit=crop&q=80'
                     },
                     {
                         id: 6,
-                        name: 'Daily Athlete Multivitamin + Minerals (60 Tabs)',
+                        name: 'Daily Athlete Multivitamin + Minerals & Ashwagandha (60 Tabs)',
                         category: 'supplements',
                         categoryTitle: 'Supplements',
                         subCategory: 'health',
@@ -1882,13 +1935,41 @@
                         price: 599,
                         mrp: 899,
                         rating: 4.7,
-                        reviews: 74,
-                        desc: 'Comprehensive micronutrient blend with Ashwagandha, Zinc, Magnesium, and Vitamin D3 tailored for lifters.',
-                        image: 'https://images.unsplash.com/photo-1471864190281-a93a3070b6de?w=500&auto=format&fit=crop&q=80'
+                        reviews: 82,
+                        desc: 'Comprehensive micronutrient spectrum with KSM-66 Ashwagandha, Zinc, Magnesium, and Vitamin D3 engineered specifically for hard-training lifters.',
+                        image: 'https://images.unsplash.com/photo-1471864190281-a93a3070b6de?w=600&auto=format&fit=crop&q=80'
                     },
                     {
                         id: 7,
-                        name: 'Pro Lever Powerlifting Belt 10mm Top-Grain Leather',
+                        name: 'BCAA 2:1:1 Intra-Workout Recovery Drink (300g, Watermelon)',
+                        category: 'supplements',
+                        categoryTitle: 'Supplements',
+                        subCategory: 'creatine',
+                        subCategoryLabel: 'Creatine & BCAA',
+                        price: 1199,
+                        mrp: 1799,
+                        rating: 4.8,
+                        reviews: 104,
+                        desc: 'Instantized Leucine, Isoleucine, and Valine with Himalayan pink salt electrolytes to prevent muscle breakdown and sustain intra-session endurance.',
+                        image: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 8,
+                        name: 'High-Protein 100% Roasted Peanut Butter (1kg All-Natural Crunchy)',
+                        category: 'supplements',
+                        categoryTitle: 'Supplements',
+                        subCategory: 'health',
+                        subCategoryLabel: 'Vitamins & Health',
+                        price: 449,
+                        mrp: 699,
+                        rating: 4.9,
+                        reviews: 135,
+                        desc: 'Slow-roasted premium bold peanuts with 30g protein per 100g, zero added palm oil, zero added sugar, and zero hydrogenated fats.',
+                        image: 'https://images.unsplash.com/photo-1584017911766-d451b3d0e843?w=600&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 9,
+                        name: 'Valkyrie 10mm Leather Powerlifting Lever Weight Belt',
                         category: 'gear',
                         categoryTitle: 'Lifting Gear',
                         subCategory: 'belts',
@@ -1896,13 +1977,13 @@
                         price: 3299,
                         mrp: 4999,
                         rating: 4.9,
-                        reviews: 112,
-                        desc: 'Heavy-duty competition power belt with zinc-alloy rapid flick lever. Stiff 10mm core for massive intra-abdominal pressure.',
-                        image: 'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?w=500&auto=format&fit=crop&q=80'
+                        reviews: 145,
+                        desc: 'Competition-grade 10mm top-grain black leather power belt with stainless rapid flick lever buckle for maximum intra-abdominal pressure during heavy squats and deadlifts.',
+                        image: './assets/products/weight_belt.jpg'
                     },
                     {
-                        id: 8,
-                        name: 'Heavy Duty Neoprene Padded Wrist Straps (Pair)',
+                        id: 10,
+                        name: 'Elite Strength Heavy-Duty Neoprene Padded Wrist Straps & Wraps (Pair)',
                         category: 'gear',
                         categoryTitle: 'Lifting Gear',
                         subCategory: 'straps',
@@ -1910,13 +1991,13 @@
                         price: 449,
                         mrp: 799,
                         rating: 4.8,
-                        reviews: 165,
-                        desc: 'Industrial nylon weave with 5mm thick neoprene wrist cushioning to lock your deadlifts, rows, and heavy shrugs.',
-                        image: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=500&auto=format&fit=crop&q=80'
+                        reviews: 198,
+                        desc: 'High-tensile industrial cotton weave with 6mm thick neoprene wrist cushioning and reinforced thumb loops to lock heavy deadlifts, shrugs, and bench presses.',
+                        image: './assets/products/wrist_straps.jpg'
                     },
                     {
-                        id: 9,
-                        name: '7mm Neoprene Heavy Knee Sleeves for Squats',
+                        id: 11,
+                        name: 'PowerFit 7mm Heavy Neoprene Knee Sleeves for Squats (Pair)',
                         category: 'gear',
                         categoryTitle: 'Lifting Gear',
                         subCategory: 'sleeves',
@@ -1924,41 +2005,69 @@
                         price: 1799,
                         mrp: 2699,
                         rating: 4.9,
-                        reviews: 91,
-                        desc: 'Anatomically contoured compression knee sleeves providing maximum warmth, joint rebound, and patella tracking.',
-                        image: 'https://images.unsplash.com/photo-1574680096145-d05b474e2155?w=500&auto=format&fit=crop&q=80'
+                        reviews: 118,
+                        desc: 'Anatomically contoured 7mm competition grade neoprene knee sleeves providing maximum joint warmth, tendon rebound, and patella tracking during heavy squats.',
+                        image: './assets/products/knee_sleeves.jpg'
                     },
                     {
-                        id: 10,
-                        name: 'Deadlift & Gymnastics Pure Magnesium Chalk Block',
+                        id: 12,
+                        name: 'Raw Grip Pure Magnesium Gym Chalk Block (Gymnastics & Deadlift)',
                         category: 'gear',
                         categoryTitle: 'Lifting Gear',
                         subCategory: 'chalk',
                         subCategoryLabel: 'Grip Chalk',
                         price: 299,
                         mrp: 499,
-                        rating: 4.7,
-                        reviews: 63,
-                        desc: 'Non-toxic, high-density magnesium carbonate gym chalk to completely eliminate palm sweat and grip slipping.',
-                        image: 'https://images.unsplash.com/photo-1526506118085-60ce8714f8c5?w=500&auto=format&fit=crop&q=80'
+                        rating: 4.8,
+                        reviews: 89,
+                        desc: 'Solid high-density block of 100% pure magnesium carbonate chalk. Completely eliminates palm moisture and slippage on heavy barbells, kettlebells, and pull-up bars.',
+                        image: './assets/products/grip_chalk.jpg'
                     },
                     {
-                        id: 11,
-                        name: '5-Level Resistance Tube Bands Set with Door Anchor',
+                        id: 13,
+                        name: 'Heavy-Duty Dip & Pull-Up Belt with 36" Steel Chain',
+                        category: 'gear',
+                        categoryTitle: 'Lifting Gear',
+                        subCategory: 'belts',
+                        subCategoryLabel: 'Weight Belts',
+                        price: 1499,
+                        mrp: 2299,
+                        rating: 4.8,
+                        reviews: 76,
+                        desc: 'Contoured padded lumbar support with heavy-gauge welded steel chain and carabiner clip, rated for up to 100kg of added plates on dips and pull-ups.',
+                        image: 'https://upload.wikimedia.org/wikipedia/commons/8/83/LiftingBelt.JPG'
+                    },
+                    {
+                        id: 14,
+                        name: 'Olympic Figure-8 Deadlift Straps for Maximum Bar Lock (Pair)',
+                        category: 'gear',
+                        categoryTitle: 'Lifting Gear',
+                        subCategory: 'straps',
+                        subCategoryLabel: 'Wrist Straps',
+                        price: 499,
+                        mrp: 899,
+                        rating: 4.7,
+                        reviews: 88,
+                        desc: 'Heavy-duty cross-stitched webbed figure-8 straps allowing zero-grip failure on max effort deadlifts, strongman lifts, and barbell rack pulls.',
+                        image: 'https://images.unsplash.com/photo-1582852567809-a25c21a13ee6?w=600&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 15,
+                        name: '5-Level Resistance Tube Bands Set with Padded Handles & Door Anchor',
                         category: 'equipment',
                         categoryTitle: 'Gym Equipment',
                         subCategory: 'bands',
                         subCategoryLabel: 'Tube Bands',
                         price: 999,
                         mrp: 1699,
-                        rating: 4.7,
-                        reviews: 140,
-                        desc: '100% natural stackable latex tubes (10lb to 50lb / up to 150lb combined) with cushioned handles and ankle straps.',
-                        image: 'https://images.unsplash.com/photo-1598289431512-b97b05177c44?w=500&auto=format&fit=crop&q=80'
+                        rating: 4.8,
+                        reviews: 172,
+                        desc: '100% natural stackable latex tubes (10lb to 50lb / up to 150lb combined) with cushioned foam handles, metal carabiners, ankle straps, and door anchor.',
+                        image: './assets/products/resistance_bands.jpg'
                     },
                     {
-                        id: 12,
-                        name: 'High-Density Deep Tissue Grid Foam Roller (45cm)',
+                        id: 16,
+                        name: 'FitGear Pro Deep Tissue Trigger Point Grid Foam Roller (45cm)',
                         category: 'equipment',
                         categoryTitle: 'Gym Equipment',
                         subCategory: 'rollers',
@@ -1966,13 +2075,27 @@
                         price: 799,
                         mrp: 1399,
                         rating: 4.8,
-                        reviews: 84,
-                        desc: 'Targeted multi-density trigger point zones to release tight IT bands, thoracic spine tension, and glute stiffness.',
-                        image: 'https://images.unsplash.com/photo-1601422407692-ec4eeec1d9b3?w=500&auto=format&fit=crop&q=80'
+                        reviews: 110,
+                        desc: 'Multi-density textured grid matrix engineered for targeted myofascial release of tight IT bands, thoracic spine, hamstrings, and glutes.',
+                        image: './assets/products/foam_roller.jpg'
                     },
                     {
-                        id: 13,
-                        name: 'Hex Rubber-Coated Dumbbells Pair (10kg + 10kg)',
+                        id: 17,
+                        name: 'Velocity Elite 360° Aluminum Speed Cable Jump Rope',
+                        category: 'equipment',
+                        categoryTitle: 'Gym Equipment',
+                        subCategory: 'ropes',
+                        subCategoryLabel: 'Speed Ropes',
+                        price: 499,
+                        mrp: 899,
+                        rating: 4.9,
+                        reviews: 135,
+                        desc: 'Lightweight knurled alloy handles with ultra-smooth 360° stainless steel ball bearings and tangle-free coated wire cable for rapid double-unders.',
+                        image: './assets/products/jump_rope.jpg'
+                    },
+                    {
+                        id: 18,
+                        name: 'Hex Virgin Rubber Encased Dumbbells Pair (10kg + 10kg)',
                         category: 'equipment',
                         categoryTitle: 'Gym Equipment',
                         subCategory: 'weights',
@@ -1980,41 +2103,41 @@
                         price: 3199,
                         mrp: 4500,
                         rating: 4.9,
-                        reviews: 76,
-                        desc: 'Solid cast-iron core encased in odorless virgin rubber with ergonomic knurled chrome steel handles.',
-                        image: 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=500&auto=format&fit=crop&q=80'
+                        reviews: 92,
+                        desc: 'Solid cast iron core encased in heavy-duty odorless virgin rubber with ergonomic knurled chrome steel handles for maximum floor protection.',
+                        image: 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=600&auto=format&fit=crop&q=80'
                     },
                     {
-                        id: 14,
-                        name: 'Aluminum Speed Jump Rope with 360° Ball Bearings',
+                        id: 19,
+                        name: 'Cast Iron Competition Kettlebell (16kg, Powder Coated)',
                         category: 'equipment',
                         categoryTitle: 'Gym Equipment',
-                        subCategory: 'ropes',
-                        subCategoryLabel: 'Speed Ropes',
-                        price: 499,
-                        mrp: 899,
+                        subCategory: 'weights',
+                        subCategoryLabel: 'Dumbbells',
+                        price: 2499,
+                        mrp: 3799,
                         rating: 4.8,
-                        reviews: 105,
-                        desc: 'Lightweight knurled alloy handles and tangle-free coated steel cable engineered for effortless double-unders.',
-                        image: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?w=500&auto=format&fit=crop&q=80'
+                        reviews: 68,
+                        desc: 'Single-piece gravity cast iron kettlebell with matte powder coat finish for superior chalk adhesion during swings, snatches, and Turkish get-ups.',
+                        image: 'https://images.unsplash.com/photo-1632077804406-188472f1a810?w=600&auto=format&fit=crop&q=80'
                     },
                     {
-                        id: 15,
-                        name: 'sed fitness Dry-Fit Performance Athletic Tee (Charcoal)',
-                        category: 'apparel',
-                        categoryTitle: 'Apparel',
-                        subCategory: 'clothing',
-                        subCategoryLabel: 'Performance Wear',
-                        price: 799,
-                        mrp: 1499,
-                        rating: 4.8,
-                        reviews: 95,
-                        desc: '4-way stretch breathable polyester blend with anti-odor silver ion coating and raglan athletic shoulder cut.',
-                        image: 'https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=500&auto=format&fit=crop&q=80'
+                        id: 20,
+                        name: 'Dual-Wheel Heavy Duty Abdominal Roller with Knee Mat',
+                        category: 'equipment',
+                        categoryTitle: 'Gym Equipment',
+                        subCategory: 'bands',
+                        subCategoryLabel: 'Core Equipment',
+                        price: 599,
+                        mrp: 999,
+                        rating: 4.7,
+                        reviews: 75,
+                        desc: 'Dual wide rubber non-skid wheels with thick stainless steel axle and high-density foam handles for intense core rollouts and spinal stability.',
+                        image: 'https://images.unsplash.com/photo-1598289431512-b97b05177c44?w=600&auto=format&fit=crop&q=80'
                     },
                     {
-                        id: 16,
-                        name: 'Pro Insulated Stainless Steel Shaker 750ml (Leakproof)',
+                        id: 21,
+                        name: 'Titan Athletics 750ml Stainless Steel Protein Shaker with Whisk Ball',
                         category: 'apparel',
                         categoryTitle: 'Apparel',
                         subCategory: 'shakers',
@@ -2022,9 +2145,138 @@
                         price: 649,
                         mrp: 1099,
                         rating: 4.9,
-                        reviews: 120,
-                        desc: 'Double-wall food grade stainless steel keeps protein shakes cold for up to 12 hours with silent blending mesh.',
-                        image: 'https://images.unsplash.com/photo-1550989460-0adf9ea622e2?w=500&auto=format&fit=crop&q=80'
+                        reviews: 154,
+                        desc: 'Double-wall food-grade stainless steel bottle with leakproof spout lid, volume measurement markings, and surgical steel wire whisk blender ball.',
+                        image: './assets/products/shaker.jpg'
+                    },
+                    {
+                        id: 22,
+                        name: 'Classic Vortex Leakproof Blender Shaker 600ml with Pill Compartment',
+                        category: 'apparel',
+                        categoryTitle: 'Apparel',
+                        subCategory: 'shakers',
+                        subCategoryLabel: 'Gym Shakers',
+                        price: 349,
+                        mrp: 599,
+                        rating: 4.7,
+                        reviews: 88,
+                        desc: 'BPA-free plastic gym shaker with twist-on bottom storage compartment for protein powder and daily vitamin pill organizer.',
+                        image: 'https://upload.wikimedia.org/wikipedia/commons/1/1b/Osaka_protein_shaker.jpg'
+                    },
+                    {
+                        id: 23,
+                        name: 'sed fitness "DISCIPLINE OVER MOTIVATION" Heavyweight Oversized Tee',
+                        category: 'apparel',
+                        categoryTitle: 'Apparel',
+                        subCategory: 'tshirts',
+                        subCategoryLabel: 'Motivational T-Shirts',
+                        price: 899,
+                        mrp: 1699,
+                        rating: 4.9,
+                        reviews: 164,
+                        motivationalQuote: 'DISCIPLINE OVER MOTIVATION',
+                        sizes: ['S', 'M', 'L', 'XL', '2XL'],
+                        selectedSize: 'L',
+                        colors: [
+                            { name: 'Onyx Black', hex: '#111827' },
+                            { name: 'Army Olive', hex: '#3f4f34' },
+                            { name: 'Charcoal Slate', hex: '#374151' }
+                        ],
+                        selectedColor: 'Onyx Black',
+                        desc: 'Heavyweight 240 GSM 100% French Terry cotton pump cover with relaxed drop-shoulder silhouette. Features clean high-density typography "DISCIPLINE OVER MOTIVATION" across the chest.',
+                        image: './assets/products/tshirt_discipline.jpg'
+                    },
+                    {
+                        id: 24,
+                        name: 'sed fitness "TRAIN PAST FAILURE" Vintage Acid-Wash Gym Tee',
+                        category: 'apparel',
+                        categoryTitle: 'Apparel',
+                        subCategory: 'tshirts',
+                        subCategoryLabel: 'Motivational T-Shirts',
+                        price: 949,
+                        mrp: 1799,
+                        rating: 4.9,
+                        reviews: 128,
+                        motivationalQuote: 'TRAIN PAST FAILURE',
+                        sizes: ['S', 'M', 'L', 'XL', '2XL'],
+                        selectedSize: 'XL',
+                        colors: [
+                            { name: 'Washed Charcoal', hex: '#262626' },
+                            { name: 'Crimson Red', hex: '#991b1b' },
+                            { name: 'Navy Steel', hex: '#1e293b' }
+                        ],
+                        selectedColor: 'Washed Charcoal',
+                        desc: 'Handcrafted acid-washed vintage gym tee with relaxed boxy chest cut. Distressed front graphic reading "TRAIN PAST FAILURE" engineered for intense hypertrophy days.',
+                        image: 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 25,
+                        name: 'sed fitness "NO DAYS OFF // HEAVY IRON" Drop-Shoulder Heavy Tee',
+                        category: 'apparel',
+                        categoryTitle: 'Apparel',
+                        subCategory: 'tshirts',
+                        subCategoryLabel: 'Motivational T-Shirts',
+                        price: 849,
+                        mrp: 1599,
+                        rating: 4.8,
+                        reviews: 112,
+                        motivationalQuote: 'NO DAYS OFF // HEAVY IRON',
+                        sizes: ['S', 'M', 'L', 'XL', '2XL'],
+                        selectedSize: 'L',
+                        colors: [
+                            { name: 'Military Olive', hex: '#2d3725' },
+                            { name: 'Pitch Black', hex: '#0a0a0a' },
+                            { name: 'Heather Grey', hex: '#4b5563' }
+                        ],
+                        selectedColor: 'Military Olive',
+                        desc: 'Reinforced athletic crew neck tee crafted from breathable combed cotton. Bold statement lettering "NO DAYS OFF // HEAVY IRON" across upper back and chest.',
+                        image: 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=600&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 26,
+                        name: 'sed fitness "SWEAT TODAY • CONQUER TOMORROW" Dry-Fit Performance Athletic Tee',
+                        category: 'apparel',
+                        categoryTitle: 'Apparel',
+                        subCategory: 'tshirts',
+                        subCategoryLabel: 'Motivational T-Shirts',
+                        price: 799,
+                        mrp: 1499,
+                        rating: 4.8,
+                        reviews: 98,
+                        motivationalQuote: 'SWEAT TODAY • CONQUER TOMORROW',
+                        sizes: ['S', 'M', 'L', 'XL', '2XL'],
+                        selectedSize: 'M',
+                        colors: [
+                            { name: 'Crimson Ember', hex: '#dc2626' },
+                            { name: 'Stealth Black', hex: '#18181b' },
+                            { name: 'Royal Navy', hex: '#1d4ed8' }
+                        ],
+                        selectedColor: 'Crimson Ember',
+                        desc: 'Moisture-wicking 4-way stretch poly-spandex performance wear with silver-ion antimicrobial coating. Dynamic motivational chest badge "SWEAT TODAY • CONQUER TOMORROW".',
+                        image: 'https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=600&auto=format&fit=crop&q=80'
+                    },
+                    {
+                        id: 27,
+                        name: 'sed fitness "SHUT UP AND SQUAT" Powerlifting Graphic Back-Print Tee',
+                        category: 'apparel',
+                        categoryTitle: 'Apparel',
+                        subCategory: 'tshirts',
+                        subCategoryLabel: 'Motivational T-Shirts',
+                        price: 899,
+                        mrp: 1699,
+                        rating: 4.9,
+                        reviews: 140,
+                        motivationalQuote: 'SHUT UP AND SQUAT',
+                        sizes: ['S', 'M', 'L', 'XL', '2XL'],
+                        selectedSize: 'XL',
+                        colors: [
+                            { name: 'Heavy Metal Grey', hex: '#334155' },
+                            { name: 'Jet Black', hex: '#0f172a' },
+                            { name: 'Deep Maroon', hex: '#831843' }
+                        ],
+                        selectedColor: 'Heavy Metal Grey',
+                        desc: 'Dedicated heavy leg session tee made with thick pre-shrunk cotton. Screen-printed barbell insignia and "SHUT UP AND SQUAT" designed for squat and deadlift sessions.',
+                        image: 'https://images.unsplash.com/photo-1575898311302-0d04de38c259?w=600&auto=format&fit=crop&q=80'
                     }
                 ],
 
@@ -2359,7 +2611,7 @@
                             { id: 'protein', label: 'Whey Protein' },
                             { id: 'creatine', label: 'Creatine & BCAA' },
                             { id: 'preworkout', label: 'Pre-Workout & Pump' },
-                            { id: 'health', label: 'Vitamins & Fish Oil' }
+                            { id: 'health', label: 'Vitamins & Health' }
                         ];
                     } else if (this.storeCategory === 'gear') {
                         return [
@@ -2374,23 +2626,30 @@
                             { id: 'all', label: 'All Equipment' },
                             { id: 'bands', label: 'Resistance Bands' },
                             { id: 'rollers', label: 'Foam Rollers' },
-                            { id: 'weights', label: 'Dumbbells & Weights' },
-                            { id: 'ropes', label: 'Speed Ropes' }
+                            { id: 'ropes', label: 'Speed Ropes' },
+                            { id: 'weights', label: 'Dumbbells & Weights' }
                         ];
                     } else if (this.storeCategory === 'apparel') {
                         return [
                             { id: 'all', label: 'All Apparel' },
-                            { id: 'clothing', label: 'Performance Wear' },
-                            { id: 'shakers', label: 'Steel Shakers' }
+                            { id: 'tshirts', label: 'Motivational T-Shirts' },
+                            { id: 'shakers', label: 'Steel & Gym Shakers' },
+                            { id: 'clothing', label: 'Athletic Wear' }
                         ];
                     }
                     return [
                         { id: 'all', label: 'All Subcategories' },
-                        { id: 'protein', label: 'Proteins' },
+                        { id: 'tshirts', label: 'Motivational Tees' },
+                        { id: 'protein', label: 'Whey Protein' },
                         { id: 'creatine', label: 'Creatine' },
                         { id: 'preworkout', label: 'Pre-Workout' },
-                        { id: 'belts', label: 'Belts & Straps' },
-                        { id: 'bands', label: 'Bands & Rollers' },
+                        { id: 'belts', label: 'Weight Belts' },
+                        { id: 'straps', label: 'Wrist Straps' },
+                        { id: 'sleeves', label: 'Knee Sleeves' },
+                        { id: 'chalk', label: 'Grip Chalk' },
+                        { id: 'bands', label: 'Resistance Bands' },
+                        { id: 'rollers', label: 'Foam Rollers' },
+                        { id: 'ropes', label: 'Speed Ropes' },
                         { id: 'shakers', label: 'Shakers' }
                     ];
                 },
@@ -2489,10 +2748,25 @@
                 },
 
                 addToCart(product) {
-                    this.cart.push(product);
+                    let chosenSize = product.selectedSize || (product.sizes ? (product.sizes[1] || product.sizes[0]) : null);
+                    let chosenColor = product.selectedColor || (product.colors ? product.colors[0].name : null);
+                    let item = {
+                        id: product.id,
+                        name: product.name,
+                        price: product.price,
+                        mrp: product.mrp,
+                        image: product.image,
+                        category: product.category,
+                        subCategoryLabel: product.subCategoryLabel,
+                        motivationalQuote: product.motivationalQuote || null,
+                        selectedSize: chosenSize,
+                        selectedColor: chosenColor
+                    };
+                    this.cart.push(item);
                     this.playTickSound();
                     this.saveState();
-                    this.toast(product.name + ' added to cart!');
+                    let optStr = chosenSize ? (' [' + chosenSize + ' / ' + chosenColor + ']') : '';
+                    this.toast(product.name + optStr + ' added to cart! 🛍️');
                 },
 
                 removeFromCart(index) {
@@ -2510,7 +2784,7 @@
                         let matchesCategory = this.storeCategory === 'all' || p.category === this.storeCategory;
                         let matchesSubCategory = this.storeSubCategory === 'all' || p.subCategory === this.storeSubCategory;
                         let q = this.storeSearch.toLowerCase();
-                        let matchesSearch = !q || p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q) || p.subCategoryLabel.toLowerCase().includes(q);
+                        let matchesSearch = !q || p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q) || p.subCategoryLabel.toLowerCase().includes(q) || (p.motivationalQuote && p.motivationalQuote.toLowerCase().includes(q));
                         return matchesCategory && matchesSubCategory && matchesSearch;
                     });
                 },
