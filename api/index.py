@@ -566,8 +566,12 @@ class OrderStatusRequest(BaseModel):
 def health():
     from urllib.parse import urlparse
 
-    parsed = urlparse(DATABASE_URL) if DATABASE_URL else None
+    parsed = None
     try:
+        try:
+            parsed = urlparse(DATABASE_URL) if DATABASE_URL else None
+        except Exception:
+            parsed = None
         ensure_schema()
         return {
             "ok": True,
@@ -576,17 +580,26 @@ def health():
         }
     except Exception as exc:
         msg = str(exc)
-        if parsed and parsed.password:
-            msg = msg.replace(parsed.password, "***")
+        db_host = db_port = db_user = None
+        try:
+            if parsed:
+                if parsed.password:
+                    msg = msg.replace(parsed.password, "***")
+                db_host = parsed.hostname
+                db_port = parsed.port
+                db_user = parsed.username
+        except Exception:
+            pass
         return {
             "ok": False,
             "errorType": type(exc).__name__,
             "error": msg,
             "usePostgres": _use_postgres(),
             "hasPsycopg2": psycopg2 is not None,
-            "dbHost": parsed.hostname if parsed else None,
-            "dbPort": parsed.port if parsed else None,
-            "dbUser": parsed.username if parsed else None,
+            "hasBrackets": ("[" in DATABASE_URL or "]" in DATABASE_URL),
+            "dbHost": db_host,
+            "dbPort": db_port,
+            "dbUser": db_user,
         }
 
 
