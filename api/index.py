@@ -564,12 +564,30 @@ class OrderStatusRequest(BaseModel):
 
 @app.get("/api/health")
 def health():
-    ensure_schema()
-    return {
-        "ok": True,
-        "engine": "postgres" if _use_postgres() else "sqlite",
-        "persistentDb": _use_postgres() or not IS_VERCEL,
-    }
+    from urllib.parse import urlparse
+
+    parsed = urlparse(DATABASE_URL) if DATABASE_URL else None
+    try:
+        ensure_schema()
+        return {
+            "ok": True,
+            "engine": "postgres" if _use_postgres() else "sqlite",
+            "persistentDb": _use_postgres() or not IS_VERCEL,
+        }
+    except Exception as exc:
+        msg = str(exc)
+        if parsed and parsed.password:
+            msg = msg.replace(parsed.password, "***")
+        return {
+            "ok": False,
+            "errorType": type(exc).__name__,
+            "error": msg,
+            "usePostgres": _use_postgres(),
+            "hasPsycopg2": psycopg2 is not None,
+            "dbHost": parsed.hostname if parsed else None,
+            "dbPort": parsed.port if parsed else None,
+            "dbUser": parsed.username if parsed else None,
+        }
 
 
 @app.get("/api/public/bootstrap")
