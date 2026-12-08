@@ -45,6 +45,14 @@ app = FastAPI(title="sed fitness API", version="1.0.0")
 _schema_initialized = False
 
 
+@app.middleware("http")
+async def restore_vercel_rewrite_path(request: Request, call_next):
+    vpath = request.query_params.get("__vercel_path")
+    if vpath is not None and request.scope.get("path") in {"/api/index", "/api/index.py", "/"}:
+        request.scope["path"] = "/api/" + vpath.lstrip("/")
+    return await call_next(request)
+
+
 # ---------------------------------------------------------------------------
 # Database Layer (PostgreSQL via DATABASE_URL, or SQLite for local dev)
 # ---------------------------------------------------------------------------
