@@ -440,7 +440,7 @@
                     <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
                         <div class="p-5 bg-gray-900/60 rounded-2xl border border-gray-800">
                             <div class="text-3xl sm:text-4xl font-black text-orange-500 mb-1"
-                                x-text="members.length + 5140"></div>
+                                x-text="(members.length > 0 ? members.length : publicMembersCount) + 5140"></div>
                             <div class="text-xs text-gray-400 font-medium uppercase tracking-wider">
                                 Active Members</div>
                         </div>
@@ -1883,19 +1883,6 @@
                             logs.</p>
                     </div>
 
-                    <!-- Credential Requirement Banner -->
-                    <div class="mb-5 p-3.5 bg-gray-800/90 rounded-2xl border border-gray-700 text-xs text-gray-300">
-                        <div class="flex items-center gap-1.5 font-bold text-amber-400 mb-1">
-                            <i class="fa-solid fa-key text-[10px]"></i> Authorized Admin Credentials:
-                        </div>
-                        <div class="font-mono text-[11px] text-gray-300 space-y-0.5">
-                            <div>Email: <strong class="text-white select-all">sedfit@gmail.com</strong>
-                            </div>
-                            <div>Password: <strong class="text-white select-all">sedfit2026</strong>
-                            </div>
-                        </div>
-                    </div>
-
                     <!-- Error Alert -->
                     <template x-if="adminLoginError">
                         <div
@@ -1912,7 +1899,7 @@
                                 Address</label>
                             <div class="relative">
                                 <i class="fa-solid fa-envelope absolute left-3.5 top-3.5 text-gray-400 text-xs"></i>
-                                <input type="email" x-model="adminEmailInput" placeholder="sedfit@gmail.com" required
+                                <input type="email" x-model="adminEmailInput" placeholder="admin@yourdomain.com" required
                                     class="w-full bg-gray-800 border border-gray-700 rounded-xl pl-9 pr-4 py-3 text-white text-sm focus:outline-none focus:border-amber-500 font-mono">
                             </div>
                         </div>
@@ -1925,7 +1912,8 @@
                                     placeholder="••••••••" required
                                     class="w-full bg-gray-800 border border-gray-700 rounded-xl pl-9 pr-10 py-3 text-white text-sm focus:outline-none focus:border-amber-500 font-mono">
                                 <button type="button" @click="showAdminPassword = !showAdminPassword"
-                                    class="absolute right-3.5 top-3.5 text-gray-400 hover:text-white">
+                                    class="absolute right-3.5 top-3.5 text-gray-400 hover:text-white"
+                                    aria-label="Toggle admin password visibility">
                                     <i :class="showAdminPassword ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye'"
                                         class="text-xs"></i>
                                 </button>
@@ -1936,15 +1924,6 @@
                             <i class="fa-solid fa-shield-halved"></i> Verify & Open Admin Portal
                         </button>
                     </form>
-
-                    <!-- Auto-Fill Quick Test Button -->
-                    <div class="mt-4 pt-4 border-t border-gray-800 text-center">
-                        <button type="button" @click="fillAdminCredentials()"
-                            class="text-xs text-amber-400 hover:text-amber-300 underline flex items-center justify-center gap-1 mx-auto">
-                            <i class="fa-solid fa-wand-magic-sparkles text-[10px]"></i> Quick Fill
-                            Credentials (sedfit@gmail.com)
-                        </button>
-                    </div>
                 </div>
             </template>
 
@@ -1959,7 +1938,7 @@
                                 <span
                                     class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
                                     <i class="fa-solid fa-circle-check text-[10px]"></i> Admin Verified:
-                                    sedfit@gmail.com
+                                    <span x-text="adminEmail || 'Club Administrator'"></span>
                                 </span>
                                 <span class="text-xs text-gray-400">Chennai & Bangalore HQ
                                     Control</span>
@@ -2717,7 +2696,7 @@
             <div class="pt-4 mt-4 border-t border-gray-800">
                 <button @click="showLoginModal = false; loginError = ''; signupError = ''; switchTab('admin')"
                     class="w-full bg-gray-800/90 hover:bg-gray-800 border border-amber-500/40 text-amber-400 font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
-                    <i class="fa-solid fa-shield-halved"></i> Club Admin Gateway (sedfit@gmail.com)
+                    <i class="fa-solid fa-shield-halved"></i> Club Admin Gateway
                 </button>
             </div>
         </div>
@@ -2973,6 +2952,8 @@
                 adminOrderSearch: '',
                 adminOrderStatusFilter: 'all',
                 isAdminLoggedIn: false,
+                adminEmail: '',
+                publicMembersCount: 8,
                 adminEmailInput: '',
                 adminPasswordInput: '',
                 adminLoginError: '',
@@ -3013,13 +2994,15 @@
                 newMemberForm: { name: '', phone: '', branch: 'Anna Nagar, Chennai', plan: 'PRO+ VIP (Annual)', coach: 'Vikram Singh', attendanceCount: 18, validTill: '31 Dec 2026' },
 
                 user: {
-                    name: 'Rahul Venkatesh',
-                    memberId: 'SED-88421',
+                    name: '',
+                    memberId: '',
                     branch: 'Anna Nagar, Chennai',
-                    membershipTier: 'PRO+ VIP',
-                    expiryDate: '15 Oct 2027',
-                    trainer: 'Vikram Singh',
-                    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
+                    membershipTier: 'No Active Plan',
+                    hasActiveMembership: false,
+                    membershipStatus: 'none',
+                    expiryDate: null,
+                    trainer: 'General Floor',
+                    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80'
                 },
 
                 notifications: [
@@ -3505,16 +3488,7 @@
                     }
                 ],
 
-                members: [
-                    { id: 1, name: 'Rahul Venkatesh', initials: 'RV', memberId: 'SED-88421', location: 'Anna Nagar, Chennai', plan: 'PRO+ VIP (Annual)', validTill: '15 Oct 2027', attendanceCount: 26, totalDays: 30, streak: 14, lastCheckIn: 'Today, 06:15 AM', coach: 'Vikram Singh', phone: '9840188421', status: 'Active' },
-                    { id: 2, name: 'Ananya Iyer', initials: 'AI', memberId: 'SED-88422', location: 'Indiranagar, BLR', plan: 'PRO (Quarterly)', validTill: '20 Jan 2027', attendanceCount: 22, totalDays: 30, streak: 8, lastCheckIn: 'Today, 07:30 AM', coach: 'Priya Sundaram', phone: '9880188422', status: 'Active' },
-                    { id: 3, name: 'Karthik Ramasamy', initials: 'KR', memberId: 'SED-88423', location: 'T. Nagar, Chennai', plan: 'Normal (Gym Only)', validTill: '12 Nov 2026', attendanceCount: 16, totalDays: 30, streak: 3, lastCheckIn: 'Yesterday, 06:45 PM', coach: 'General Floor', phone: '9840288423', status: 'Expiring in 3d' },
-                    { id: 4, name: 'Deepika Subramanian', initials: 'DS', memberId: 'SED-88424', location: 'Koramangala, BLR', plan: 'PRO+ VIP (Annual)', validTill: '05 Dec 2027', attendanceCount: 28, totalDays: 30, streak: 21, lastCheckIn: 'Today, 08:00 AM', coach: 'Sneha Reddy', phone: '9880388424', status: 'Active' },
-                    { id: 5, name: 'Siddharth Menon', initials: 'SM', memberId: 'SED-88425', location: 'Anna Nagar, Chennai', plan: 'PRO (Quarterly)', validTill: '28 Oct 2026', attendanceCount: 19, totalDays: 30, streak: 5, lastCheckIn: 'Yesterday, 07:15 PM', coach: 'Arun Karthik', phone: '9840488425', status: 'Active' },
-                    { id: 6, name: 'Pooja Narayanan', initials: 'PN', memberId: 'SED-88426', location: 'T. Nagar, Chennai', plan: 'Normal (Both Gym + Classes)', validTill: '18 Dec 2026', attendanceCount: 14, totalDays: 30, streak: 2, lastCheckIn: '2 days ago', coach: 'Kavitha Raman', phone: '9840588426', status: 'Active' },
-                    { id: 7, name: 'Vignesh Balaji', initials: 'VB', memberId: 'SED-88427', location: 'Indiranagar, BLR', plan: 'PRO+ VIP (Annual)', validTill: '14 Feb 2027', attendanceCount: 25, totalDays: 30, streak: 11, lastCheckIn: 'Today, 06:00 AM', coach: 'Vikram Singh', phone: '9880688427', status: 'Active' },
-                    { id: 8, name: 'Divya Krishnan', initials: 'DK', memberId: 'SED-88428', location: 'Koramangala, BLR', plan: 'PRO (Quarterly)', validTill: '30 Nov 2026', attendanceCount: 20, totalDays: 30, streak: 6, lastCheckIn: 'Today, 09:15 AM', coach: 'Devendra Patel', phone: '9880788428', status: 'Active' }
-                ],
+                members: [],
 
                 bookedSessions: [],
 
@@ -3524,88 +3498,102 @@
 
                 adminOrders: [],
 
-                inquiries: [
-                    { name: 'Sanjay Kumar', phone: '9840198765', message: 'Interested in the 12-month PRO+ plan at Anna Nagar. Can I get a trial session first?', time: '20 mins ago' },
-                    { name: 'Meenakshi Sundaram', phone: '9880123456', message: 'Inquiring about women\'s only timing and personal trainer packages at Indiranagar.', time: '1 hour ago' }
-                ],
+                inquiries: [],
 
                 cart: [],
 
-                initApp() {
-                    // Load or seed Admin Members roster
-                    let savedAdminMembers = localStorage.getItem('sed_admin_members');
-                    if (savedAdminMembers) {
-                        try { this.members = JSON.parse(savedAdminMembers); } catch (e) { }
-                    } else {
-                        localStorage.setItem('sed_admin_members', JSON.stringify(this.members));
+                async apiFetch(url, options = {}) {
+                    const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
+                    const res = await fetch(url, {
+                        ...options,
+                        headers,
+                        credentials: 'same-origin'
+                    });
+                    let data = null;
+                    try { data = await res.json(); } catch (e) { }
+                    if (!res.ok) {
+                        const msg = (data && data.detail) ? data.detail : ('Request failed (' + res.status + ')');
+                        throw new Error(msg);
                     }
+                    return data;
+                },
 
-                    // Load Admin Orders
-                    let savedAdminOrders = localStorage.getItem('sed_admin_orders');
-                    if (savedAdminOrders) {
-                        try { this.adminOrders = JSON.parse(savedAdminOrders); } catch (e) { }
+                applyMemberBundle(data) {
+                    if (!data || !data.user) return;
+                    this.user = data.user;
+                    this.bookedSessions = Array.isArray(data.bookedSessions) ? data.bookedSessions : [];
+                    this.bookedClassIds = Array.isArray(data.bookedClassIds) ? data.bookedClassIds : [];
+                    this.orders = Array.isArray(data.orders) ? data.orders : [];
+                    this.waterGlasses = typeof data.waterGlasses === 'number' ? data.waterGlasses : 6;
+                    this.completedExercises = (data.completedExercises && typeof data.completedExercises === 'object') ? data.completedExercises : {};
+                    this.attendanceDays = this.user.daysAttended || 0;
+                    this.hasCheckedInToday = Boolean(this.user.checkedInToday);
+                    this.isLoggedIn = true;
+                },
+
+                async refreshMemberSession() {
+                    try {
+                        const me = await this.apiFetch('/api/auth/me');
+                        if (me && me.authenticated) {
+                            this.applyMemberBundle(me);
+                        }
+                    } catch (e) { }
+                },
+
+                async loadAdminDashboard() {
+                    if (!this.isAdminLoggedIn) return;
+                    try {
+                        const data = await this.apiFetch('/api/admin/dashboard');
+                        this.members = Array.isArray(data.members) ? data.members : [];
+                        this.adminOrders = Array.isArray(data.adminOrders) ? data.adminOrders : [];
+                        this.inquiries = Array.isArray(data.inquiries) ? data.inquiries : [];
+                        this.publicMembersCount = this.members.length;
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to load admin dashboard');
                     }
+                },
 
-                    // Load persisted club branch, class spots, and inquiries
+                async initApp() {
+                    // Load local UI preferences (branch & cart)
                     let savedBranch = localStorage.getItem('sed_selected_branch');
                     if (savedBranch) this.selectedBranch = savedBranch;
-
-                    let savedClassSpots = localStorage.getItem('sed_class_spots');
-                    if (savedClassSpots) {
-                        try {
-                            let spotsMap = JSON.parse(savedClassSpots);
-                            this.classes.forEach(c => {
-                                if (spotsMap[c.id] !== undefined) c.spots = spotsMap[c.id];
-                            });
-                        } catch (e) { }
-                    }
-
-                    let savedInquiries = localStorage.getItem('sed_inquiries');
-                    if (savedInquiries) {
-                        try { this.inquiries = JSON.parse(savedInquiries); } catch (e) { }
-                    }
-
-                    // Load registered users registry
-                    let regUsers = [];
-                    try { regUsers = JSON.parse(localStorage.getItem('sed_registered_users') || '[]'); } catch (e) { }
-
-                    // Restore session only if user is in the registry
-                    let savedUser = localStorage.getItem('sed_user');
-                    if (savedUser) {
-                        try {
-                            let u = JSON.parse(savedUser);
-                            let valid = regUsers.some(r => r.phone === u.phone);
-                            if (valid) {
-                                this.user = u;
-                                this.isLoggedIn = true;
-                                this.loadUserState(u.phone);
-                            } else {
-                                localStorage.removeItem('sed_user');
-                            }
-                        } catch (e) { localStorage.removeItem('sed_user'); }
-                    }
                     let savedCart = localStorage.getItem('sed_cart');
                     if (savedCart) {
                         try { this.cart = JSON.parse(savedCart); } catch (e) { }
                     }
-                    let savedAttendance = localStorage.getItem('sed_attendance_days');
-                    if (savedAttendance) {
-                        this.attendanceDays = parseInt(savedAttendance, 10) || 0;
-                    }
 
-                    // Daily check-in reset check using today's date string
-                    let todayStr = new Date().toDateString();
-                    let savedCheckedToday = localStorage.getItem('sed_checked_today');
-                    this.hasCheckedInToday = (savedCheckedToday === todayStr) || (this.isLoggedIn && this.user && this.user.lastCheckedInDate === todayStr);
-
-                    let savedAdminAuth = sessionStorage.getItem('sed_admin_authenticated');
-                    if (savedAdminAuth === 'true') {
-                        this.isAdminLoggedIn = true;
-                    }
-
-                    // Restore active tab from URL hash if valid
+                    // Restore active tab from URL hash early cleanly
                     let hashTab = (window.location.hash || '').replace('#', '');
                     const validTabs = ['home', 'memberships', 'facilities', 'trainers', 'classes', 'workout', 'store', 'dashboard', 'admin', 'contact'];
+
+                    // Bootstrap classes & live counts, member session, and admin session from backend
+                    try {
+                        const [pub, me, adm] = await Promise.all([
+                            this.apiFetch('/api/public/bootstrap').catch(() => null),
+                            this.apiFetch('/api/auth/me').catch(() => null),
+                            this.apiFetch('/api/admin/session').catch(() => null)
+                        ]);
+
+                        if (pub) {
+                            if (Array.isArray(pub.classes) && pub.classes.length > 0) {
+                                this.classes = pub.classes;
+                            }
+                            if (typeof pub.membersCount === 'number') {
+                                this.publicMembersCount = pub.membersCount;
+                            }
+                        }
+
+                        if (me && me.authenticated) {
+                            this.applyMemberBundle(me);
+                        }
+
+                        if (adm && adm.isAdmin) {
+                            this.isAdminLoggedIn = true;
+                            this.adminEmail = adm.email || '';
+                            await this.loadAdminDashboard();
+                        }
+                    } catch (e) { }
+
                     if (validTabs.includes(hashTab)) {
                         if (hashTab === 'dashboard' && !this.isLoggedIn) {
                             this.currentTab = 'home';
@@ -3613,57 +3601,6 @@
                             this.currentTab = hashTab;
                         }
                     }
-                },
-
-                async hashPassword(pwd) {
-                    try {
-                        if (window.crypto && window.crypto.subtle) {
-                            const data = new TextEncoder().encode('sedfit_salt_2026:' + pwd);
-                            const buf = await window.crypto.subtle.digest('SHA-256', data);
-                            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-                        }
-                    } catch (e) { }
-                    // Deterministic fallback hash if WebCrypto is unavailable
-                    let h = 2166136261;
-                    for (let i = 0; i < pwd.length; i++) {
-                        h ^= pwd.charCodeAt(i);
-                        h += (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24);
-                    }
-                    return 'fb_' + (h >>> 0).toString(16);
-                },
-
-                loadUserState(phone) {
-                    if (!phone) return;
-                    try {
-                        let raw = localStorage.getItem('sed_user_state_' + phone);
-                        if (raw) {
-                            let data = JSON.parse(raw);
-                            this.bookedSessions = Array.isArray(data.bookedSessions) ? data.bookedSessions : [];
-                            this.bookedClassIds = Array.isArray(data.bookedClassIds) ? data.bookedClassIds : [];
-                            this.orders = Array.isArray(data.orders) ? data.orders : [];
-                            this.waterGlasses = typeof data.waterGlasses === 'number' ? data.waterGlasses : 6;
-                            this.completedExercises = (data.completedExercises && typeof data.completedExercises === 'object') ? data.completedExercises : {};
-                        } else {
-                            this.bookedSessions = [];
-                            this.bookedClassIds = [];
-                            this.orders = [];
-                            this.waterGlasses = 6;
-                            this.completedExercises = {};
-                        }
-                    } catch (e) { }
-                },
-
-                saveUserState(phone) {
-                    if (!phone) return;
-                    try {
-                        localStorage.setItem('sed_user_state_' + phone, JSON.stringify({
-                            bookedSessions: this.bookedSessions,
-                            bookedClassIds: this.bookedClassIds,
-                            orders: this.orders,
-                            waterGlasses: this.waterGlasses,
-                            completedExercises: this.completedExercises
-                        }));
-                    } catch (e) { }
                 },
 
                 renderMemberQR() {
@@ -3690,6 +3627,11 @@
                         history.replaceState(null, '', '#' + tab);
                     }
                     window.scrollTo({ top: 0, behavior: 'smooth' });
+                    if (tab === 'admin' && this.isAdminLoggedIn) {
+                        this.loadAdminDashboard();
+                    } else if (tab === 'dashboard' && this.isLoggedIn) {
+                        this.refreshMemberSession();
+                    }
                 },
 
                 onImgError(e) {
@@ -3698,47 +3640,23 @@
                     e.target.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' fill='%231f2937'/%3E%3Ctext x='50%25' y='52%25' dominant-baseline='middle' text-anchor='middle' fill='%23f97316' font-family='sans-serif' font-size='28' font-weight='bold'%3ESED%3C/text%3E%3C/svg%3E";
                 },
 
-                saveAdminMembers() {
-                    localStorage.setItem('sed_admin_members', JSON.stringify(this.members));
-                },
-
-                saveAdminOrders() {
-                    localStorage.setItem('sed_admin_orders', JSON.stringify(this.adminOrders));
-                },
-
                 saveState() {
-                    // Keep user.daysAttended in sync with the attendanceDays counter
-                    if (this.user && this.user.hasActiveMembership) {
-                        this.user.daysAttended = this.attendanceDays;
-                    }
-                    localStorage.setItem('sed_user', JSON.stringify(this.user));
                     localStorage.setItem('sed_cart', JSON.stringify(this.cart));
-                    localStorage.setItem('sed_attendance_days', this.attendanceDays);
-                    localStorage.setItem('sed_checked_today', this.hasCheckedInToday ? new Date().toDateString() : '');
                     localStorage.setItem('sed_selected_branch', this.selectedBranch);
-                    localStorage.setItem('sed_inquiries', JSON.stringify(this.inquiries));
-                    if (this.isLoggedIn && this.user && this.user.phone) {
-                        this.saveUserState(this.user.phone);
-                    }
                 },
 
-                logLeaveDay() {
+                async logLeaveDay() {
                     if (!this.user.hasActiveMembership) {
                         this.toast('No active membership to log leave against.');
                         return;
                     }
-                    this.user.leaveDays = (this.user.leaveDays || 0) + 1;
-                    // Sync to registry
                     try {
-                        let regUsers = JSON.parse(localStorage.getItem('sed_registered_users') || '[]');
-                        let idx = regUsers.findIndex(r => r.phone === this.user.phone);
-                        if (idx !== -1) {
-                            regUsers[idx].leaveDays = this.user.leaveDays;
-                            localStorage.setItem('sed_registered_users', JSON.stringify(regUsers));
-                        }
-                    } catch (e) { }
-                    this.saveState();
-                    this.toast('Leave day logged. ' + this.user.leaveDays + ' leave day(s) used.');
+                        const res = await this.apiFetch('/api/member/leave', { method: 'POST' });
+                        this.user.leaveDays = res.leaveDays;
+                        this.toast('Leave day logged. ' + this.user.leaveDays + ' leave day(s) used.');
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to log leave day.');
+                    }
                 },
 
                 toast(msg) {
@@ -3874,114 +3792,46 @@
                     }
                 },
 
-                completePayment() {
-                    this.showCheckoutModal = false;
-                    this.playChime();
-                    if (window.confetti) {
-                        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
-                    }
-                    this.toast('Payment successful via ' + this.paymentMethod + '! Activated 🎉');
-
-                    // If it was a membership plan or renewal, set to Pending Approval
-                    if (this.checkoutItemName.toLowerCase().includes('membership') || this.checkoutItemName.toLowerCase().includes('renewal')) {
-                        let tier = this.checkoutItemName.includes('PRO+') ? 'PRO+ VIP'
-                            : this.checkoutItemName.includes('PRO') ? 'PRO'
-                                : 'Normal';
-
-                        let durMatch = this.checkoutItemName.match(/\((1M|3M|6M|12M)\)/i);
-                        let activeDur = durMatch ? durMatch[1].toUpperCase() : this.membershipDuration;
-
-                        // Duration map: duration key → days
-                        let daysMap = { '1M': 30, '3M': 90, '6M': 180, '12M': 395 };
-                        let totalDays = daysMap[activeDur] || 30;
-                        let fullPlanName = tier + ' (' + activeDur + ')';
-
-                        // Set user account to Pending Approval (do NOT set hasActiveMembership = true yet)
-                        this.user.hasActiveMembership = false;
-                        this.user.membershipStatus = 'pending';
-                        this.user.pendingPlanTier = tier;
-                        this.user.pendingTotalDays = totalDays;
-                        this.user.membershipTier = tier + ' (Pending Approval)';
-
-                        // Persist pending state to sed_registered_users
-                        try {
-                            let regUsers = JSON.parse(localStorage.getItem('sed_registered_users') || '[]');
-                            let idx = regUsers.findIndex(r => r.phone === this.user.phone);
-                            if (idx !== -1) {
-                                regUsers[idx].hasActiveMembership = false;
-                                regUsers[idx].membershipStatus = 'pending';
-                                regUsers[idx].pendingPlanTier = tier;
-                                regUsers[idx].pendingTotalDays = totalDays;
-                                regUsers[idx].membershipTier = tier + ' (Pending Approval)';
-                                localStorage.setItem('sed_registered_users', JSON.stringify(regUsers));
-                            }
-                        } catch (e) { }
-
-                        // Update or insert in Admin members roster
-                        let memberRow = this.members.find(m => (m.phone && m.phone === this.user.phone) || (m.memberId && m.memberId === this.user.memberId));
-                        if (memberRow) {
-                            memberRow.plan = fullPlanName;
-                            memberRow.status = 'Pending Approval';
-                            memberRow.totalDays = totalDays;
-                            memberRow.validTill = 'Awaiting Approval';
-                        } else {
-                            let initials = (this.user.name || 'Member').split(' ').filter(n => n.length > 0).map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'MB';
-                            this.members.unshift({
-                                id: Date.now(),
-                                name: this.user.name,
-                                initials: initials,
-                                memberId: this.user.memberId,
-                                location: this.selectedBranch,
-                                plan: fullPlanName,
-                                validTill: 'Awaiting Approval',
-                                attendanceCount: 0,
-                                totalDays: totalDays,
-                                streak: 0,
-                                lastCheckIn: 'Never',
-                                coach: 'General Floor',
-                                phone: this.user.phone,
-                                status: 'Pending Approval'
-                            });
-                        }
-                        this.saveAdminMembers();
-                    }
-
-                    // Add to order history
-                    this.orders.unshift({
-                        itemName: this.checkoutItemName,
-                        amount: Math.max(0, this.checkoutAmount - this.discountAmount),
-                        date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
-                        invoiceNo: 'INV-' + Math.floor(1000 + Math.random() * 9000),
-                        status: 'Completed (Paid via ' + this.paymentMethod + ')'
-                    });
-
-                    // Store Product Orders -> push to global adminOrders before clearing cart
-                    if (this.checkoutItemName.includes('Gym Store Order')) {
-                        let orderId = 'ORD-' + Math.floor(10000 + Math.random() * 90000);
-                        let invoiceNo = 'INV-' + Math.floor(1000 + Math.random() * 9000);
-                        let now = new Date();
-                        let orderDateStr = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-                        let cartItemsCopy = JSON.parse(JSON.stringify(this.cart));
-                        this.adminOrders.unshift({
-                            orderId: orderId,
-                            invoiceNo: invoiceNo,
-                            customerName: this.user.name || 'Customer',
-                            customerPhone: this.user.phone || 'N/A',
-                            memberId: this.user.memberId || 'N/A',
-                            branch: this.selectedBranch,
-                            items: cartItemsCopy,
-                            totalAmount: Math.max(0, this.checkoutAmount - this.discountAmount),
-                            paymentMethod: this.paymentMethod,
-                            orderDate: orderDateStr,
-                            deliveryStatus: 'Processing'
+                async completePayment() {
+                    const isStoreOrder = this.checkoutItemName.includes('Gym Store Order');
+                    try {
+                        const res = await this.apiFetch('/api/checkout', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                itemName: this.checkoutItemName,
+                                amount: this.checkoutAmount,
+                                discountAmount: this.discountAmount,
+                                paymentMethod: this.paymentMethod,
+                                membershipDuration: this.membershipDuration,
+                                branch: this.selectedBranch,
+                                items: isStoreOrder ? JSON.parse(JSON.stringify(this.cart)) : []
+                            })
                         });
-                        this.saveAdminOrders();
-                        this.cart = [];
+                        if (res.user) {
+                            this.user = res.user;
+                            this.attendanceDays = this.user.daysAttended || 0;
+                            this.hasCheckedInToday = Boolean(this.user.checkedInToday);
+                        }
+                        if (Array.isArray(res.orders)) {
+                            this.orders = res.orders;
+                        }
+                        if (isStoreOrder) {
+                            this.cart = [];
+                            this.saveState();
+                        }
+                        this.showCheckoutModal = false;
+                        this.playChime();
+                        if (window.confetti) {
+                            confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                        }
+                        this.toast('Payment successful via ' + this.paymentMethod + '! Activated 🎉');
+                        if (this.isAdminLoggedIn) {
+                            this.loadAdminDashboard();
+                        }
+                        this.switchTab('dashboard');
+                    } catch (e) {
+                        this.toast(e.message || 'Payment could not be processed.');
                     }
-
-                    this.saveState();
-                    this.switchTab('dashboard');
                 },
 
                 async login() {
@@ -3994,65 +3844,26 @@
                         return;
                     }
 
-                    let regUsers = [];
-                    try { regUsers = JSON.parse(localStorage.getItem('sed_registered_users') || '[]'); } catch (e) { }
-
-                    let matchIdx = regUsers.findIndex(r => r.phone === phone);
-                    if (matchIdx === -1) {
-                        this.loginError = 'Phone number not registered. Please sign up first.';
-                        return;
+                    try {
+                        const data = await this.apiFetch('/api/auth/login', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                phone: phone,
+                                password: pwd,
+                                branch: this.selectedBranch
+                            })
+                        });
+                        this.applyMemberBundle(data);
+                        this.showLoginModal = false;
+                        this.loginPhone = '';
+                        this.loginPassword = '';
+                        this.loginError = '';
+                        this.playChime();
+                        this.toast('Welcome back, ' + this.user.name + '! 💪');
+                        this._resumePending();
+                    } catch (e) {
+                        this.loginError = e.message || 'Login failed. Please try again.';
                     }
-                    let match = regUsers[matchIdx];
-                    let inputHash = await this.hashPassword(pwd);
-                    let validPassword = match.passwordHash
-                        ? (match.passwordHash === inputHash)
-                        : (match.password === pwd);
-
-                    if (!validPassword) {
-                        this.loginError = 'Incorrect password. Please try again.';
-                        return;
-                    }
-
-                    // Migrate any legacy plaintext password entry to SHA-256 hash
-                    if (!match.passwordHash && match.password) {
-                        match.passwordHash = inputHash;
-                        delete match.password;
-                        localStorage.setItem('sed_registered_users', JSON.stringify(regUsers));
-                    }
-
-                    // Successful login
-                    this.user = {
-                        name: match.name,
-                        phone: match.phone,
-                        memberId: match.memberId || ('SED-' + Math.floor(10000 + Math.random() * 90000)),
-                        branch: this.selectedBranch,
-                        membershipTier: match.membershipTier || 'No Active Plan',
-                        hasActiveMembership: match.hasActiveMembership || false,
-                        membershipStatus: match.membershipStatus || 'none',
-                        pendingPlanTier: match.pendingPlanTier || null,
-                        pendingTotalDays: match.pendingTotalDays || 0,
-                        expiryDate: match.expiryDate || null,
-                        membershipStartDate: match.membershipStartDate || null,
-                        totalPlanDays: match.totalPlanDays || 0,
-                        daysAttended: match.daysAttended || 0,
-                        leaveDays: match.leaveDays || 0,
-                        lastCheckedInDate: match.lastCheckedInDate || '',
-                        trainer: match.trainer || 'General Floor',
-                        avatar: match.avatar || 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80'
-                    };
-                    // Restore per-user bookings, orders, water logs, workout ticks & attendance
-                    this.loadUserState(this.user.phone);
-                    this.attendanceDays = this.user.daysAttended;
-                    this.hasCheckedInToday = (this.user.lastCheckedInDate === new Date().toDateString());
-                    this.isLoggedIn = true;
-                    this.showLoginModal = false;
-                    this.loginPhone = '';
-                    this.loginPassword = '';
-                    this.loginError = '';
-                    this.saveState();
-                    this.playChime();
-                    this.toast('Welcome back, ' + this.user.name + '! 💪');
-                    this._resumePending();
                 },
 
                 async register() {
@@ -4074,101 +3885,33 @@
                         return;
                     }
 
-                    let regUsers = [];
-                    try { regUsers = JSON.parse(localStorage.getItem('sed_registered_users') || '[]'); } catch (e) { }
-
-                    if (regUsers.some(r => r.phone === phone)) {
-                        this.signupError = 'This phone number is already registered. Please login.';
-                        return;
+                    try {
+                        const data = await this.apiFetch('/api/auth/register', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                name: name,
+                                phone: phone,
+                                password: pwd,
+                                branch: this.selectedBranch
+                            })
+                        });
+                        this.applyMemberBundle(data);
+                        this.publicMembersCount = (this.publicMembersCount || 8) + 1;
+                        if (this.isAdminLoggedIn) {
+                            this.loadAdminDashboard();
+                        }
+                        this.showLoginModal = false;
+                        this.signupName = '';
+                        this.signupPhone = '';
+                        this.signupPassword = '';
+                        this.signupError = '';
+                        this.playChime();
+                        if (window.confetti) confetti({ particleCount: 80, spread: 60, origin: { y: 0.6 } });
+                        this.toast('Account created! Welcome to sed fitness, ' + name + ' 🎉');
+                        this._resumePending();
+                    } catch (e) {
+                        this.signupError = e.message || 'Registration failed. Please try again.';
                     }
-
-                    let passwordHash = await this.hashPassword(pwd);
-
-                    // Build new user object (hashed password only)
-                    let memberId = 'SED-' + Math.floor(10000 + Math.random() * 90000);
-                    let newUser = {
-                        name: name,
-                        phone: phone,
-                        passwordHash: passwordHash,
-                        memberId: memberId,
-                        membershipTier: 'No Active Plan',
-                        hasActiveMembership: false,
-                        membershipStatus: 'none',
-                        pendingPlanTier: null,
-                        pendingTotalDays: 0,
-                        branch: this.selectedBranch,
-                        expiryDate: null,
-                        membershipStartDate: null,
-                        totalPlanDays: 0,
-                        daysAttended: 0,
-                        leaveDays: 0,
-                        lastCheckedInDate: '',
-                        trainer: 'General Floor',
-                        avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80'
-                    };
-
-                    // Persist to registry
-                    regUsers.push(newUser);
-                    localStorage.setItem('sed_registered_users', JSON.stringify(regUsers));
-
-                    // Auto-add to admin members roster
-                    let initials = name.split(' ').filter(n => n.length > 0).map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'MB';
-                    this.members.unshift({
-                        id: Date.now(),
-                        name: name,
-                        initials: initials,
-                        memberId: memberId,
-                        location: this.selectedBranch,
-                        plan: 'No Active Plan',
-                        validTill: 'Not Purchased',
-                        attendanceCount: 0,
-                        totalDays: 0,
-                        streak: 0,
-                        lastCheckIn: 'Never',
-                        coach: 'General Floor',
-                        phone: phone,
-                        status: 'Registered'
-                    });
-                    this.saveAdminMembers();
-
-                    // Reset per-user state for brand-new account & auto-login
-                    this.bookedSessions = [];
-                    this.bookedClassIds = [];
-                    this.orders = [];
-                    this.waterGlasses = 6;
-                    this.completedExercises = {};
-                    this.user = {
-                        name: newUser.name,
-                        phone: newUser.phone,
-                        memberId: newUser.memberId,
-                        branch: newUser.branch,
-                        membershipTier: newUser.membershipTier,
-                        hasActiveMembership: false,
-                        membershipStatus: 'none',
-                        pendingPlanTier: null,
-                        pendingTotalDays: 0,
-                        expiryDate: null,
-                        membershipStartDate: null,
-                        totalPlanDays: 0,
-                        daysAttended: 0,
-                        leaveDays: 0,
-                        lastCheckedInDate: '',
-                        trainer: newUser.trainer,
-                        avatar: newUser.avatar
-                    };
-                    this.attendanceDays = 0;
-                    this.hasCheckedInToday = false;
-                    this.isLoggedIn = true;
-                    this.showLoginModal = false;
-                    this.signupName = '';
-                    this.signupPhone = '';
-                    this.signupPassword = '';
-                    this.signupError = '';
-                    this.saveState();
-                    this.playChime();
-                    if (window.confetti) confetti({ particleCount: 80, spread: 60, origin: { y: 0.6 } });
-                    this.toast('Account created! Welcome to sed fitness, ' + name + ' 🎉');
-                    this._resumePending();
                 },
 
                 _resumePending() {
@@ -4192,33 +3935,39 @@
                     }
                 },
 
-                verifyAdminLogin() {
-                    if (this.adminEmailInput.trim().toLowerCase() === 'sedfit@gmail.com' && this.adminPasswordInput === 'sedfit2026') {
-                        this.isAdminLoggedIn = true;
-                        this.adminLoginError = '';
-                        sessionStorage.setItem('sed_admin_authenticated', 'true');
+                async verifyAdminLogin() {
+                    this.adminLoginError = '';
+                    try {
+                        const res = await this.apiFetch('/api/admin/login', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                email: this.adminEmailInput.trim(),
+                                password: this.adminPasswordInput
+                            })
+                        });
+                        this.isAdminLoggedIn = Boolean(res.isAdmin);
+                        this.adminEmail = res.email || this.adminEmailInput.trim();
+                        this.adminPasswordInput = '';
+                        await this.loadAdminDashboard();
                         this.playChime();
                         if (window.confetti) confetti();
-                        this.toast('Admin verification passed! Welcome sedfit@gmail.com.');
-                    } else {
-                        this.adminLoginError = 'Access Denied: Invalid credentials. Authorized admin email is sedfit@gmail.com';
+                        this.toast('Admin verification passed! Welcome ' + this.adminEmail + '.');
+                    } catch (e) {
+                        this.adminLoginError = e.message || 'Access Denied: Invalid administrator credentials.';
                     }
                 },
 
-                logoutAdmin() {
+                async logoutAdmin() {
+                    try { await this.apiFetch('/api/admin/logout', { method: 'POST' }); } catch (e) { }
                     this.isAdminLoggedIn = false;
+                    this.adminEmail = '';
                     this.adminEmailInput = '';
                     this.adminPasswordInput = '';
                     this.adminLoginError = '';
-                    sessionStorage.removeItem('sed_admin_authenticated');
+                    this.members = [];
+                    this.adminOrders = [];
+                    this.inquiries = [];
                     this.toast('Admin operations session locked.');
-                },
-
-                fillAdminCredentials() {
-                    this.adminEmailInput = 'sedfit@gmail.com';
-                    this.adminPasswordInput = 'sedfit2026';
-                    this.adminLoginError = '';
-                    this.toast('Credentials prefilled: sedfit@gmail.com / sedfit2026');
                 },
 
                 canAccessWorkoutDiet() {
@@ -4318,7 +4067,8 @@
                     ];
                 },
 
-                logout() {
+                async logout() {
+                    try { await this.apiFetch('/api/auth/logout', { method: 'POST' }); } catch (e) { }
                     this.isLoggedIn = false;
                     this.hasCheckedInToday = false;
                     this.attendanceDays = 0;
@@ -4327,13 +4077,22 @@
                     this.orders = [];
                     this.waterGlasses = 6;
                     this.completedExercises = {};
-                    localStorage.removeItem('sed_user');
-                    localStorage.removeItem('sed_checked_today');
+                    this.user = {
+                        name: '',
+                        memberId: '',
+                        branch: this.selectedBranch,
+                        membershipTier: 'No Active Plan',
+                        hasActiveMembership: false,
+                        membershipStatus: 'none',
+                        expiryDate: null,
+                        trainer: 'General Floor',
+                        avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80'
+                    };
                     this.switchTab('home');
                     this.toast('Logged out successfully');
                 },
 
-                checkInToday() {
+                async checkInToday() {
                     if (!this.user.hasActiveMembership) {
                         this.toast('You need an active membership to check in 🔒');
                         this.switchTab('memberships');
@@ -4343,47 +4102,46 @@
                         this.toast('You have already scanned in today! Streak active 🔥');
                         return;
                     }
-                    let todayStr = new Date().toDateString();
-                    this.attendanceDays++;
-                    this.user.daysAttended = (this.user.daysAttended || 0) + 1;
-                    this.user.lastCheckedInDate = todayStr;
-                    this.totalCheckinsToday++;
-                    this.hasCheckedInToday = true;
-                    this.playChime();
-                    if (window.confetti) {
-                        confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
-                    }
-                    // Sync daysAttended and lastCheckedInDate back to the registry
                     try {
-                        let regUsers = JSON.parse(localStorage.getItem('sed_registered_users') || '[]');
-                        let idx = regUsers.findIndex(r => r.phone === this.user.phone);
-                        if (idx !== -1) {
-                            regUsers[idx].daysAttended = this.user.daysAttended;
-                            regUsers[idx].lastCheckedInDate = todayStr;
-                            localStorage.setItem('sed_registered_users', JSON.stringify(regUsers));
+                        const res = await this.apiFetch('/api/member/checkin', { method: 'POST' });
+                        if (res.user) {
+                            this.user = res.user;
+                            this.attendanceDays = this.user.daysAttended || 0;
+                            this.hasCheckedInToday = Boolean(this.user.checkedInToday);
                         }
-                    } catch (e) { }
-                    // Two-way sync: also increment matching member row in Admin roster
-                    let adminRow = this.members.find(m => (m.phone && m.phone === this.user.phone) || (m.memberId && m.memberId === this.user.memberId));
-                    if (adminRow) {
-                        adminRow.attendanceCount = Math.min(adminRow.totalDays || 30, (adminRow.attendanceCount || 0) + 1);
-                        adminRow.streak = (adminRow.streak || 0) + 1;
-                        adminRow.lastCheckIn = 'Today, ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                        this.saveAdminMembers();
+                        this.totalCheckinsToday++;
+                        this.playChime();
+                        if (window.confetti) {
+                            confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
+                        }
+                        if (this.isAdminLoggedIn) {
+                            this.loadAdminDashboard();
+                        }
+                        this.toast('Turnstile gate unlocked! Welcome to sed fitness ' + this.selectedBranch + ' 💪');
+                    } catch (e) {
+                        this.toast(e.message || 'Check-in failed.');
                     }
-                    this.saveState();
-                    this.toast('Turnstile gate unlocked! Welcome to sed fitness ' + this.selectedBranch + ' 💪');
                 },
 
                 printPass() {
                     window.print();
                 },
 
-                claimTrialPass() {
+                async claimTrialPass() {
                     if (!this.trialForm.name || !this.trialForm.phone) {
                         this.toast('Please enter your name and phone number');
                         return;
                     }
+                    try {
+                        await this.apiFetch('/api/inquiries', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                name: this.trialForm.name,
+                                phone: this.trialForm.phone,
+                                message: 'Free Trial Pass request for ' + this.trialForm.branch
+                            })
+                        });
+                    } catch (e) { }
                     this.showTrialModal = false;
                     this.playChime();
                     if (window.confetti) {
@@ -4404,23 +4162,41 @@
                     this.showCoachBookingModal = true;
                 },
 
-                confirmCoachBooking() {
-                    this.showCoachBookingModal = false;
-                    this.playChime();
-                    this.bookedSessions.unshift({
-                        title: 'Personal Training (' + this.selectedCoach.role + ')',
-                        coach: this.selectedCoach.name,
-                        date: this.coachBookingDate,
-                        time: this.coachBookingSlot
-                    });
-                    this.toast('Session booked with ' + this.selectedCoach.name + ' on ' + this.coachBookingDate + '! 🗓️');
-                    this.saveState();
+                async confirmCoachBooking() {
+                    try {
+                        const res = await this.apiFetch('/api/bookings/coach', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                title: 'Personal Training (' + this.selectedCoach.role + ')',
+                                coach: this.selectedCoach.name,
+                                date: this.coachBookingDate,
+                                time: this.coachBookingSlot
+                            })
+                        });
+                        this.bookedSessions = res.bookedSessions || [];
+                        this.bookedClassIds = res.bookedClassIds || [];
+                        this.showCoachBookingModal = false;
+                        this.playChime();
+                        this.toast('Session booked with ' + this.selectedCoach.name + ' on ' + this.coachBookingDate + '! 🗓️');
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to book session.');
+                    }
                 },
 
-                cancelBooking(idx) {
-                    this.bookedSessions.splice(idx, 1);
-                    this.saveState();
-                    this.toast('Booking cancelled');
+                async cancelBooking(idx) {
+                    const target = this.bookedSessions[idx];
+                    if (!target || !target.id) return;
+                    try {
+                        const res = await this.apiFetch('/api/bookings/' + target.id, { method: 'DELETE' });
+                        this.bookedSessions = res.bookedSessions || [];
+                        this.bookedClassIds = res.bookedClassIds || [];
+                        if (Array.isArray(res.classes)) {
+                            this.classes = res.classes;
+                        }
+                        this.toast('Booking cancelled');
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to cancel booking.');
+                    }
                 },
 
                 showFacilityModal(fac) {
@@ -4436,7 +4212,7 @@
                     return this.bookedClassIds.includes(id);
                 },
 
-                bookClassSpot(cls) {
+                async bookClassSpot(cls) {
                     if (!this.isLoggedIn) {
                         this.pendingCheckout = { type: 'class', cls: cls };
                         this.authTab = 'login';
@@ -4445,20 +4221,21 @@
                         return;
                     }
                     if (cls.spots <= 0) return;
-                    cls.spots--;
-                    let spotsMap = {};
-                    this.classes.forEach(c => { spotsMap[c.id] = c.spots; });
-                    localStorage.setItem('sed_class_spots', JSON.stringify(spotsMap));
-                    this.bookedClassIds.push(cls.id);
-                    this.bookedSessions.unshift({
-                        title: cls.title + ' (' + cls.category + ')',
-                        coach: cls.trainer,
-                        date: cls.day === 'today' ? 'Today' : (cls.day === 'tomorrow' ? 'Tomorrow' : 'Weekend'),
-                        time: cls.time
-                    });
-                    this.playChime();
-                    this.toast('Spot reserved for ' + cls.title + '! 🎉');
-                    this.saveState();
+                    try {
+                        const res = await this.apiFetch('/api/bookings/class', {
+                            method: 'POST',
+                            body: JSON.stringify({ classId: cls.id })
+                        });
+                        this.bookedSessions = res.bookedSessions || [];
+                        this.bookedClassIds = res.bookedClassIds || [];
+                        if (Array.isArray(res.classes)) {
+                            this.classes = res.classes;
+                        }
+                        this.playChime();
+                        this.toast('Spot reserved for ' + cls.title + '! 🎉');
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to reserve spot.');
+                    }
                 },
 
                 addToCart(product) {
@@ -4529,34 +4306,71 @@
                     });
                 },
 
-                addWaterGlass() {
-                    this.waterGlasses++;
-                    this.playTickSound();
-                    this.saveState();
-                    if (this.waterGlasses === 14) {
-                        this.toast('Daily Hydration Goal (3.5L) Reached! 💧🎉');
-                        if (window.confetti) confetti();
-                    } else {
+                async addWaterGlass() {
+                    if (!this.isLoggedIn) {
+                        this.waterGlasses++;
+                        this.playTickSound();
                         this.toast('Glass added! Total: ' + (this.waterGlasses * 0.25).toFixed(2) + 'L');
+                        return;
+                    }
+                    try {
+                        const res = await this.apiFetch('/api/member/water', {
+                            method: 'POST',
+                            body: JSON.stringify({ action: 'add' })
+                        });
+                        this.waterGlasses = res.waterGlasses;
+                        this.playTickSound();
+                        if (this.waterGlasses === 14) {
+                            this.toast('Daily Hydration Goal (3.5L) Reached! 💧🎉');
+                            if (window.confetti) confetti();
+                        } else {
+                            this.toast('Glass added! Total: ' + (this.waterGlasses * 0.25).toFixed(2) + 'L');
+                        }
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to log water.');
                     }
                 },
 
-                resetWater() {
-                    this.waterGlasses = 0;
-                    this.saveState();
-                    this.toast('Water tracker reset');
+                async resetWater() {
+                    if (!this.isLoggedIn) {
+                        this.waterGlasses = 0;
+                        this.toast('Water tracker reset');
+                        return;
+                    }
+                    try {
+                        const res = await this.apiFetch('/api/member/water', {
+                            method: 'POST',
+                            body: JSON.stringify({ action: 'reset' })
+                        });
+                        this.waterGlasses = res.waterGlasses;
+                        this.toast('Water tracker reset');
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to reset water.');
+                    }
                 },
 
                 isExerciseDone(day, idx) {
                     return !!(this.completedExercises && this.completedExercises[day + '_' + idx]);
                 },
 
-                toggleExerciseDone(day, idx) {
+                async toggleExerciseDone(day, idx) {
                     if (!this.completedExercises) this.completedExercises = {};
                     let key = day + '_' + idx;
-                    this.completedExercises[key] = !this.completedExercises[key];
-                    this.playTickSound();
-                    this.saveState();
+                    if (!this.isLoggedIn) {
+                        this.completedExercises[key] = !this.completedExercises[key];
+                        this.playTickSound();
+                        return;
+                    }
+                    try {
+                        const res = await this.apiFetch('/api/member/workout-tick', {
+                            method: 'POST',
+                            body: JSON.stringify({ key })
+                        });
+                        this.completedExercises = res.completedExercises || {};
+                        this.playTickSound();
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to save workout progress.');
+                    }
                 },
 
                 startRestTimer(ex) {
@@ -4710,55 +4524,23 @@
                     });
                 },
 
-                acceptMember(m) {
-                    let totalDays = m.totalDays || 30;
-                    let start = new Date();
-                    let expiry = new Date(start);
-                    expiry.setDate(expiry.getDate() + totalDays);
-                    let fmt = d => d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
-                    let startDate = fmt(start);
-                    let expiryDate = fmt(expiry);
-
-                    // Update admin roster row
-                    m.status = 'Active';
-                    m.validTill = expiryDate;
-                    this.saveAdminMembers();
-
-                    // Find and activate user in sed_registered_users
+                async acceptMember(m) {
                     try {
-                        let regUsers = JSON.parse(localStorage.getItem('sed_registered_users') || '[]');
-                        let idx = regUsers.findIndex(r => (r.phone && r.phone === m.phone) || (r.memberId && r.memberId === m.memberId));
-                        if (idx !== -1) {
-                            regUsers[idx].hasActiveMembership = true;
-                            regUsers[idx].membershipStatus = 'active';
-                            regUsers[idx].membershipTier = m.plan;
-                            regUsers[idx].membershipStartDate = startDate;
-                            regUsers[idx].expiryDate = expiryDate;
-                            regUsers[idx].totalPlanDays = totalDays;
-                            regUsers[idx].daysAttended = regUsers[idx].daysAttended || 0;
-                            regUsers[idx].leaveDays = regUsers[idx].leaveDays || 0;
-                            localStorage.setItem('sed_registered_users', JSON.stringify(regUsers));
+                        const res = await this.apiFetch('/api/admin/members/' + m.id + '/accept', { method: 'POST' });
+                        if (res.member) {
+                            Object.assign(m, res.member);
                         }
-                    } catch (e) { }
-
-                    // If the approved member is the currently logged in user, update reactive session
-                    if (this.user && ((this.user.phone && this.user.phone === m.phone) || (this.user.memberId && this.user.memberId === m.memberId))) {
-                        this.user.hasActiveMembership = true;
-                        this.user.membershipStatus = 'active';
-                        this.user.membershipTier = m.plan;
-                        this.user.membershipStartDate = startDate;
-                        this.user.expiryDate = expiryDate;
-                        this.user.totalPlanDays = totalDays;
-                        this.user.daysAttended = this.user.daysAttended || 0;
-                        this.user.leaveDays = this.user.leaveDays || 0;
-                        this.saveState();
+                        if (this.isLoggedIn) {
+                            await this.refreshMemberSession();
+                        }
+                        this.playChime();
+                        if (window.confetti) {
+                            confetti({ particleCount: 90, spread: 65, origin: { y: 0.6 } });
+                        }
+                        this.toast('Member ' + m.name + ' approved and activated! 🎉');
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to approve member.');
                     }
-
-                    this.playChime();
-                    if (window.confetti) {
-                        confetti({ particleCount: 90, spread: 65, origin: { y: 0.6 } });
-                    }
-                    this.toast('Member ' + m.name + ' approved and activated! 🎉');
                 },
 
                 filteredAdminOrders() {
@@ -4783,43 +4565,39 @@
                     return (this.adminOrders || []).reduce((acc, ord) => acc + (ord.totalAmount || 0), 0);
                 },
 
-                updateOrderStatus(order, newStatus) {
-                    order.deliveryStatus = newStatus;
-                    this.saveAdminOrders();
-                    this.toast('Order #' + order.orderId + ' updated to ' + newStatus + ' 📦');
+                async updateOrderStatus(order, newStatus) {
+                    try {
+                        const res = await this.apiFetch('/api/admin/orders/' + encodeURIComponent(order.orderId) + '/status', {
+                            method: 'PATCH',
+                            body: JSON.stringify({ deliveryStatus: newStatus })
+                        });
+                        if (res.order) {
+                            Object.assign(order, res.order);
+                        }
+                        if (this.isLoggedIn) {
+                            await this.refreshMemberSession();
+                        }
+                        this.toast('Order #' + order.orderId + ' updated to ' + newStatus + ' 📦');
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to update order status.');
+                    }
                 },
 
-                logMemberAttendance(m) {
-                    m.attendanceCount = Math.min(m.totalDays || 30, (m.attendanceCount || 0) + 1);
-                    m.streak = (m.streak || 0) + 1;
-                    let now = new Date();
-                    let todayStr = now.toDateString();
-                    m.lastCheckIn = 'Today, ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                    this.totalCheckinsToday++;
-                    this.playTickSound();
-                    this.saveAdminMembers();
-
-                    // Two-way sync: update matching registered user in sed_registered_users
+                async logMemberAttendance(m) {
                     try {
-                        let regUsers = JSON.parse(localStorage.getItem('sed_registered_users') || '[]');
-                        let idx = regUsers.findIndex(r => (r.phone && r.phone === m.phone) || (r.memberId && r.memberId === m.memberId));
-                        if (idx !== -1) {
-                            regUsers[idx].daysAttended = (regUsers[idx].daysAttended || 0) + 1;
-                            regUsers[idx].lastCheckedInDate = todayStr;
-                            localStorage.setItem('sed_registered_users', JSON.stringify(regUsers));
+                        const res = await this.apiFetch('/api/admin/members/' + m.id + '/attendance', { method: 'POST' });
+                        if (res.member) {
+                            Object.assign(m, res.member);
                         }
-                    } catch (e) { }
-
-                    // If that member is currently logged in, sync their reactive session too
-                    if (this.isLoggedIn && this.user && ((this.user.phone && this.user.phone === m.phone) || (this.user.memberId && this.user.memberId === m.memberId))) {
-                        this.user.daysAttended = (this.user.daysAttended || 0) + 1;
-                        this.user.lastCheckedInDate = todayStr;
-                        this.attendanceDays = this.user.daysAttended;
-                        this.hasCheckedInToday = true;
-                        this.saveState();
+                        this.totalCheckinsToday++;
+                        this.playTickSound();
+                        if (this.isLoggedIn) {
+                            await this.refreshMemberSession();
+                        }
+                        this.toast('Attendance logged for ' + m.name + '! (' + m.attendanceCount + '/' + (m.totalDays || 30) + ' Days)');
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to log attendance.');
                     }
-
-                    this.toast('Attendance logged for ' + m.name + '! (' + m.attendanceCount + '/' + (m.totalDays || 30) + ' Days)');
                 },
 
                 pingMember(m) {
@@ -4828,41 +4606,47 @@
                     this.toast('WhatsApp window opened for ' + m.name + '! 📲');
                 },
 
-                deleteMember(id) {
-                    if (confirm('Are you sure you want to remove this member record?')) {
+                async deleteMember(id) {
+                    if (!confirm('Are you sure you want to remove this member record?')) return;
+                    try {
+                        await this.apiFetch('/api/admin/members/' + id, { method: 'DELETE' });
                         this.members = this.members.filter(m => m.id !== id);
-                        this.saveAdminMembers();
+                        this.publicMembersCount = this.members.length;
                         this.toast('Member record removed');
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to remove member.');
                     }
                 },
 
-                saveNewMember() {
+                async saveNewMember() {
                     if (!this.newMemberForm.name) {
                         this.toast('Please enter member name');
                         return;
                     }
-                    let initials = this.newMemberForm.name.split(' ').filter(n => n.length > 0).map(n => n[0]).join('').substring(0, 2).toUpperCase() || 'MB';
-                    this.members.unshift({
-                        id: Date.now(),
-                        name: this.newMemberForm.name,
-                        initials: initials,
-                        memberId: 'SED-' + Math.floor(10000 + Math.random() * 90000),
-                        location: this.newMemberForm.branch,
-                        plan: this.newMemberForm.plan,
-                        validTill: this.newMemberForm.validTill || '31 Dec 2026',
-                        attendanceCount: parseInt(this.newMemberForm.attendanceCount) || 1,
-                        totalDays: 30,
-                        streak: 1,
-                        lastCheckIn: 'Just now',
-                        coach: this.newMemberForm.coach,
-                        phone: this.newMemberForm.phone || '98401' + Math.floor(10000 + Math.random() * 90000),
-                        status: 'Active'
-                    });
-                    this.saveAdminMembers();
-                    this.showAddMemberModal = false;
-                    this.newMemberForm.name = '';
-                    this.newMemberForm.phone = '';
-                    this.toast('New member registered! Pass and attendance card issued 📋');
+                    try {
+                        const res = await this.apiFetch('/api/admin/members', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                name: this.newMemberForm.name,
+                                phone: this.newMemberForm.phone || '',
+                                branch: this.newMemberForm.branch,
+                                plan: this.newMemberForm.plan,
+                                coach: this.newMemberForm.coach,
+                                attendanceCount: parseInt(this.newMemberForm.attendanceCount) || 1,
+                                validTill: this.newMemberForm.validTill || '31 Dec 2026'
+                            })
+                        });
+                        if (res.member) {
+                            this.members.unshift(res.member);
+                            this.publicMembersCount = this.members.length;
+                        }
+                        this.showAddMemberModal = false;
+                        this.newMemberForm.name = '';
+                        this.newMemberForm.phone = '';
+                        this.toast('New member registered! Pass and attendance card issued 📋');
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to add member.');
+                    }
                 },
 
                 exportCSV() {
@@ -4880,27 +4664,41 @@
                     this.toast('Member roster downloaded as CSV! 📊');
                 },
 
-                submitInquiry() {
+                async submitInquiry() {
                     if (!this.contactForm.name || !this.contactForm.phone) {
                         this.toast('Please provide your name and phone number');
                         return;
                     }
-                    this.inquiries.unshift({
-                        name: this.contactForm.name,
-                        phone: this.contactForm.phone,
-                        message: this.contactForm.message || 'General inquiry regarding membership & club tour',
-                        time: 'Just now'
-                    });
-                    this.contactForm = { name: '', phone: '', message: '' };
-                    this.saveState();
-                    this.playChime();
-                    this.toast('Inquiry submitted! Our manager will call you back within 15 minutes.');
+                    try {
+                        await this.apiFetch('/api/inquiries', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                name: this.contactForm.name,
+                                phone: this.contactForm.phone,
+                                message: this.contactForm.message || 'General inquiry regarding membership & club tour'
+                            })
+                        });
+                        this.contactForm = { name: '', phone: '', message: '' };
+                        if (this.isAdminLoggedIn) {
+                            await this.loadAdminDashboard();
+                        }
+                        this.playChime();
+                        this.toast('Inquiry submitted! Our manager will call you back within 15 minutes.');
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to submit inquiry.');
+                    }
                 },
 
-                removeInquiry(idx) {
-                    this.inquiries.splice(idx, 1);
-                    this.saveState();
-                    this.toast('Inquiry marked as resolved');
+                async removeInquiry(idx) {
+                    const inq = this.inquiries[idx];
+                    if (!inq || !inq.id) return;
+                    try {
+                        await this.apiFetch('/api/admin/inquiries/' + inq.id, { method: 'DELETE' });
+                        this.inquiries.splice(idx, 1);
+                        this.toast('Inquiry marked as resolved');
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to resolve inquiry.');
+                    }
                 }
             }
         }

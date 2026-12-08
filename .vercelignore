@@ -1,2 +1,6 @@
 .vscode/
 .git/
+__pycache__/
+*.db
+*.sqlite
+.env
