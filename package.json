@@ -1,0 +1,16 @@
+{
+  "name": "sed-fitness-app",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build:www": "node -e \"const fs=require('fs'); fs.rmSync('www',{recursive:true,force:true}); fs.mkdirSync('www',{recursive:true}); fs.copyFileSync('index.html','www/index.html'); if(fs.existsSync('assets')) fs.cpSync('assets','www/assets',{recursive:true});\"",
+    "cap:sync": "npm run build:www && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "latest",
+    "@capacitor/core": "latest"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "latest"
+  }
+}

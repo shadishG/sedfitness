@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -43,6 +44,20 @@ ADMIN_COOKIE = "sed_admin_session"
 
 app = FastAPI(title="sed fitness API", version="1.0.0")
 _schema_initialized = False
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost",
+        "https://localhost",
+        "capacitor://localhost",
+        "https://sedfitness.vercel.app",
+    ],
+    allow_origin_regex=r"https://sedfitness.*\.vercel\.app",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.middleware("http")
@@ -345,16 +360,45 @@ def set_session_cookie(response: Response, name: str, value: str, max_age: int =
     )
 
 
-def require_member(request: Request) -> str:
+def _extract_member_payload(request: Request) -> dict[str, Any] | None:
+    auth = request.headers.get("authorization", "")
+    if auth.lower().startswith("bearer "):
+        payload = verify_token(auth[7:].strip())
+        if payload and payload.get("role") == "member":
+            return payload
     payload = verify_token(request.cookies.get(MEMBER_COOKIE))
-    if not payload or payload.get("role") != "member" or not payload.get("phone"):
+    if payload and payload.get("role") == "member":
+        return payload
+    return None
+
+
+def _extract_admin_payload(request: Request) -> dict[str, Any] | None:
+    adm_hdr = request.headers.get("x-admin-token", "").strip()
+    if adm_hdr:
+        payload = verify_token(adm_hdr)
+        if payload and payload.get("role") == "admin":
+            return payload
+    auth = request.headers.get("authorization", "")
+    if auth.lower().startswith("bearer "):
+        payload = verify_token(auth[7:].strip())
+        if payload and payload.get("role") == "admin":
+            return payload
+    payload = verify_token(request.cookies.get(ADMIN_COOKIE))
+    if payload and payload.get("role") == "admin":
+        return payload
+    return None
+
+
+def require_member(request: Request) -> str:
+    payload = _extract_member_payload(request)
+    if not payload or not payload.get("phone"):
         raise HTTPException(status_code=401, detail="Member login required.")
     return str(payload["phone"])
 
 
 def require_admin(request: Request) -> str:
-    payload = verify_token(request.cookies.get(ADMIN_COOKIE))
-    if not payload or payload.get("role") != "admin":
+    payload = _extract_admin_payload(request)
+    if not payload:
         raise HTTPException(status_code=401, detail="Admin authentication required.")
     return str(payload.get("email", "admin"))
 
@@ -673,7 +717,7 @@ def register_member(body: RegisterRequest, response: Response):
 
     token = sign_token({"role": "member", "phone": phone})
     set_session_cookie(response, MEMBER_COOKIE, token)
-    return bundle
+    return {**bundle, "memberToken": token}
 
 
 @app.post("/api/auth/login")
@@ -697,14 +741,14 @@ def login_member(body: LoginRequest, response: Response):
 
     token = sign_token({"role": "member", "phone": phone})
     set_session_cookie(response, MEMBER_COOKIE, token)
-    return bundle
+    return {**bundle, "memberToken": token}
 
 
 @app.get("/api/auth/me")
 def get_me(request: Request):
     ensure_schema()
-    payload = verify_token(request.cookies.get(MEMBER_COOKIE))
-    if not payload or payload.get("role") != "member":
+    payload = _extract_member_payload(request)
+    if not payload:
         return {"authenticated": False}
     phone = payload.get("phone")
     with get_db() as (_, cur, is_pg):
@@ -1028,14 +1072,14 @@ def admin_login(body: AdminLoginRequest, response: Response):
         raise HTTPException(status_code=401, detail="Access Denied: Invalid administrator credentials.")
     token = sign_token({"role": "admin", "email": ADMIN_EMAIL})
     set_session_cookie(response, ADMIN_COOKIE, token)
-    return {"isAdmin": True, "email": ADMIN_EMAIL}
+    return {"isAdmin": True, "email": ADMIN_EMAIL, "adminToken": token}
 
 
 @app.get("/api/admin/session")
 def admin_session(request: Request):
     ensure_schema()
-    payload = verify_token(request.cookies.get(ADMIN_COOKIE))
-    is_admin = bool(payload and payload.get("role") == "admin")
+    payload = _extract_admin_payload(request)
+    is_admin = bool(payload)
     return {"isAdmin": is_admin, "email": payload.get("email", "") if is_admin else ""}
 
 

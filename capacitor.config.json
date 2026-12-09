@@ -1,0 +1,11 @@
+{
+  "appId": "com.sedfitness.app",
+  "appName": "SED Fitness",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#111827"
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
