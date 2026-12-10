@@ -13,6 +13,7 @@ import sqlite3
 import time
 import urllib.error
 import urllib.request
+import uuid
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -39,7 +40,9 @@ SESSION_SECRET = os.environ.get("SESSION_SECRET") or os.urandom(32).hex()
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "").strip().lower()
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "").strip()
 SUPABASE_PRODUCT_BUCKET = os.environ.get("SUPABASE_PRODUCT_BUCKET", "product-images").strip() or "product-images"
+SUPABASE_TRAINER_BUCKET = os.environ.get("SUPABASE_TRAINER_BUCKET", "trainer-photos").strip() or "trainer-photos"
 
 
 def _infer_supabase_url() -> str:
@@ -192,6 +195,31 @@ SEED_INQUIRIES = [
     (2, "Meenakshi Sundaram", "9880123456", "Inquiring about women's only timing and personal trainer packages at Indiranagar.", "1 hour ago"),
 ]
 
+SEED_ALERTS = [
+    ("alert-1", "🔥 Festival Offer Live", "Use code FESTIVE13 for 1 month free on 12-month memberships!", "Special Event", True),
+    ("alert-2", "🏋️ Trainer Slot Available", "Vikram Singh has slots open today between 6 PM - 8 PM.", "General", True),
+    ("alert-3", "❄️ Cold Plunge Pod Sanitized", "Cold plunge at Anna Nagar cooled to 3°C and ready.", "Maintenance", True),
+]
+
+SEED_TRAINERS = [
+    ("tr-1", "Vikram Singh", "Head Strength & Hypertrophy Coach", "Specializes in powerlifting overload, hypertrophy, and spine rehabilitation.", "./assets/trainers/vikram_singh.jpg", "Mon–Sat • 6:00 AM - 9:00 PM", "8+ Years Exp", "4.9 (120+)", True),
+    ("tr-2", "Priya Sundaram", "Yoga & Functional Mobility Lead", "Certified in Ashtanga yoga, postural correction, and functional flexibility.", "./assets/trainers/priya_sundaram.jpg", "Mon–Sun • 6:00 AM - 7:30 PM", "6+ Years Exp", "5.0 (95+)", True),
+    ("tr-3", "Arun Karthik", "CrossFit & Fat Loss Specialist", "Expert in high-intensity metabolic conditioning, athletic agility, and rapid fat loss.", "./assets/trainers/arun_karthik.jpg", "Mon–Sat • 6:30 AM - 8:30 PM", "7+ Years Exp", "4.8 (88+)", True),
+    ("tr-4", "Sneha Reddy", "Clinical Sports Nutritionist", "Helping athletes & women build lean muscle, hormonal balance, and metabolic health.", "./assets/trainers/sneha_reddy.jpg", "Mon–Sat • 8:00 AM - 7:00 PM", "5+ Years Exp", "4.9 (110+)", True),
+    ("tr-5", "Kavitha Raman", "Olympic Weightlifting & Calisthenics Coach", "National weightlifting medalist specializing in clean & jerk technique, bodyweight gymnastic strength, and joint mobility.", "./assets/trainers/kavitha_raman.jpg", "Tue–Sun • 7:00 AM - 8:00 PM", "6+ Years Exp", "4.9 (105+)", True),
+    ("tr-6", "Devendra Patel", "MMA, Boxing & Combat Conditioning Specialist", "Elite combat conditioning coach training agility footwork, explosive striking circuits, and cardio endurance.", "./assets/trainers/devendra_patel.jpg", "Mon–Sat • 5:30 AM - 9:30 PM", "9+ Years Exp", "5.0 (130+)", True),
+]
+
+SEED_SCHEDULES = [
+    ("cls-101", "tr-2", "Priya Sundaram", "Morning Power Yoga", "Yoga & Mobility", "Dynamic vinyasa flow with pranayama breathwork to unlock mobility.", "today", "06:30 AM", 16, 4, True),
+    ("cls-102", "tr-3", "Arun Karthik", "CrossFit WOD & Sleds", "High Intensity", "Cardiovascular grind combining prowler sleds, kettlebells, and bar work.", "today", "07:30 AM", 14, 2, True),
+    ("cls-103", "tr-4", "Sneha Reddy", "Bollywood Zumba Burn", "Dance Fitness", "High energy dance cardio burning up to 600 calories with Bollywood beats.", "today", "06:00 PM", 20, 8, True),
+    ("cls-104", "tr-1", "Vikram Singh", "HIIT & Core Shred", "Strength Circuit", "Full abdominal and metabolic conditioning circuit with battle ropes.", "today", "07:00 PM", 18, 6, True),
+    ("cls-105", "tr-5", "Kavitha Raman", "Olympic Lifting Clinic", "Strength", "Clean & jerk and snatch bar technique breakdown for athletes.", "tomorrow", "08:00 AM", 10, 5, True),
+    ("cls-106", "tr-6", "Devendra Patel", "Combat Boxing & Agility", "High Intensity", "Footwork agility, heavy bag power drills, and reflex slip conditioning.", "tomorrow", "05:30 PM", 15, 6, True),
+    ("cls-107", "tr-2", "Priya Sundaram", "Ice Bath Recovery Circle", "Wellness", "Guided breathwork followed by 3-minute 3°C cold plunge tubs.", "weekend", "09:30 AM", 12, 7, True),
+]
+
 SCHEMA_DDL = [
     """CREATE TABLE IF NOT EXISTS users (
         phone TEXT PRIMARY KEY,
@@ -285,6 +313,7 @@ SCHEMA_DDL = [
         description TEXT DEFAULT '',
         image_url TEXT DEFAULT '',
         in_stock BOOLEAN DEFAULT TRUE,
+        stock_quantity INTEGER DEFAULT 10,
         sub_category TEXT DEFAULT 'all',
         sub_category_label TEXT DEFAULT '',
         rating REAL DEFAULT 4.8,
@@ -294,6 +323,54 @@ SCHEMA_DDL = [
         colors_json TEXT DEFAULT '[]',
         created_at TEXT,
         updated_at TEXT
+    )""",
+    """CREATE TABLE IF NOT EXISTS club_alerts (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL,
+        message TEXT NOT NULL,
+        category TEXT DEFAULT 'General',
+        is_active BOOLEAN DEFAULT TRUE,
+        created_at TEXT
+    )""",
+    """CREATE TABLE IF NOT EXISTS trainers (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        specialty TEXT NOT NULL,
+        bio TEXT DEFAULT '',
+        photo_url TEXT DEFAULT '',
+        availability TEXT DEFAULT 'Mon–Sat • 6:00 AM - 9:00 PM',
+        experience TEXT DEFAULT '5+ Years Exp',
+        rating TEXT DEFAULT '4.9 (90+)',
+        is_active BOOLEAN DEFAULT TRUE,
+        created_at TEXT
+    )""",
+    """CREATE TABLE IF NOT EXISTS class_schedules (
+        id TEXT PRIMARY KEY,
+        trainer_id TEXT,
+        trainer_name TEXT DEFAULT '',
+        class_name TEXT NOT NULL,
+        category TEXT DEFAULT 'Strength',
+        description TEXT DEFAULT '',
+        day_of_week TEXT DEFAULT 'today',
+        time_slot TEXT NOT NULL,
+        max_capacity INTEGER DEFAULT 15,
+        spots_remaining INTEGER DEFAULT 15,
+        is_active BOOLEAN DEFAULT TRUE,
+        created_at TEXT
+    )""",
+    """CREATE TABLE IF NOT EXISTS trainer_bookings (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        member_name TEXT NOT NULL,
+        member_email TEXT DEFAULT '',
+        trainer_id TEXT,
+        trainer_name TEXT DEFAULT '',
+        class_id TEXT,
+        booking_title TEXT NOT NULL,
+        booking_date TEXT,
+        time_slot TEXT,
+        status TEXT DEFAULT 'Pending',
+        created_at TEXT
     )""",
 ]
 
@@ -306,6 +383,16 @@ def ensure_schema() -> None:
     with get_db() as (_, cur, is_pg):
         for ddl in SCHEMA_DDL:
             db_exec(cur, is_pg, ddl)
+
+        # Safe column migration on existing products table
+        if is_pg:
+            db_exec(cur, is_pg, "ALTER TABLE products ADD COLUMN IF NOT EXISTS stock_quantity INTEGER DEFAULT 10")
+            db_exec(cur, is_pg, "UPDATE products SET stock_quantity = 10 WHERE stock_quantity IS NULL")
+        else:
+            cols = [c["name"] for c in db_fetchall(cur, is_pg, "PRAGMA table_info(products)")]
+            if "stock_quantity" not in cols:
+                db_exec(cur, is_pg, "ALTER TABLE products ADD COLUMN stock_quantity INTEGER DEFAULT 10")
+                db_exec(cur, is_pg, "UPDATE products SET stock_quantity = 10 WHERE stock_quantity IS NULL")
 
         cnt_m = db_fetchone(cur, is_pg, "SELECT COUNT(*) AS cnt FROM members")
         if cnt_m and int(cnt_m["cnt"]) == 0:
@@ -355,10 +442,10 @@ def ensure_schema() -> None:
                         cur,
                         is_pg,
                         """INSERT INTO products
-                        (id, name, category, price, mrp, description, image_url, in_stock,
+                        (id, name, category, price, mrp, description, image_url, in_stock, stock_quantity,
                          sub_category, sub_category_label, rating, reviews, motivational_quote,
                          sizes_json, colors_json, created_at, updated_at)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 10, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                         (
                             int(p["id"]),
                             p["name"],
@@ -379,6 +466,44 @@ def ensure_schema() -> None:
                             now_iso,
                         ),
                     )
+
+        cnt_a = db_fetchone(cur, is_pg, "SELECT COUNT(*) AS cnt FROM club_alerts")
+        if cnt_a and int(cnt_a["cnt"]) == 0:
+            now_iso = datetime.utcnow().isoformat()
+            for aid, title, msg, cat, act in SEED_ALERTS:
+                db_exec(
+                    cur,
+                    is_pg,
+                    "INSERT INTO club_alerts (id, title, message, category, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                    (aid, title, msg, cat, act, now_iso),
+                )
+
+        cnt_t = db_fetchone(cur, is_pg, "SELECT COUNT(*) AS cnt FROM trainers")
+        if cnt_t and int(cnt_t["cnt"]) == 0:
+            now_iso = datetime.utcnow().isoformat()
+            for tid, name, spec, bio, photo, avail, exp, rating, act in SEED_TRAINERS:
+                db_exec(
+                    cur,
+                    is_pg,
+                    """INSERT INTO trainers
+                    (id, name, specialty, bio, photo_url, availability, experience, rating, is_active, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (tid, name, spec, bio, photo, avail, exp, rating, act, now_iso),
+                )
+
+        cnt_cs = db_fetchone(cur, is_pg, "SELECT COUNT(*) AS cnt FROM class_schedules")
+        if cnt_cs and int(cnt_cs["cnt"]) == 0:
+            now_iso = datetime.utcnow().isoformat()
+            for cid, tid, tname, cname, cat, desc, dow, tslot, mcap, rem, act in SEED_SCHEDULES:
+                db_exec(
+                    cur,
+                    is_pg,
+                    """INSERT INTO class_schedules
+                    (id, trainer_id, trainer_name, class_name, category, description, day_of_week,
+                     time_slot, max_capacity, spots_remaining, is_active, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (cid, tid, tname, cname, cat, desc, dow, tslot, mcap, rem, act, now_iso),
+                )
     _schema_initialized = True
 
 
@@ -550,7 +675,8 @@ def serialize_product(row: dict[str, Any]) -> dict[str, Any]:
         colors = json.loads(row.get("colors_json") or "[]")
     except Exception:
         colors = []
-    in_stock = bool(row.get("in_stock", True))
+    stock_qty = int(row["stock_quantity"]) if row.get("stock_quantity") is not None else (10 if row.get("in_stock", True) else 0)
+    in_stock = bool(row.get("in_stock", True)) and stock_qty > 0
     price = int(row.get("price") or 0)
     mrp = int(row["mrp"]) if row.get("mrp") is not None else None
     category = (row.get("category") or "General").strip()
@@ -568,6 +694,8 @@ def serialize_product(row: dict[str, Any]) -> dict[str, Any]:
         "image_url": row.get("image_url") or "",
         "inStock": in_stock,
         "in_stock": in_stock,
+        "stockQuantity": stock_qty,
+        "stock_quantity": stock_qty,
         "subCategory": row.get("sub_category") or "all",
         "subCategoryLabel": sub_lbl,
         "rating": float(row.get("rating") if row.get("rating") is not None else 4.8),
@@ -579,6 +707,149 @@ def serialize_product(row: dict[str, Any]) -> dict[str, Any]:
         "selectedColor": colors[0]["name"] if colors else None,
         "createdAt": row.get("created_at") or "",
         "updatedAt": row.get("updated_at") or "",
+    }
+
+
+def serialize_alert(row: dict[str, Any]) -> dict[str, Any]:
+    created_raw = row.get("created_at") or ""
+    time_display = "Just now"
+    try:
+        if created_raw:
+            dt = datetime.fromisoformat(created_raw.replace("Z", "+00:00"))
+            time_display = dt.strftime("%d %b, %I:%M %p")
+    except Exception:
+        pass
+    return {
+        "id": str(row["id"]),
+        "title": row["title"],
+        "message": row["message"],
+        "category": row.get("category") or "General",
+        "isActive": bool(row.get("is_active", True)),
+        "is_active": bool(row.get("is_active", True)),
+        "createdAt": created_raw,
+        "time": time_display,
+    }
+
+
+def serialize_trainer(row: dict[str, Any]) -> dict[str, Any]:
+    photo = row.get("photo_url") or ""
+    return {
+        "id": str(row["id"]),
+        "name": row["name"],
+        "specialty": row["specialty"],
+        "role": row["specialty"],
+        "bio": row.get("bio") or "",
+        "photoUrl": photo,
+        "photo_url": photo,
+        "image": photo,
+        "availability": row.get("availability") or "Mon–Sat • 6:00 AM - 9:00 PM",
+        "experience": row.get("experience") or "5+ Years Exp",
+        "rating": row.get("rating") or "4.9 (90+)",
+        "isActive": bool(row.get("is_active", True)),
+        "is_active": bool(row.get("is_active", True)),
+    }
+
+
+def serialize_schedule(row: dict[str, Any]) -> dict[str, Any]:
+    cap = int(row.get("max_capacity") or 15)
+    rem = int(row["spots_remaining"]) if row.get("spots_remaining") is not None else cap
+    return {
+        "id": str(row["id"]),
+        "trainerId": str(row["trainer_id"]) if row.get("trainer_id") else None,
+        "trainerName": row.get("trainer_name") or "Staff Coach",
+        "trainer": row.get("trainer_name") or "Staff Coach",
+        "className": row["class_name"],
+        "title": row["class_name"],
+        "category": row.get("category") or "Strength",
+        "desc": row.get("description") or "",
+        "description": row.get("description") or "",
+        "dayOfWeek": row.get("day_of_week") or "today",
+        "day": row.get("day_of_week") or "today",
+        "timeSlot": row["time_slot"],
+        "time": row["time_slot"],
+        "maxCapacity": cap,
+        "totalSpots": cap,
+        "spots": rem,
+        "spotsRemaining": rem,
+        "isActive": bool(row.get("is_active", True)),
+    }
+
+
+def serialize_trainer_booking(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": str(row["id"]),
+        "userId": str(row["user_id"]),
+        "memberName": row["member_name"],
+        "memberEmail": row.get("member_email") or "",
+        "trainerId": str(row["trainer_id"]) if row.get("trainer_id") else None,
+        "trainerName": row.get("trainer_name") or "",
+        "coach": row.get("trainer_name") or "Club Coach",
+        "classId": str(row["class_id"]) if row.get("class_id") else None,
+        "title": row["booking_title"],
+        "date": row.get("booking_date") or "",
+        "time": row.get("time_slot") or "",
+        "status": row.get("status") or "Pending",
+        "createdAt": row.get("created_at") or "",
+    }
+
+
+def compute_admin_analytics(cur, is_pg: bool) -> dict[str, Any]:
+    orders_rows = db_fetchall(cur, is_pg, "SELECT order_type, total_amount, items_json FROM orders")
+    membership_rev = 0
+    store_rev = 0
+    product_stats: dict[str, dict[str, Any]] = {}
+    for o in orders_rows:
+        amt = int(o.get("total_amount") or 0)
+        if o.get("order_type") == "store":
+            store_rev += amt
+            try:
+                items = json.loads(o.get("items_json") or "[]")
+            except Exception:
+                items = []
+            for it in items:
+                pname = (it.get("name") or "").strip()
+                if not pname:
+                    continue
+                qty = max(1, int(it.get("quantity") or 1))
+                p_rev = int(it.get("price") or 0) * qty
+                if pname not in product_stats:
+                    product_stats[pname] = {
+                        "name": pname,
+                        "unitsSold": 0,
+                        "revenue": 0,
+                        "image": it.get("image") or "",
+                    }
+                product_stats[pname]["unitsSold"] += qty
+                product_stats[pname]["revenue"] += p_rev
+        else:
+            membership_rev += amt
+
+    top_products = sorted(
+        product_stats.values(),
+        key=lambda x: (x["unitsSold"], x["revenue"]),
+        reverse=True,
+    )[:5]
+
+    active_row = db_fetchone(cur, is_pg, "SELECT COUNT(*) AS cnt FROM members WHERE status = 'Active'")
+    pending_m_row = db_fetchone(cur, is_pg, "SELECT COUNT(*) AS cnt FROM members WHERE status = 'Pending Approval'")
+    pending_b_row = db_fetchone(cur, is_pg, "SELECT COUNT(*) AS cnt FROM trainer_bookings WHERE status = 'Pending'")
+    low_stock_row = db_fetchone(cur, is_pg, "SELECT COUNT(*) AS cnt FROM products WHERE COALESCE(stock_quantity, 0) > 0 AND COALESCE(stock_quantity, 0) < 3")
+    out_stock_row = db_fetchone(cur, is_pg, "SELECT COUNT(*) AS cnt FROM products WHERE COALESCE(stock_quantity, 0) <= 0")
+
+    active_members = int(active_row["cnt"]) if active_row and active_row["cnt"] is not None else 0
+    pending_members = int(pending_m_row["cnt"]) if pending_m_row and pending_m_row["cnt"] is not None else 0
+    pending_bookings = int(pending_b_row["cnt"]) if pending_b_row and pending_b_row["cnt"] is not None else 0
+    return {
+        "totalRevenue": membership_rev + store_rev,
+        "membershipRevenue": membership_rev,
+        "storeRevenue": store_rev,
+        "activeMembersCount": active_members,
+        "pendingMemberApprovals": pending_members,
+        "pendingBookingApprovals": pending_bookings,
+        "totalPendingApprovals": pending_members + pending_bookings,
+        "lowStockCount": int(low_stock_row["cnt"]) if low_stock_row and low_stock_row["cnt"] is not None else 0,
+        "outOfStockCount": int(out_stock_row["cnt"]) if out_stock_row and out_stock_row["cnt"] is not None else 0,
+        "topProducts": top_products,
     }
 
 
@@ -633,9 +904,30 @@ def serialize_admin_order(row: dict[str, Any]) -> dict[str, Any]:
 
 def load_member_bundle(cur, is_pg: bool, user_row: dict[str, Any]) -> dict[str, Any]:
     phone = user_row["phone"]
-    bookings_rows = db_fetchall(
+    tb_rows = db_fetchall(
+        cur, is_pg, "SELECT * FROM trainer_bookings WHERE user_id = ? ORDER BY created_at DESC", (phone,)
+    )
+    legacy_rows = db_fetchall(
         cur, is_pg, "SELECT id, class_id, title, coach, date, time FROM bookings WHERE user_phone = ? ORDER BY id DESC", (phone,)
     )
+    combined_sessions = [serialize_trainer_booking(b) for b in tb_rows] + [
+        {
+            "id": str(b["id"]),
+            "classId": str(b["class_id"]) if b["class_id"] is not None else None,
+            "title": b["title"],
+            "coach": b["coach"],
+            "date": b["date"],
+            "time": b["time"],
+            "status": "Approved",
+        }
+        for b in legacy_rows
+    ]
+    booked_class_ids = [
+        str(b["class_id"])
+        for b in tb_rows
+        if b.get("class_id") is not None and (b.get("status") or "Pending") != "Rejected"
+    ] + [str(b["class_id"]) for b in legacy_rows if b["class_id"] is not None]
+
     orders_rows = db_fetchall(
         cur, is_pg, "SELECT * FROM orders WHERE user_phone = ? ORDER BY order_date DESC, invoice_no DESC", (phone,)
     )
@@ -645,18 +937,8 @@ def load_member_bundle(cur, is_pg: bool, user_row: dict[str, Any]) -> dict[str, 
         completed = {}
     return {
         "user": serialize_user(user_row),
-        "bookedSessions": [
-            {
-                "id": int(b["id"]),
-                "classId": b["class_id"],
-                "title": b["title"],
-                "coach": b["coach"],
-                "date": b["date"],
-                "time": b["time"],
-            }
-            for b in bookings_rows
-        ],
-        "bookedClassIds": [int(b["class_id"]) for b in bookings_rows if b["class_id"] is not None],
+        "bookedSessions": combined_sessions,
+        "bookedClassIds": booked_class_ids,
         "orders": [serialize_user_order(o) for o in orders_rows],
         "waterGlasses": int(user_row["water_glasses"] if user_row["water_glasses"] is not None else 6),
         "completedExercises": completed,
@@ -703,12 +985,15 @@ class CheckoutRequest(BaseModel):
 class CoachBookingRequest(BaseModel):
     title: str
     coach: str
+    trainerId: str | None = None
+    memberEmail: str = ""
     date: str
     time: str
 
 
 class ClassBookingRequest(BaseModel):
-    classId: int
+    classId: str | int
+    memberEmail: str = ""
 
 
 class WaterRequest(BaseModel):
@@ -747,6 +1032,7 @@ class AdminProductRequest(BaseModel):
     description: str = ""
     image_url: str = ""
     in_stock: bool = True
+    stock_quantity: int = 10
     sub_category: str = "all"
     sub_category_label: str = ""
 
@@ -755,6 +1041,39 @@ class ProductImageUploadRequest(BaseModel):
     filename: str
     contentType: str = "image/jpeg"
     dataBase64: str
+
+
+class AdminAlertRequest(BaseModel):
+    title: str
+    message: str
+    category: str = "General"
+    is_active: bool = True
+
+
+class AdminTrainerRequest(BaseModel):
+    name: str
+    specialty: str
+    bio: str = ""
+    photo_url: str = ""
+    availability: str = "Mon–Sat • 6:00 AM - 9:00 PM"
+    experience: str = "5+ Years Exp"
+    rating: str = "4.9 (90+)"
+    is_active: bool = True
+
+
+class AdminClassScheduleRequest(BaseModel):
+    trainer_id: str | None = None
+    class_name: str
+    category: str = "Strength"
+    description: str = ""
+    day_of_week: str = "today"
+    time_slot: str
+    max_capacity: int = 15
+    is_active: bool = True
+
+
+class BookingStatusRequest(BaseModel):
+    status: str
 
 
 # ---------------------------------------------------------------------------
@@ -806,13 +1125,39 @@ def health():
 def public_bootstrap():
     ensure_schema()
     with get_db() as (_, cur, is_pg):
-        classes_rows = db_fetchall(cur, is_pg, "SELECT * FROM classes ORDER BY id ASC")
+        sched_rows = db_fetchall(cur, is_pg, "SELECT * FROM class_schedules WHERE is_active = ? ORDER BY id ASC", (True,))
+        tr_rows = db_fetchall(cur, is_pg, "SELECT * FROM trainers WHERE is_active = ? ORDER BY created_at ASC", (True,))
+        alert_rows = db_fetchall(cur, is_pg, "SELECT * FROM club_alerts WHERE is_active = ? ORDER BY created_at DESC", (True,))
         cnt = db_fetchone(cur, is_pg, "SELECT COUNT(*) AS cnt FROM members")
         prod_bundle = fetch_products_bundle(cur, is_pg)
         return {
-            "classes": [serialize_class(r) for r in classes_rows],
+            "classes": [serialize_schedule(r) for r in sched_rows],
+            "trainers": [serialize_trainer(r) for r in tr_rows],
+            "alerts": [serialize_alert(r) for r in alert_rows],
             "membersCount": int(cnt["cnt"]) if cnt else 8,
+            "supabaseUrl": SUPABASE_URL,
+            "supabaseAnonKey": SUPABASE_ANON_KEY,
             **prod_bundle,
+        }
+
+
+@app.get("/api/alerts/active")
+def list_active_alerts():
+    ensure_schema()
+    with get_db() as (_, cur, is_pg):
+        rows = db_fetchall(cur, is_pg, "SELECT * FROM club_alerts WHERE is_active = ? ORDER BY created_at DESC", (True,))
+        return {"alerts": [serialize_alert(r) for r in rows]}
+
+
+@app.get("/api/trainers")
+def list_public_trainers():
+    ensure_schema()
+    with get_db() as (_, cur, is_pg):
+        tr_rows = db_fetchall(cur, is_pg, "SELECT * FROM trainers WHERE is_active = ? ORDER BY created_at ASC", (True,))
+        sched_rows = db_fetchall(cur, is_pg, "SELECT * FROM class_schedules WHERE is_active = ? ORDER BY id ASC", (True,))
+        return {
+            "trainers": [serialize_trainer(r) for r in tr_rows],
+            "classes": [serialize_schedule(r) for r in sched_rows],
         }
 
 
@@ -1092,6 +1437,31 @@ def checkout(body: CheckoutRequest, phone: str = Depends(require_member)):
 
         order_type = "store" if is_store else "membership"
         delivery_status = "Processing" if is_store else "Completed"
+        if is_store and body.items:
+            # Verify & atomically decrement product stock
+            for it in body.items:
+                pid_raw = it.get("id")
+                qty = max(1, int(it.get("quantity") or 1))
+                if pid_raw is None:
+                    continue
+                pid = int(pid_raw)
+                p_row = db_fetchone(cur, is_pg, "SELECT id, name, stock_quantity, in_stock FROM products WHERE id = ?", (pid,))
+                if not p_row:
+                    continue
+                curr_stock = int(p_row["stock_quantity"]) if p_row.get("stock_quantity") is not None else (10 if p_row.get("in_stock", True) else 0)
+                if curr_stock < qty:
+                    raise HTTPException(
+                        status_code=409,
+                        detail=f"Insufficient stock for {p_row['name']}. Only {curr_stock} remaining.",
+                    )
+                next_stock = max(0, curr_stock - qty)
+                db_exec(
+                    cur,
+                    is_pg,
+                    "UPDATE products SET stock_quantity = ?, in_stock = ?, updated_at = ? WHERE id = ?",
+                    (next_stock, next_stock > 0, datetime.utcnow().isoformat(), pid),
+                )
+
         db_exec(
             cur,
             is_pg,
@@ -1118,21 +1488,43 @@ def checkout(body: CheckoutRequest, phone: str = Depends(require_member)):
 
         updated_user = db_fetchone(cur, is_pg, "SELECT * FROM users WHERE phone = ?", (phone,))
         bundle = load_member_bundle(cur, is_pg, updated_user)
-        return {"user": bundle["user"], "orders": bundle["orders"]}
+        prod_bundle = fetch_products_bundle(cur, is_pg)
+        return {"user": bundle["user"], "orders": bundle["orders"], "products": prod_bundle["products"]}
 
 
 @app.post("/api/bookings/coach")
 def book_coach(body: CoachBookingRequest, phone: str = Depends(require_member)):
     ensure_schema()
-    booking_id = int(time.time() * 1000)
+    booking_id = str(uuid.uuid4())
     with get_db() as (_, cur, is_pg):
+        user_row = db_fetchone(cur, is_pg, "SELECT * FROM users WHERE phone = ?", (phone,))
+        if not user_row:
+            raise HTTPException(status_code=404, detail="Member account not found.")
+        trainer_id = body.trainerId
+        if not trainer_id and body.coach:
+            t_match = db_fetchone(cur, is_pg, "SELECT id FROM trainers WHERE name = ?", (body.coach,))
+            if t_match:
+                trainer_id = str(t_match["id"])
         db_exec(
             cur,
             is_pg,
-            "INSERT INTO bookings (id, user_phone, class_id, title, coach, date, time, created_at) VALUES (?, ?, NULL, ?, ?, ?, ?, ?)",
-            (booking_id, phone, body.title, body.coach, body.date, body.time, datetime.utcnow().isoformat()),
+            """INSERT INTO trainer_bookings
+            (id, user_id, member_name, member_email, trainer_id, trainer_name, class_id,
+             booking_title, booking_date, time_slot, status, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, 'Pending', ?)""",
+            (
+                booking_id,
+                phone,
+                user_row["name"],
+                body.memberEmail or phone,
+                trainer_id,
+                body.coach,
+                body.title,
+                body.date,
+                body.time,
+                datetime.utcnow().isoformat(),
+            ),
         )
-        user_row = db_fetchone(cur, is_pg, "SELECT * FROM users WHERE phone = ?", (phone,))
         bundle = load_member_bundle(cur, is_pg, user_row)
         return {"bookedSessions": bundle["bookedSessions"], "bookedClassIds": bundle["bookedClassIds"]}
 
@@ -1140,67 +1532,95 @@ def book_coach(body: CoachBookingRequest, phone: str = Depends(require_member)):
 @app.post("/api/bookings/class")
 def book_class(body: ClassBookingRequest, phone: str = Depends(require_member)):
     ensure_schema()
+    cid = str(body.classId)
     with get_db() as (_, cur, is_pg):
-        cls_row = db_fetchone(cur, is_pg, "SELECT * FROM classes WHERE id = ?", (body.classId,))
+        cls_row = db_fetchone(cur, is_pg, "SELECT * FROM class_schedules WHERE id = ?", (cid,))
         if not cls_row:
-            raise HTTPException(status_code=404, detail="Class not found.")
-        if int(cls_row["spots"]) <= 0:
+            raise HTTPException(status_code=404, detail="Class schedule not found.")
+        if int(cls_row["spots_remaining"]) <= 0:
             raise HTTPException(status_code=409, detail="Class is already full.")
         existing = db_fetchone(
-            cur, is_pg, "SELECT id FROM bookings WHERE user_phone = ? AND class_id = ?", (phone, body.classId)
+            cur,
+            is_pg,
+            "SELECT id FROM trainer_bookings WHERE user_id = ? AND class_id = ? AND status != 'Rejected'",
+            (phone, cid),
         )
         if existing:
             raise HTTPException(status_code=409, detail="You have already reserved a spot in this class.")
 
-        db_exec(cur, is_pg, "UPDATE classes SET spots = spots - 1 WHERE id = ? AND spots > 0", (body.classId,))
-        day_lbl = "Today" if cls_row["day"] == "today" else ("Tomorrow" if cls_row["day"] == "tomorrow" else "Weekend")
+        user_row = db_fetchone(cur, is_pg, "SELECT * FROM users WHERE phone = ?", (phone,))
+        if not user_row:
+            raise HTTPException(status_code=404, detail="Member account not found.")
+
         db_exec(
             cur,
             is_pg,
-            "INSERT INTO bookings (id, user_phone, class_id, title, coach, date, time, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "UPDATE class_schedules SET spots_remaining = spots_remaining - 1 WHERE id = ? AND spots_remaining > 0",
+            (cid,),
+        )
+        day_val = (cls_row.get("day_of_week") or "today").strip()
+        day_lbl = "Today" if day_val.lower() == "today" else ("Tomorrow" if day_val.lower() == "tomorrow" else ("Weekend" if day_val.lower() == "weekend" else day_val))
+        db_exec(
+            cur,
+            is_pg,
+            """INSERT INTO trainer_bookings
+            (id, user_id, member_name, member_email, trainer_id, trainer_name, class_id,
+             booking_title, booking_date, time_slot, status, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Pending', ?)""",
             (
-                int(time.time() * 1000),
+                str(uuid.uuid4()),
                 phone,
-                body.classId,
-                f"{cls_row['title']} ({cls_row['category']})",
-                cls_row["trainer"],
+                user_row["name"],
+                body.memberEmail or phone,
+                cls_row.get("trainer_id"),
+                cls_row.get("trainer_name") or "Staff Coach",
+                cid,
+                f"{cls_row['class_name']} ({cls_row['category']})",
                 day_lbl,
-                cls_row["time"],
+                cls_row["time_slot"],
                 datetime.utcnow().isoformat(),
             ),
         )
-        user_row = db_fetchone(cur, is_pg, "SELECT * FROM users WHERE phone = ?", (phone,))
         bundle = load_member_bundle(cur, is_pg, user_row)
-        classes_rows = db_fetchall(cur, is_pg, "SELECT * FROM classes ORDER BY id ASC")
+        sched_rows = db_fetchall(cur, is_pg, "SELECT * FROM class_schedules WHERE is_active = ? ORDER BY id ASC", (True,))
         return {
             "bookedSessions": bundle["bookedSessions"],
             "bookedClassIds": bundle["bookedClassIds"],
-            "classes": [serialize_class(r) for r in classes_rows],
+            "classes": [serialize_schedule(r) for r in sched_rows],
         }
 
 
 @app.delete("/api/bookings/{booking_id}")
-def cancel_booking(booking_id: int, phone: str = Depends(require_member)):
+def cancel_booking(booking_id: str, phone: str = Depends(require_member)):
     ensure_schema()
     with get_db() as (_, cur, is_pg):
-        row = db_fetchone(cur, is_pg, "SELECT * FROM bookings WHERE id = ? AND user_phone = ?", (booking_id, phone))
-        if not row:
-            raise HTTPException(status_code=404, detail="Booking not found.")
-        if row["class_id"] is not None:
-            db_exec(
-                cur,
-                is_pg,
-                "UPDATE classes SET spots = CASE WHEN spots < total_spots THEN spots + 1 ELSE spots END WHERE id = ?",
-                (row["class_id"],),
-            )
-        db_exec(cur, is_pg, "DELETE FROM bookings WHERE id = ?", (booking_id,))
+        tb_row = db_fetchone(cur, is_pg, "SELECT * FROM trainer_bookings WHERE id = ? AND user_id = ?", (booking_id, phone))
+        if tb_row:
+            if tb_row.get("class_id") and (tb_row.get("status") or "Pending") != "Rejected":
+                db_exec(
+                    cur,
+                    is_pg,
+                    "UPDATE class_schedules SET spots_remaining = CASE WHEN spots_remaining < max_capacity THEN spots_remaining + 1 ELSE spots_remaining END WHERE id = ?",
+                    (tb_row["class_id"],),
+                )
+            db_exec(cur, is_pg, "DELETE FROM trainer_bookings WHERE id = ?", (booking_id,))
+        else:
+            try:
+                legacy_id = int(booking_id)
+            except ValueError:
+                raise HTTPException(status_code=404, detail="Booking not found.")
+            row = db_fetchone(cur, is_pg, "SELECT * FROM bookings WHERE id = ? AND user_phone = ?", (legacy_id, phone))
+            if not row:
+                raise HTTPException(status_code=404, detail="Booking not found.")
+            db_exec(cur, is_pg, "DELETE FROM bookings WHERE id = ?", (legacy_id,))
+
         user_row = db_fetchone(cur, is_pg, "SELECT * FROM users WHERE phone = ?", (phone,))
         bundle = load_member_bundle(cur, is_pg, user_row)
-        classes_rows = db_fetchall(cur, is_pg, "SELECT * FROM classes ORDER BY id ASC")
+        sched_rows = db_fetchall(cur, is_pg, "SELECT * FROM class_schedules WHERE is_active = ? ORDER BY id ASC", (True,))
         return {
             "bookedSessions": bundle["bookedSessions"],
             "bookedClassIds": bundle["bookedClassIds"],
-            "classes": [serialize_class(r) for r in classes_rows],
+            "classes": [serialize_schedule(r) for r in sched_rows],
         }
 
 
@@ -1262,7 +1682,12 @@ def admin_dashboard(_: str = Depends(require_admin)):
             cur, is_pg, "SELECT * FROM orders WHERE order_type = 'store' ORDER BY order_date DESC, invoice_no DESC"
         )
         inq_rows = db_fetchall(cur, is_pg, "SELECT * FROM inquiries ORDER BY id DESC")
+        alert_rows = db_fetchall(cur, is_pg, "SELECT * FROM club_alerts ORDER BY created_at DESC")
+        trainer_rows = db_fetchall(cur, is_pg, "SELECT * FROM trainers ORDER BY created_at ASC")
+        sched_rows = db_fetchall(cur, is_pg, "SELECT * FROM class_schedules ORDER BY id ASC")
+        booking_rows = db_fetchall(cur, is_pg, "SELECT * FROM trainer_bookings ORDER BY created_at DESC")
         prod_bundle = fetch_products_bundle(cur, is_pg)
+        analytics = compute_admin_analytics(cur, is_pg)
         return {
             "members": [serialize_member(r) for r in members_rows],
             "adminOrders": [serialize_admin_order(o) for o in orders_rows],
@@ -1270,8 +1695,20 @@ def admin_dashboard(_: str = Depends(require_admin)):
                 {"id": int(i["id"]), "name": i["name"], "phone": i["phone"], "message": i["message"], "time": i["time_label"]}
                 for i in inq_rows
             ],
+            "adminAlerts": [serialize_alert(a) for a in alert_rows],
+            "trainers": [serialize_trainer(t) for t in trainer_rows],
+            "classSchedules": [serialize_schedule(s) for s in sched_rows],
+            "adminBookings": [serialize_trainer_booking(b) for b in booking_rows],
+            "analytics": analytics,
             **prod_bundle,
         }
+
+
+@app.get("/api/admin/analytics")
+def admin_analytics(_: str = Depends(require_admin)):
+    ensure_schema()
+    with get_db() as (_, cur, is_pg):
+        return {"analytics": compute_admin_analytics(cur, is_pg)}
 
 
 @app.post("/api/admin/members")
@@ -1407,30 +1844,7 @@ def admin_delete_inquiry(inq_id: int, _: str = Depends(require_admin)):
 # Admin Product CRUD + Supabase Storage Image Upload
 # ---------------------------------------------------------------------------
 
-def _ensure_supabase_bucket() -> None:
-    if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
-        return
-    bucket_url = f"{SUPABASE_URL}/storage/v1/bucket"
-    payload = json.dumps({"id": SUPABASE_PRODUCT_BUCKET, "name": SUPABASE_PRODUCT_BUCKET, "public": True}).encode("utf-8")
-    req = urllib.request.Request(
-        bucket_url,
-        data=payload,
-        method="POST",
-        headers={
-            "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
-            "apikey": SUPABASE_SERVICE_ROLE_KEY,
-            "Content-Type": "application/json",
-        },
-    )
-    try:
-        urllib.request.urlopen(req, timeout=10)
-    except urllib.error.HTTPError as exc:
-        if exc.code not in (400, 409):
-            raise
-
-
-@app.post("/api/admin/products/upload-image")
-def admin_upload_product_image(body: ProductImageUploadRequest, _: str = Depends(require_admin)):
+def _upload_to_supabase_storage(bucket: str, prefix: str, body: ProductImageUploadRequest) -> str:
     if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
         raise HTTPException(
             status_code=503,
@@ -1447,11 +1861,30 @@ def admin_upload_product_image(body: ProductImageUploadRequest, _: str = Depends
     if len(raw_bytes) > 5 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="Image must be under 5 MB.")
 
-    safe_ext = Path(body.filename or "product.jpg").suffix.lower()
+    safe_ext = Path(body.filename or "image.jpg").suffix.lower()
     if safe_ext not in {".jpg", ".jpeg", ".png", ".webp", ".gif"}:
         safe_ext = ".jpg"
-    object_key = f"prod_{int(time.time() * 1000)}_{random.randint(100, 999)}{safe_ext}"
-    upload_url = f"{SUPABASE_URL}/storage/v1/object/{SUPABASE_PRODUCT_BUCKET}/{object_key}"
+    object_key = f"{prefix}_{int(time.time() * 1000)}_{random.randint(100, 999)}{safe_ext}"
+    upload_url = f"{SUPABASE_URL}/storage/v1/object/{bucket}/{object_key}"
+
+    def _ensure_bucket():
+        bucket_url = f"{SUPABASE_URL}/storage/v1/bucket"
+        payload = json.dumps({"id": bucket, "name": bucket, "public": True}).encode("utf-8")
+        req = urllib.request.Request(
+            bucket_url,
+            data=payload,
+            method="POST",
+            headers={
+                "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+                "apikey": SUPABASE_SERVICE_ROLE_KEY,
+                "Content-Type": "application/json",
+            },
+        )
+        try:
+            urllib.request.urlopen(req, timeout=10)
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (400, 409):
+                raise
 
     def _do_upload():
         req = urllib.request.Request(
@@ -1473,13 +1906,22 @@ def admin_upload_product_image(body: ProductImageUploadRequest, _: str = Depends
     except urllib.error.HTTPError as exc:
         err_body = exc.read().decode("utf-8", "ignore")
         if exc.code in (400, 404) and "Bucket not found" in err_body:
-            _ensure_supabase_bucket()
+            _ensure_bucket()
             _do_upload()
         else:
             raise HTTPException(status_code=502, detail=f"Supabase Storage upload failed ({exc.code}): {err_body[:180]}")
 
-    public_url = f"{SUPABASE_URL}/storage/v1/object/public/{SUPABASE_PRODUCT_BUCKET}/{object_key}"
-    return {"imageUrl": public_url}
+    return f"{SUPABASE_URL}/storage/v1/object/public/{bucket}/{object_key}"
+
+
+@app.post("/api/admin/products/upload-image")
+def admin_upload_product_image(body: ProductImageUploadRequest, _: str = Depends(require_admin)):
+    return {"imageUrl": _upload_to_supabase_storage(SUPABASE_PRODUCT_BUCKET, "prod", body)}
+
+
+@app.post("/api/admin/trainers/upload-photo")
+def admin_upload_trainer_photo(body: ProductImageUploadRequest, _: str = Depends(require_admin)):
+    return {"imageUrl": _upload_to_supabase_storage(SUPABASE_TRAINER_BUCKET, "trainer", body)}
 
 
 @app.post("/api/admin/products")
@@ -1499,16 +1941,20 @@ def admin_create_product(body: AdminProductRequest, _: str = Depends(require_adm
     sub_lbl = body.sub_category_label.strip() or category
     sub_cat = (body.sub_category or "all").strip() or category.lower()
     mrp_val = int(body.mrp) if body.mrp is not None and body.mrp > 0 else None
+    stock_qty = max(0, int(body.stock_quantity))
+    is_avail = stock_qty > 0 and bool(body.in_stock)
+    if not body.in_stock:
+        stock_qty = 0
 
     with get_db() as (_, cur, is_pg):
         db_exec(
             cur,
             is_pg,
             """INSERT INTO products
-            (id, name, category, price, mrp, description, image_url, in_stock,
+            (id, name, category, price, mrp, description, image_url, in_stock, stock_quantity,
              sub_category, sub_category_label, rating, reviews, motivational_quote,
              sizes_json, colors_json, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 4.9, 1, NULL, '[]', '[]', ?, ?)""",
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 4.9, 1, NULL, '[]', '[]', ?, ?)""",
             (
                 prod_id,
                 name,
@@ -1517,7 +1963,8 @@ def admin_create_product(body: AdminProductRequest, _: str = Depends(require_adm
                 mrp_val,
                 body.description.strip(),
                 body.image_url.strip(),
-                bool(body.in_stock),
+                is_avail,
+                stock_qty,
                 sub_cat,
                 sub_lbl,
                 now_iso,
@@ -1544,6 +1991,10 @@ def admin_update_product(product_id: int, body: AdminProductRequest, _: str = De
     now_iso = datetime.utcnow().isoformat()
     sub_lbl = body.sub_category_label.strip() or category
     mrp_val = int(body.mrp) if body.mrp is not None and body.mrp > 0 else None
+    stock_qty = max(0, int(body.stock_quantity))
+    is_avail = stock_qty > 0 and bool(body.in_stock)
+    if not body.in_stock:
+        stock_qty = 0
 
     with get_db() as (_, cur, is_pg):
         existing = db_fetchone(cur, is_pg, "SELECT * FROM products WHERE id = ?", (product_id,))
@@ -1554,7 +2005,7 @@ def admin_update_product(product_id: int, body: AdminProductRequest, _: str = De
             is_pg,
             """UPDATE products
                SET name = ?, category = ?, price = ?, mrp = ?, description = ?,
-                   image_url = ?, in_stock = ?, sub_category_label = ?, updated_at = ?
+                   image_url = ?, in_stock = ?, stock_quantity = ?, sub_category_label = ?, updated_at = ?
                WHERE id = ?""",
             (
                 name,
@@ -1563,7 +2014,8 @@ def admin_update_product(product_id: int, body: AdminProductRequest, _: str = De
                 mrp_val,
                 body.description.strip(),
                 body.image_url.strip(),
-                bool(body.in_stock),
+                is_avail,
+                stock_qty,
                 sub_lbl,
                 now_iso,
                 product_id,
@@ -1584,6 +2036,269 @@ def admin_delete_product(product_id: int, _: str = Depends(require_admin)):
         db_exec(cur, is_pg, "DELETE FROM products WHERE id = ?", (product_id,))
         bundle = fetch_products_bundle(cur, is_pg)
         return {"ok": True, **bundle}
+
+
+# ---------------------------------------------------------------------------
+# Module 1: Club Alerts & Announcements Admin CRUD
+# ---------------------------------------------------------------------------
+
+@app.post("/api/admin/alerts")
+def admin_create_alert(body: AdminAlertRequest, _: str = Depends(require_admin)):
+    ensure_schema()
+    if not body.title.strip() or not body.message.strip():
+        raise HTTPException(status_code=400, detail="Alert title and message are required.")
+    aid = str(uuid.uuid4())
+    now_iso = datetime.utcnow().isoformat()
+    with get_db() as (_, cur, is_pg):
+        db_exec(
+            cur,
+            is_pg,
+            "INSERT INTO club_alerts (id, title, message, category, is_active, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (aid, body.title.strip(), body.message.strip(), body.category.strip() or "General", bool(body.is_active), now_iso),
+        )
+        admin_alerts = db_fetchall(cur, is_pg, "SELECT * FROM club_alerts ORDER BY created_at DESC")
+        active_alerts = db_fetchall(cur, is_pg, "SELECT * FROM club_alerts WHERE is_active = ? ORDER BY created_at DESC", (True,))
+        return {
+            "adminAlerts": [serialize_alert(a) for a in admin_alerts],
+            "alerts": [serialize_alert(a) for a in active_alerts],
+        }
+
+
+@app.patch("/api/admin/alerts/{alert_id}/toggle")
+def admin_toggle_alert(alert_id: str, _: str = Depends(require_admin)):
+    ensure_schema()
+    with get_db() as (_, cur, is_pg):
+        row = db_fetchone(cur, is_pg, "SELECT * FROM club_alerts WHERE id = ?", (alert_id,))
+        if not row:
+            raise HTTPException(status_code=404, detail="Alert not found.")
+        next_active = not bool(row.get("is_active", True))
+        db_exec(cur, is_pg, "UPDATE club_alerts SET is_active = ? WHERE id = ?", (next_active, alert_id))
+        admin_alerts = db_fetchall(cur, is_pg, "SELECT * FROM club_alerts ORDER BY created_at DESC")
+        active_alerts = db_fetchall(cur, is_pg, "SELECT * FROM club_alerts WHERE is_active = ? ORDER BY created_at DESC", (True,))
+        return {
+            "adminAlerts": [serialize_alert(a) for a in admin_alerts],
+            "alerts": [serialize_alert(a) for a in active_alerts],
+        }
+
+
+@app.delete("/api/admin/alerts/{alert_id}")
+def admin_delete_alert(alert_id: str, _: str = Depends(require_admin)):
+    ensure_schema()
+    with get_db() as (_, cur, is_pg):
+        db_exec(cur, is_pg, "DELETE FROM club_alerts WHERE id = ?", (alert_id,))
+        admin_alerts = db_fetchall(cur, is_pg, "SELECT * FROM club_alerts ORDER BY created_at DESC")
+        active_alerts = db_fetchall(cur, is_pg, "SELECT * FROM club_alerts WHERE is_active = ? ORDER BY created_at DESC", (True,))
+        return {
+            "ok": True,
+            "adminAlerts": [serialize_alert(a) for a in admin_alerts],
+            "alerts": [serialize_alert(a) for a in active_alerts],
+        }
+
+
+# ---------------------------------------------------------------------------
+# Module 2: Trainers, Weekly Class Schedules & Booking Approvals
+# ---------------------------------------------------------------------------
+
+@app.post("/api/admin/trainers")
+def admin_create_trainer(body: AdminTrainerRequest, _: str = Depends(require_admin)):
+    ensure_schema()
+    if not body.name.strip() or not body.specialty.strip():
+        raise HTTPException(status_code=400, detail="Trainer name and specialty are required.")
+    tid = str(uuid.uuid4())
+    now_iso = datetime.utcnow().isoformat()
+    with get_db() as (_, cur, is_pg):
+        db_exec(
+            cur,
+            is_pg,
+            """INSERT INTO trainers
+            (id, name, specialty, bio, photo_url, availability, experience, rating, is_active, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                tid,
+                body.name.strip(),
+                body.specialty.strip(),
+                body.bio.strip(),
+                body.photo_url.strip(),
+                body.availability.strip() or "Mon–Sat • 6:00 AM - 9:00 PM",
+                body.experience.strip() or "5+ Years Exp",
+                body.rating.strip() or "4.9 (90+)",
+                bool(body.is_active),
+                now_iso,
+            ),
+        )
+        tr_rows = db_fetchall(cur, is_pg, "SELECT * FROM trainers ORDER BY created_at ASC")
+        return {"trainers": [serialize_trainer(t) for t in tr_rows]}
+
+
+@app.patch("/api/admin/trainers/{trainer_id}")
+def admin_update_trainer(trainer_id: str, body: AdminTrainerRequest, _: str = Depends(require_admin)):
+    ensure_schema()
+    if not body.name.strip() or not body.specialty.strip():
+        raise HTTPException(status_code=400, detail="Trainer name and specialty are required.")
+    with get_db() as (_, cur, is_pg):
+        row = db_fetchone(cur, is_pg, "SELECT id FROM trainers WHERE id = ?", (trainer_id,))
+        if not row:
+            raise HTTPException(status_code=404, detail="Trainer not found.")
+        db_exec(
+            cur,
+            is_pg,
+            """UPDATE trainers
+               SET name = ?, specialty = ?, bio = ?, photo_url = ?, availability = ?,
+                   experience = ?, rating = ?, is_active = ?
+               WHERE id = ?""",
+            (
+                body.name.strip(),
+                body.specialty.strip(),
+                body.bio.strip(),
+                body.photo_url.strip(),
+                body.availability.strip(),
+                body.experience.strip(),
+                body.rating.strip(),
+                bool(body.is_active),
+                trainer_id,
+            ),
+        )
+        db_exec(cur, is_pg, "UPDATE class_schedules SET trainer_name = ? WHERE trainer_id = ?", (body.name.strip(), trainer_id))
+        tr_rows = db_fetchall(cur, is_pg, "SELECT * FROM trainers ORDER BY created_at ASC")
+        sched_rows = db_fetchall(cur, is_pg, "SELECT * FROM class_schedules ORDER BY id ASC")
+        return {
+            "trainers": [serialize_trainer(t) for t in tr_rows],
+            "classSchedules": [serialize_schedule(s) for s in sched_rows],
+        }
+
+
+@app.delete("/api/admin/trainers/{trainer_id}")
+def admin_delete_trainer(trainer_id: str, _: str = Depends(require_admin)):
+    ensure_schema()
+    with get_db() as (_, cur, is_pg):
+        db_exec(cur, is_pg, "DELETE FROM trainers WHERE id = ?", (trainer_id,))
+        tr_rows = db_fetchall(cur, is_pg, "SELECT * FROM trainers ORDER BY created_at ASC")
+        return {"ok": True, "trainers": [serialize_trainer(t) for t in tr_rows]}
+
+
+@app.post("/api/admin/class-schedules")
+def admin_create_class_schedule(body: AdminClassScheduleRequest, _: str = Depends(require_admin)):
+    ensure_schema()
+    if not body.class_name.strip() or not body.time_slot.strip():
+        raise HTTPException(status_code=400, detail="Class name and time slot are required.")
+    cid = f"cls-{int(time.time() * 1000)}"
+    cap = max(1, int(body.max_capacity))
+    now_iso = datetime.utcnow().isoformat()
+    with get_db() as (_, cur, is_pg):
+        trainer_name = "Staff Coach"
+        if body.trainer_id:
+            t_row = db_fetchone(cur, is_pg, "SELECT name FROM trainers WHERE id = ?", (body.trainer_id,))
+            if t_row:
+                trainer_name = t_row["name"]
+        db_exec(
+            cur,
+            is_pg,
+            """INSERT INTO class_schedules
+            (id, trainer_id, trainer_name, class_name, category, description, day_of_week,
+             time_slot, max_capacity, spots_remaining, is_active, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                cid,
+                body.trainer_id,
+                trainer_name,
+                body.class_name.strip(),
+                body.category.strip() or "Strength",
+                body.description.strip(),
+                body.day_of_week.strip() or "today",
+                body.time_slot.strip(),
+                cap,
+                cap,
+                bool(body.is_active),
+                now_iso,
+            ),
+        )
+        sched_rows = db_fetchall(cur, is_pg, "SELECT * FROM class_schedules ORDER BY id ASC")
+        return {
+            "classSchedules": [serialize_schedule(s) for s in sched_rows],
+            "classes": [serialize_schedule(s) for s in sched_rows if bool(s.get("is_active", True))],
+        }
+
+
+@app.patch("/api/admin/class-schedules/{schedule_id}")
+def admin_update_class_schedule(schedule_id: str, body: AdminClassScheduleRequest, _: str = Depends(require_admin)):
+    ensure_schema()
+    if not body.class_name.strip() or not body.time_slot.strip():
+        raise HTTPException(status_code=400, detail="Class name and time slot are required.")
+    cap = max(1, int(body.max_capacity))
+    with get_db() as (_, cur, is_pg):
+        existing = db_fetchone(cur, is_pg, "SELECT * FROM class_schedules WHERE id = ?", (schedule_id,))
+        if not existing:
+            raise HTTPException(status_code=404, detail="Class schedule not found.")
+        trainer_name = existing.get("trainer_name") or "Staff Coach"
+        if body.trainer_id:
+            t_row = db_fetchone(cur, is_pg, "SELECT name FROM trainers WHERE id = ?", (body.trainer_id,))
+            if t_row:
+                trainer_name = t_row["name"]
+        rem = min(cap, int(existing.get("spots_remaining") if existing.get("spots_remaining") is not None else cap))
+        db_exec(
+            cur,
+            is_pg,
+            """UPDATE class_schedules
+               SET trainer_id = ?, trainer_name = ?, class_name = ?, category = ?, description = ?,
+                   day_of_week = ?, time_slot = ?, max_capacity = ?, spots_remaining = ?, is_active = ?
+               WHERE id = ?""",
+            (
+                body.trainer_id,
+                trainer_name,
+                body.class_name.strip(),
+                body.category.strip() or "Strength",
+                body.description.strip(),
+                body.day_of_week.strip() or "today",
+                body.time_slot.strip(),
+                cap,
+                rem,
+                bool(body.is_active),
+                schedule_id,
+            ),
+        )
+        sched_rows = db_fetchall(cur, is_pg, "SELECT * FROM class_schedules ORDER BY id ASC")
+        return {
+            "classSchedules": [serialize_schedule(s) for s in sched_rows],
+            "classes": [serialize_schedule(s) for s in sched_rows if bool(s.get("is_active", True))],
+        }
+
+
+@app.delete("/api/admin/class-schedules/{schedule_id}")
+def admin_delete_class_schedule(schedule_id: str, _: str = Depends(require_admin)):
+    ensure_schema()
+    with get_db() as (_, cur, is_pg):
+        db_exec(cur, is_pg, "DELETE FROM class_schedules WHERE id = ?", (schedule_id,))
+        sched_rows = db_fetchall(cur, is_pg, "SELECT * FROM class_schedules ORDER BY id ASC")
+        return {
+            "ok": True,
+            "classSchedules": [serialize_schedule(s) for s in sched_rows],
+            "classes": [serialize_schedule(s) for s in sched_rows if bool(s.get("is_active", True))],
+        }
+
+
+@app.patch("/api/admin/bookings/{booking_id}/status")
+def admin_update_booking_status(booking_id: str, body: BookingStatusRequest, _: str = Depends(require_admin)):
+    ensure_schema()
+    if body.status not in {"Pending", "Approved", "Rejected"}:
+        raise HTTPException(status_code=400, detail="Invalid booking status.")
+    with get_db() as (_, cur, is_pg):
+        row = db_fetchone(cur, is_pg, "SELECT * FROM trainer_bookings WHERE id = ?", (booking_id,))
+        if not row:
+            raise HTTPException(status_code=404, detail="Booking not found.")
+        prev_status = row.get("status") or "Pending"
+        if body.status == "Rejected" and prev_status != "Rejected" and row.get("class_id"):
+            db_exec(
+                cur,
+                is_pg,
+                "UPDATE class_schedules SET spots_remaining = CASE WHEN spots_remaining < max_capacity THEN spots_remaining + 1 ELSE spots_remaining END WHERE id = ?",
+                (row["class_id"],),
+            )
+        db_exec(cur, is_pg, "UPDATE trainer_bookings SET status = ? WHERE id = ?", (body.status, booking_id))
+        booking_rows = db_fetchall(cur, is_pg, "SELECT * FROM trainer_bookings ORDER BY created_at DESC")
+        return {
+            "adminBookings": [serialize_trainer_booking(b) for b in booking_rows],
+            "analytics": compute_admin_analytics(cur, is_pg),
+        }
 
 
 # ---------------------------------------------------------------------------

@@ -37,6 +37,8 @@
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
     <!-- QRCode.js for scannable member turnstile passes -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Supabase JS (optional Realtime listener when SUPABASE_ANON_KEY is configured) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <!-- Google Fonts Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
         rel="stylesheet">
@@ -205,7 +207,7 @@
 
                     <!-- Notifications Dropdown -->
                     <div class="relative flex-shrink-0" @keydown.escape.window="showNotifications = false">
-                        <button @click="showNotifications = !showNotifications" aria-label="Toggle Club Alerts"
+                        <button @click="toggleAlertsPopover()" aria-label="Toggle Club Alerts"
                             :aria-expanded="showNotifications"
                             class="relative p-2 text-gray-300 hover:text-orange-500 bg-gray-800 hover:bg-gray-700 rounded-xl border border-gray-700 transition flex-shrink-0">
                             <i class="fa-solid fa-bell text-base"></i>
@@ -222,33 +224,32 @@
                                             class="fa-solid fa-bell text-amber-500"></i> Club Alerts</h4>
                                     <span
                                         class="text-[10px] bg-orange-500/20 text-orange-400 px-2 py-0.5 rounded-full font-bold"
-                                        x-text="unreadNotificationsCount() + ' New'"></span>
+                                        x-text="notifications.length + ' Active'"></span>
                                 </div>
-                                <button x-show="notifications.length > 0" @click="notifications = []"
+                                <button @click="fetchActiveAlerts()" aria-label="Refresh club alerts"
                                     class="text-xs text-gray-400 hover:text-orange-400 transition font-medium flex items-center gap-1">
-                                    <i class="fa-regular fa-trash-can text-[10px]"></i> Clear All
+                                    <i class="fa-solid fa-rotate text-[10px]"></i> Refresh
                                 </button>
                             </div>
                             <div class="space-y-2.5 max-h-80 overflow-y-auto pr-1 custom-scrollbar">
-                                <template x-for="(notif, idx) in notifications" :key="idx">
+                                <template x-for="(notif, idx) in notifications" :key="notif.id || idx">
                                     <div
-                                        class="p-3.5 rounded-xl bg-gray-800/90 hover:bg-gray-800 border border-gray-700 transition flex justify-between items-start gap-3">
-                                        <div class="flex-1">
-                                            <div class="text-sm font-bold text-orange-400 mb-1" x-text="notif.title">
+                                        class="p-3.5 rounded-xl bg-gray-800/90 hover:bg-gray-800 border border-gray-700 transition space-y-1">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <div class="text-sm font-bold text-orange-400 truncate" x-text="notif.title">
                                             </div>
-                                            <p class="text-xs text-gray-200 leading-relaxed" x-text="notif.message"></p>
-                                            <span class="text-[11px] text-gray-400 mt-1.5 block"
-                                                x-text="notif.time"></span>
+                                            <span x-show="notif.category"
+                                                class="text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full font-semibold flex-shrink-0"
+                                                x-text="notif.category"></span>
                                         </div>
-                                        <button @click="dismissNotification(idx)" aria-label="Dismiss notification"
-                                            class="text-gray-400 hover:text-red-400 p-1 transition"
-                                            title="Dismiss alert"><i class="fa-solid fa-xmark text-sm"></i></button>
+                                        <p class="text-xs text-gray-200 leading-relaxed" x-text="notif.message"></p>
+                                        <span class="text-[11px] text-gray-400 block" x-text="notif.time"></span>
                                     </div>
                                 </template>
                                 <template x-if="notifications.length === 0">
                                     <div class="text-center text-gray-500 py-6 text-xs">
                                         <i class="fa-regular fa-bell-slash text-xl mb-1.5 block text-gray-600"></i>
-                                        No unread notifications.
+                                        No active club announcements right now.
                                     </div>
                                 </template>
                             </div>
@@ -291,7 +292,7 @@
                 <div class="flex items-center space-x-3 xl:hidden relative">
                     <!-- Mobile Alerts Trigger -->
                     <div class="relative">
-                        <button @click="showNotifications = !showNotifications" aria-label="Toggle Club Alerts"
+                        <button @click="toggleAlertsPopover()" aria-label="Toggle Club Alerts"
                             :aria-expanded="showNotifications"
                             class="relative p-2 text-gray-300 bg-gray-800 rounded-lg">
                             <i class="fa-solid fa-bell"></i>
@@ -308,32 +309,32 @@
                                             class="fa-solid fa-bell text-amber-500"></i> Club Alerts</h4>
                                     <span
                                         class="text-[10px] bg-orange-500/20 text-orange-400 px-2 py-0.5 rounded-full font-bold"
-                                        x-text="unreadNotificationsCount() + ' New'"></span>
+                                        x-text="notifications.length + ' Active'"></span>
                                 </div>
-                                <button x-show="notifications.length > 0" @click="notifications = []"
+                                <button @click="fetchActiveAlerts()" aria-label="Refresh club alerts"
                                     class="text-xs text-gray-400 hover:text-orange-400 transition font-medium flex items-center gap-1">
-                                    <i class="fa-regular fa-trash-can text-[10px]"></i> Clear All
+                                    <i class="fa-solid fa-rotate text-[10px]"></i> Refresh
                                 </button>
                             </div>
                             <div class="space-y-2.5 max-h-72 overflow-y-auto pr-1 custom-scrollbar">
-                                <template x-for="(notif, idx) in notifications" :key="idx">
+                                <template x-for="(notif, idx) in notifications" :key="notif.id || idx">
                                     <div
-                                        class="p-3 rounded-xl bg-gray-800/90 border border-gray-700 flex justify-between items-start gap-2">
-                                        <div class="flex-1">
-                                            <div class="text-xs font-bold text-orange-400 mb-0.5" x-text="notif.title">
+                                        class="p-3 rounded-xl bg-gray-800/90 border border-gray-700 space-y-1">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <div class="text-xs font-bold text-orange-400 truncate" x-text="notif.title">
                                             </div>
-                                            <p class="text-[11px] text-gray-200 leading-relaxed" x-text="notif.message">
-                                            </p>
-                                            <span class="text-[10px] text-gray-400 mt-1 block"
-                                                x-text="notif.time"></span>
+                                            <span x-show="notif.category"
+                                                class="text-[9px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-1.5 py-0.5 rounded font-semibold flex-shrink-0"
+                                                x-text="notif.category"></span>
                                         </div>
-                                        <button @click="dismissNotification(idx)" aria-label="Dismiss notification"
-                                            class="text-gray-400 hover:text-red-400 p-1"><i
-                                                class="fa-solid fa-xmark text-xs"></i></button>
+                                        <p class="text-[11px] text-gray-200 leading-relaxed" x-text="notif.message">
+                                        </p>
+                                        <span class="text-[10px] text-gray-400 block"
+                                            x-text="notif.time"></span>
                                     </div>
                                 </template>
                                 <template x-if="notifications.length === 0">
-                                    <div class="text-center text-gray-500 py-4 text-xs">No unread notifications.</div>
+                                    <div class="text-center text-gray-500 py-4 text-xs">No active announcements.</div>
                                 </template>
                             </div>
                         </div>
@@ -864,13 +865,15 @@
                             </p>
                             <p class="text-xs text-gray-400 mb-4 leading-relaxed" x-text="coach.bio">
                             </p>
-                            <div class="flex justify-center items-center gap-2 text-xs text-gray-300 mb-5">
+                            <div class="flex justify-center items-center gap-2 text-xs text-gray-300 mb-3 flex-wrap">
                                 <span class="bg-gray-900 px-3 py-1.5 rounded-lg border border-gray-700/60 font-medium"
                                     x-text="coach.experience"></span>
                                 <span
                                     class="bg-gray-900 px-3 py-1.5 rounded-lg text-amber-400 border border-gray-700/60 font-semibold"><i
                                         class="fa-solid fa-star text-xs"></i> <span x-text="coach.rating"></span></span>
                             </div>
+                            <p class="text-[11px] text-emerald-400 font-semibold mb-4" x-show="coach.availability"
+                                x-text="coach.availability"></p>
                         </div>
                         <button @click="openCoachBookingModal(coach)"
                             class="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold py-2.5 rounded-xl transition shadow-lg text-sm flex items-center justify-center gap-2">
@@ -895,16 +898,19 @@
                         for PRO & PRO+ members.</p>
                 </div>
                 <!-- Day filter -->
-                <div class="flex gap-2 bg-gray-800 p-1.5 rounded-2xl border border-gray-700">
+                <div class="flex flex-wrap gap-1.5 bg-gray-800 p-1.5 rounded-2xl border border-gray-700">
+                    <button @click="classDayFilter = 'all'"
+                        :class="classDayFilter === 'all' ? 'bg-orange-500 text-white font-bold' : 'text-gray-300 hover:text-white'"
+                        class="px-3.5 py-2 rounded-xl text-xs transition">All</button>
                     <button @click="classDayFilter = 'today'"
                         :class="classDayFilter === 'today' ? 'bg-orange-500 text-white font-bold' : 'text-gray-300 hover:text-white'"
-                        class="px-4 py-2 rounded-xl text-xs transition">Today</button>
+                        class="px-3.5 py-2 rounded-xl text-xs transition">Today</button>
                     <button @click="classDayFilter = 'tomorrow'"
                         :class="classDayFilter === 'tomorrow' ? 'bg-orange-500 text-white font-bold' : 'text-gray-300 hover:text-white'"
-                        class="px-4 py-2 rounded-xl text-xs transition">Tomorrow</button>
+                        class="px-3.5 py-2 rounded-xl text-xs transition">Tomorrow</button>
                     <button @click="classDayFilter = 'weekend'"
                         :class="classDayFilter === 'weekend' ? 'bg-orange-500 text-white font-bold' : 'text-gray-300 hover:text-white'"
-                        class="px-4 py-2 rounded-xl text-xs transition">Weekend Special</button>
+                        class="px-3.5 py-2 rounded-xl text-xs transition">Weekend</button>
                 </div>
             </div>
 
@@ -1470,11 +1476,11 @@
                                         <span class="text-gray-500 font-normal text-[11px]">(<span
                                                 x-text="product.reviews || 84"></span>)</span>
                                     </div>
-                                    <span :class="product.inStock === false ? 'text-red-400' : 'text-emerald-400'"
+                                    <span :class="(product.stockQuantity === 0 || product.inStock === false) ? 'text-red-400' : ((product.stockQuantity > 0 && product.stockQuantity < 3) ? 'text-amber-400' : 'text-emerald-400')"
                                         class="text-[11px] font-semibold flex items-center gap-1">
-                                        <i :class="product.inStock === false ? 'fa-solid fa-circle-xmark' : 'fa-solid fa-circle-check'"
+                                        <i :class="(product.stockQuantity === 0 || product.inStock === false) ? 'fa-solid fa-circle-xmark' : ((product.stockQuantity > 0 && product.stockQuantity < 3) ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-circle-check')"
                                             class="text-[10px]"></i>
-                                        <span x-text="product.inStock === false ? 'Out of Stock' : 'In Stock'"></span>
+                                        <span x-text="(product.stockQuantity === 0 || product.inStock === false) ? 'Out of Stock' : ((product.stockQuantity > 0 && product.stockQuantity < 3) ? ('Only ' + product.stockQuantity + ' left!') : ('In Stock (' + (product.stockQuantity ?? 10) + ')'))"></span>
                                     </span>
                                 </div>
                                 <h3 class="font-bold text-white text-base leading-snug group-hover:text-orange-400 transition"
@@ -1558,11 +1564,11 @@
                                 <div class="text-[10px] text-gray-500 mb-3">Inclusive of all GST & Free
                                     Club Counter Pickup</div>
 
-                                <button @click="addToCart(product)" :disabled="product.inStock === false"
-                                    :class="product.inStock === false ? 'bg-gray-700 text-gray-400 cursor-not-allowed' : 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-lg shadow-orange-500/20 active:scale-95'"
+                                <button @click="addToCart(product)" :disabled="product.stockQuantity === 0 || product.inStock === false"
+                                    :class="(product.stockQuantity === 0 || product.inStock === false) ? 'bg-gray-700 text-gray-400 cursor-not-allowed' : 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-lg shadow-orange-500/20 active:scale-95'"
                                     class="w-full font-bold py-2.5 rounded-xl transition text-sm flex items-center justify-center gap-2">
-                                    <i :class="product.inStock === false ? 'fa-solid fa-ban' : 'fa-solid fa-cart-plus'"></i>
-                                    <span x-text="product.inStock === false ? 'Currently Out of Stock' : 'Add to Cart'"></span>
+                                    <i :class="(product.stockQuantity === 0 || product.inStock === false) ? 'fa-solid fa-ban' : 'fa-solid fa-cart-plus'"></i>
+                                    <span x-text="(product.stockQuantity === 0 || product.inStock === false) ? 'Out of Stock' : 'Add to Cart'"></span>
                                 </button>
                             </div>
                         </div>
@@ -1825,17 +1831,25 @@
                                 Classes</button>
                         </div>
                         <div class="space-y-3">
-                            <template x-for="(session, idx) in bookedSessions" :key="idx">
+                            <template x-for="(session, idx) in bookedSessions" :key="session.id || idx">
                                 <div
-                                    class="flex justify-between items-center p-3.5 bg-gray-900 rounded-xl border border-gray-800 text-sm">
+                                    class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 p-3.5 bg-gray-900 rounded-xl border border-gray-800 text-sm">
                                     <div>
-                                        <div class="font-bold text-white" x-text="session.title"></div>
-                                        <div class="text-xs text-gray-400"
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <div class="font-bold text-white" x-text="session.title"></div>
+                                            <span :class="{
+                                                'bg-amber-500/20 text-amber-300 border-amber-500/40': !session.status || session.status === 'Pending',
+                                                'bg-emerald-500/20 text-emerald-300 border-emerald-500/40': session.status === 'Approved',
+                                                'bg-red-500/20 text-red-300 border-red-500/40': session.status === 'Rejected'
+                                            }" class="text-[10px] font-bold px-2 py-0.5 rounded-full border"
+                                                x-text="session.status || 'Pending'"></span>
+                                        </div>
+                                        <div class="text-xs text-gray-400 mt-0.5"
                                             x-text="session.date + ' • ' + session.time + ' • with ' + session.coach">
                                         </div>
                                     </div>
                                     <button @click="cancelBooking(idx)"
-                                        class="text-xs text-red-400 hover:text-red-300 bg-red-500/10 px-3 py-1.5 rounded-lg font-semibold">Cancel</button>
+                                        class="text-xs text-red-400 hover:text-red-300 bg-red-500/10 px-3 py-1.5 rounded-lg font-semibold flex-shrink-0">Cancel</button>
                                 </div>
                             </template>
                             <template x-if="bookedSessions.length === 0">
@@ -1951,7 +1965,7 @@
                 <div>
                     <!-- Top Admin Operations Header -->
                     <div
-                        class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8 bg-gray-900/90 border border-gray-700 p-6 rounded-3xl shadow-xl">
+                        class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 bg-gray-900/90 border border-gray-700 p-5 sm:p-6 rounded-3xl shadow-xl">
                         <div>
                             <div class="flex items-center gap-2 mb-1 flex-wrap">
                                 <span
@@ -1959,84 +1973,597 @@
                                     <i class="fa-solid fa-circle-check text-[10px]"></i> Admin Verified:
                                     <span x-text="adminEmail || 'Club Administrator'"></span>
                                 </span>
-                                <span class="text-xs text-gray-400">Chennai & Bangalore HQ
-                                    Control</span>
+                                <span class="text-xs text-gray-400">Chennai & Bangalore HQ Control</span>
                             </div>
                             <h1 class="text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
-                                <i class="fa-solid fa-shield-halved text-amber-400"></i> sed fitness
-                                Operations & Member Control
+                                <i class="fa-solid fa-shield-halved text-amber-400"></i> sed fitness Admin Console
                             </h1>
-                            <p class="text-gray-400 text-xs mt-1">Live administration of all members,
-                                active plan tiers, monthly attendance metrics, and turnstile logs.</p>
+                            <p class="text-gray-400 text-xs mt-1">Organized control center for Analytics, Store, Members, Trainers & Broadcast Alerts.</p>
                         </div>
-                        <div class="flex flex-wrap gap-2.5">
-                            <button @click="openAddProductModal()"
-                                class="bg-amber-500 hover:bg-amber-600 text-gray-950 font-black px-4 py-2.5 rounded-xl text-xs sm:text-sm transition shadow-lg flex items-center gap-1.5">
-                                <i class="fa-solid fa-boxes-stacked"></i> + Add Product
-                            </button>
-                            <button @click="showAddMemberModal = true"
-                                class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition shadow-lg flex items-center gap-1.5">
-                                <i class="fa-solid fa-user-plus"></i> Enroll Member
+                        <div class="flex flex-wrap gap-2">
+                            <button @click="refreshAdminAnalytics()"
+                                class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white font-semibold px-3.5 py-2 rounded-xl text-xs transition flex items-center gap-1.5">
+                                <i :class="analyticsLoading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-rotate'"></i> Refresh Stats
                             </button>
                             <button @click="exportCSV()"
-                                class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white font-semibold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition flex items-center gap-1.5">
+                                class="bg-gray-800 hover:bg-gray-700 border border-gray-700 text-white font-semibold px-3.5 py-2 rounded-xl text-xs transition flex items-center gap-1.5">
                                 <i class="fa-solid fa-download"></i> Export CSV
                             </button>
                             <button @click="logoutAdmin()"
-                                class="bg-red-950/80 hover:bg-red-900 border border-red-700 text-red-200 font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition flex items-center gap-1.5">
+                                class="bg-red-950/80 hover:bg-red-900 border border-red-700 text-red-200 font-bold px-3.5 py-2 rounded-xl text-xs transition flex items-center gap-1.5">
                                 <i class="fa-solid fa-lock"></i> Lock Admin
                             </button>
                         </div>
                     </div>
 
-                    <!-- Key Metric Counters -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                        <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
-                            <div class="text-gray-400 text-xs font-bold uppercase tracking-wider">Total
-                                Active Members</div>
-                            <div class="text-3xl font-black text-orange-500 mt-1" x-text="members.length + 5140"></div>
-                            <div class="text-xs text-green-400 mt-2 font-semibold">▲ +14.2% Growth This
-                                Month</div>
+                    <!-- ORGANIZED ADMIN MODULE TABS -->
+                    <div class="flex gap-2 overflow-x-auto pb-2 mb-6 scrollbar-none">
+                        <button @click="adminTab = 'analytics'"
+                            :class="adminTab === 'analytics' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-black shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white border border-gray-700'"
+                            class="px-4 py-2.5 rounded-xl text-xs whitespace-nowrap transition flex items-center gap-2">
+                            <i class="fa-solid fa-chart-line"></i> Revenue & Analytics
+                        </button>
+                        <button @click="adminTab = 'store'"
+                            :class="adminTab === 'store' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-black shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white border border-gray-700'"
+                            class="px-4 py-2.5 rounded-xl text-xs whitespace-nowrap transition flex items-center gap-2">
+                            <i class="fa-solid fa-store"></i> Manage Store
+                            <span x-show="(analytics.lowStockCount + analytics.outOfStockCount) > 0"
+                                class="bg-amber-400 text-gray-950 text-[10px] font-black px-1.5 py-0.2 rounded-full"
+                                x-text="analytics.lowStockCount + analytics.outOfStockCount"></span>
+                        </button>
+                        <button @click="adminTab = 'add_member'"
+                            :class="adminTab === 'add_member' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-black shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white border border-gray-700'"
+                            class="px-4 py-2.5 rounded-xl text-xs whitespace-nowrap transition flex items-center gap-2">
+                            <i class="fa-solid fa-user-plus"></i> Add Member
+                        </button>
+                        <button @click="adminTab = 'view_members'"
+                            :class="adminTab === 'view_members' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-black shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white border border-gray-700'"
+                            class="px-4 py-2.5 rounded-xl text-xs whitespace-nowrap transition flex items-center gap-2">
+                            <i class="fa-solid fa-users"></i> View Members
+                            <span x-show="analytics.pendingMemberApprovals > 0"
+                                class="bg-red-500 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full"
+                                x-text="analytics.pendingMemberApprovals"></span>
+                        </button>
+                        <button @click="adminTab = 'trainers'"
+                            :class="adminTab === 'trainers' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-black shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white border border-gray-700'"
+                            class="px-4 py-2.5 rounded-xl text-xs whitespace-nowrap transition flex items-center gap-2">
+                            <i class="fa-solid fa-dumbbell"></i> Trainers & Classes
+                            <span x-show="analytics.pendingBookingApprovals > 0"
+                                class="bg-red-500 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full"
+                                x-text="analytics.pendingBookingApprovals"></span>
+                        </button>
+                        <button @click="adminTab = 'alerts'"
+                            :class="adminTab === 'alerts' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-black shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white border border-gray-700'"
+                            class="px-4 py-2.5 rounded-xl text-xs whitespace-nowrap transition flex items-center gap-2">
+                            <i class="fa-solid fa-bullhorn"></i> Club Alerts & Enquiries
+                        </button>
+                    </div>
+
+                    <!-- ==================== ADMIN MODULE 1: REVENUE & MEMBER ANALYTICS DASHBOARD ==================== -->
+                    <div x-show="adminTab === 'analytics'" class="space-y-6">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                            <!-- Total Revenue -->
+                            <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-lg">
+                                <div class="text-gray-400 text-xs font-bold uppercase tracking-wider flex items-center justify-between">
+                                    <span>Total Revenue</span>
+                                    <i class="fa-solid fa-indian-rupee-sign text-emerald-400"></i>
+                                </div>
+                                <div class="text-3xl font-black text-emerald-400 mt-1.5"
+                                    x-text="'₹' + (analytics.totalRevenue || 0).toLocaleString('en-IN')"></div>
+                                <div class="mt-3 pt-2.5 border-t border-gray-700/70 space-y-1 text-[11px] text-gray-300">
+                                    <div class="flex justify-between"><span>Memberships:</span> <strong class="text-white" x-text="'₹' + (analytics.membershipRevenue || 0).toLocaleString('en-IN')"></strong></div>
+                                    <div class="flex justify-between"><span>Store Orders:</span> <strong class="text-orange-400" x-text="'₹' + (analytics.storeRevenue || 0).toLocaleString('en-IN')"></strong></div>
+                                </div>
+                            </div>
+
+                            <!-- Active Members -->
+                            <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-lg">
+                                <div class="text-gray-400 text-xs font-bold uppercase tracking-wider flex items-center justify-between">
+                                    <span>Active Members</span>
+                                    <i class="fa-solid fa-users text-orange-400"></i>
+                                </div>
+                                <div class="text-3xl font-black text-orange-500 mt-1.5"
+                                    x-text="analytics.activeMembersCount || 0"></div>
+                                <div class="text-xs text-gray-400 mt-2">PRO/PRO+: <strong class="text-amber-300" x-text="getProMembersCount()"></strong> • Avg <strong class="text-emerald-300" x-text="getAverageAttendance()"></strong>d</div>
+                                <button @click="adminTab = 'view_members'" class="mt-3 text-[11px] text-orange-400 font-bold hover:underline">View Member Roster →</button>
+                            </div>
+
+                            <!-- Pending Approvals -->
+                            <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-lg">
+                                <div class="text-gray-400 text-xs font-bold uppercase tracking-wider flex items-center justify-between">
+                                    <span>Pending Approvals</span>
+                                    <i class="fa-solid fa-hourglass-half text-amber-400"></i>
+                                </div>
+                                <div class="text-3xl font-black text-amber-400 mt-1.5"
+                                    x-text="analytics.totalPendingApprovals || 0"></div>
+                                <div class="mt-3 flex flex-wrap gap-1.5">
+                                    <button @click="adminPlanFilter = 'pending'; adminTab = 'view_members'"
+                                        class="text-[11px] bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg font-bold transition">
+                                        Plans: <span x-text="analytics.pendingMemberApprovals || 0"></span>
+                                    </button>
+                                    <button @click="adminTab = 'trainers'"
+                                        class="text-[11px] bg-orange-500/15 hover:bg-orange-500/25 text-orange-300 border border-orange-500/30 px-2.5 py-1 rounded-lg font-bold transition">
+                                        Bookings: <span x-text="analytics.pendingBookingApprovals || 0"></span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Store Inventory Health -->
+                            <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700 shadow-lg">
+                                <div class="text-gray-400 text-xs font-bold uppercase tracking-wider flex items-center justify-between">
+                                    <span>Inventory Alerts</span>
+                                    <i class="fa-solid fa-triangle-exclamation text-red-400"></i>
+                                </div>
+                                <div class="flex items-baseline gap-3 mt-1.5">
+                                    <div>
+                                        <span class="text-2xl font-black text-amber-400" x-text="analytics.lowStockCount || 0"></span>
+                                        <span class="text-[11px] text-amber-300 ml-1">Low</span>
+                                    </div>
+                                    <div>
+                                        <span class="text-2xl font-black text-red-400" x-text="analytics.outOfStockCount || 0"></span>
+                                        <span class="text-[11px] text-red-300 ml-1">Out</span>
+                                    </div>
+                                </div>
+                                <button @click="adminTab = 'store'" class="mt-4 text-[11px] text-orange-400 font-bold hover:underline">Manage Store Stock →</button>
+                            </div>
                         </div>
-                        <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
-                            <div class="text-gray-400 text-xs font-bold uppercase tracking-wider">PRO &
-                                PRO+ Subscribers</div>
-                            <div class="text-3xl font-black text-amber-400 mt-1"
-                                x-text="getProMembersCount() + ' Members'"></div>
-                            <div class="text-xs text-amber-300 mt-2 font-semibold">🔥 High-Tier Fitness
-                                Penetration</div>
+
+                        <!-- Top-Selling Products Ranked List -->
+                        <div class="bg-gray-800 rounded-3xl border border-gray-700 p-6 shadow-2xl">
+                            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5">
+                                <div>
+                                    <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                                        <i class="fa-solid fa-trophy text-amber-400"></i> Top-Selling Products
+                                    </h3>
+                                    <p class="text-xs text-gray-400 mt-0.5">Ranked by units sold and store revenue across all orders.</p>
+                                </div>
+                                <button @click="refreshAdminAnalytics()"
+                                    class="text-xs bg-gray-900 hover:bg-gray-700 text-orange-400 border border-gray-700 px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5">
+                                    <i :class="analyticsLoading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-arrows-rotate'"></i> Refresh Stats
+                                </button>
+                            </div>
+                            <template x-if="(analytics.topProducts || []).length > 0">
+                                <div class="space-y-3">
+                                    <template x-for="(tp, idx) in analytics.topProducts" :key="tp.name">
+                                        <div class="bg-gray-900/90 border border-gray-700/70 rounded-2xl p-3.5 flex items-center justify-between gap-4">
+                                            <div class="flex items-center gap-3 min-w-0 flex-1">
+                                                <div class="w-8 h-8 rounded-xl bg-orange-500/20 text-orange-400 font-black text-xs flex items-center justify-center border border-orange-500/30 flex-shrink-0"
+                                                    x-text="'#' + (idx + 1)"></div>
+                                                <img x-show="tp.image" :src="tp.image" @error="onImgError($event)" :alt="tp.name"
+                                                    class="w-10 h-10 rounded-xl object-cover border border-gray-700 flex-shrink-0">
+                                                <div class="min-w-0 flex-1">
+                                                    <div class="font-bold text-white text-sm truncate" x-text="tp.name"></div>
+                                                    <div class="w-full bg-gray-800 h-1.5 rounded-full mt-1.5 overflow-hidden">
+                                                        <div class="bg-gradient-to-r from-orange-500 to-amber-400 h-full rounded-full"
+                                                            :style="'width: ' + Math.min(100, Math.round((tp.unitsSold / Math.max(1, analytics.topProducts[0].unitsSold)) * 100)) + '%'"></div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="text-right flex-shrink-0">
+                                                <div class="text-sm font-black text-emerald-400" x-text="'₹' + (tp.revenue || 0).toLocaleString('en-IN')"></div>
+                                                <div class="text-[11px] text-gray-400" x-text="(tp.unitsSold || 0) + ' units sold'"></div>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                            <template x-if="(analytics.topProducts || []).length === 0">
+                                <div class="text-center py-8 text-gray-500 text-sm">
+                                    <i class="fa-solid fa-chart-simple text-2xl mb-2 block text-gray-600"></i>
+                                    No store sales recorded yet. Top sellers will rank automatically as orders come in!
+                                </div>
+                            </template>
                         </div>
-                        <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
-                            <div class="text-gray-400 text-xs font-bold uppercase tracking-wider">Avg.
-                                Monthly Attendance</div>
-                            <div class="text-3xl font-black text-emerald-400 mt-1"
-                                x-text="getAverageAttendance() + ' Days'"></div>
-                            <div class="text-xs text-emerald-300 mt-2 font-semibold">⚡ Active Roster
-                                Engagement</div>
+                    </div>
+
+                    <!-- ==================== ADMIN MODULE 2: MANAGE STORE (ADD/EDIT PRODUCT + CATALOG + ORDERS) ==================== -->
+                    <div x-show="adminTab === 'store'" class="space-y-8">
+                        <div class="bg-gray-800 rounded-3xl border border-gray-700 p-5 sm:p-6 shadow-2xl">
+                            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
+                                <div>
+                                    <div class="flex items-center gap-2.5 flex-wrap">
+                                        <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                                            <i class="fa-solid fa-boxes-stacked text-orange-500"></i> Manage Store Catalog
+                                        </h3>
+                                        <span class="text-[11px] bg-orange-500/20 text-orange-300 border border-orange-500/30 font-bold px-2.5 py-0.5 rounded-full"
+                                            x-text="products.length + ' Products Live'"></span>
+                                    </div>
+                                    <p class="text-xs text-gray-400 mt-0.5">Add & Edit products inside one organized workspace. Low stock (&lt; 3) and Out of Stock items alert automatically.</p>
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+                                    <div class="relative flex-grow sm:flex-grow-0">
+                                        <i class="fa-solid fa-search absolute left-3 top-2.5 text-gray-400 text-xs"></i>
+                                        <input type="text" x-model="adminProductSearch" placeholder="Search products..."
+                                            class="bg-gray-900 border border-gray-700 text-white text-xs pl-8 pr-3 py-2 rounded-xl focus:outline-none focus:border-orange-500 w-full sm:w-44">
+                                    </div>
+                                    <select x-model="adminProductCategoryFilter"
+                                        class="bg-gray-900 border border-gray-700 text-white text-xs px-3 py-2 rounded-xl focus:outline-none focus:border-orange-500">
+                                        <option value="all">All Categories</option>
+                                        <template x-for="cat in availableStoreCategories()" :key="cat">
+                                            <option :value="cat" x-text="cat"></option>
+                                        </template>
+                                    </select>
+                                    <button @click="showInlineProductForm ? (showInlineProductForm = false, editingProductId = null) : openAddProductModal()"
+                                        class="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-lg flex items-center gap-1.5 whitespace-nowrap">
+                                        <i :class="showInlineProductForm ? 'fa-solid fa-xmark' : 'fa-solid fa-plus'"></i>
+                                        <span x-text="showInlineProductForm ? 'Close Form' : 'Add / Edit Product'"></span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- INLINE ADD / EDIT PRODUCT PANEL (Same Module!) -->
+                            <div x-show="showInlineProductForm" x-transition
+                                class="mb-6 bg-gray-900/95 border border-orange-500/40 rounded-2xl p-5 space-y-4">
+                                <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+                                    <h4 class="font-bold text-white text-base flex items-center gap-2">
+                                        <i class="fa-solid fa-pen-ruler text-orange-400"></i>
+                                        <span x-text="editingProductId ? 'Edit Product Details' : 'Add New Product to Store'"></span>
+                                    </h4>
+                                    <button type="button" @click="showInlineProductForm = false; editingProductId = null"
+                                        class="text-xs text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i> Close</button>
+                                </div>
+
+                                <form @submit.prevent="saveProduct()" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-gray-300 mb-1">Product Name *</label>
+                                        <input type="text" x-model="productForm.name" required
+                                            placeholder="e.g. Isolate Whey Protein (1kg Chocolate)"
+                                            class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-gray-300 mb-1">Category *</label>
+                                        <select x-model="productForm.categorySelect"
+                                            class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                            <template x-for="cat in availableStoreCategories()" :key="cat">
+                                                <option :value="cat" x-text="cat"></option>
+                                            </template>
+                                            <option value="__new__">➕ Add New Category...</option>
+                                        </select>
+                                        <template x-if="productForm.categorySelect === '__new__'">
+                                            <input type="text" x-model="productForm.customCategory" required
+                                                placeholder="Enter new category name..."
+                                                class="mt-2 w-full bg-gray-800 border border-orange-500/60 rounded-xl px-4 py-2 text-white text-sm focus:outline-none focus:border-orange-500">
+                                        </template>
+                                    </div>
+
+                                    <div class="grid grid-cols-3 gap-2.5">
+                                        <div>
+                                            <label class="block text-xs font-semibold text-gray-300 mb-1">Price (₹) *</label>
+                                            <input type="number" min="0" step="1" x-model.number="productForm.price" required
+                                                placeholder="2499"
+                                                class="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-semibold text-gray-300 mb-1">MRP (₹)</label>
+                                            <input type="number" min="0" step="1" x-model.number="productForm.mrp"
+                                                placeholder="3499"
+                                                class="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs font-semibold text-gray-300 mb-1">Stock Qty *</label>
+                                            <input type="number" min="0" step="1" x-model.number="productForm.stockQuantity" required
+                                                placeholder="10"
+                                                class="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label class="block text-xs font-semibold text-gray-300 mb-1">Description</label>
+                                        <textarea rows="2" x-model="productForm.description"
+                                            placeholder="Key ingredients, sizing specs, or benefits..."
+                                            class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2 text-white text-sm focus:outline-none focus:border-orange-500"></textarea>
+                                    </div>
+
+                                    <!-- Photo Upload + URL -->
+                                    <div class="md:col-span-2 bg-gray-800/70 border border-gray-700 rounded-2xl p-3.5 space-y-2">
+                                        <div class="flex flex-wrap items-center justify-between gap-2">
+                                            <label class="text-xs font-semibold text-gray-300">Product Image (Supabase Storage or URL)</label>
+                                            <label
+                                                class="cursor-pointer bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/40 text-orange-300 text-xs font-bold px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1.5">
+                                                <i :class="uploadingProductImage ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-cloud-arrow-up'"></i>
+                                                <span x-text="uploadingProductImage ? 'Uploading...' : 'Upload Image File'"></span>
+                                                <input type="file" accept="image/*" class="hidden" @change="handleProductImageUpload($event)">
+                                            </label>
+                                        </div>
+                                        <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                                            <input type="text" x-model="productForm.imageUrl" placeholder="Or paste an image URL (https://...)"
+                                                class="w-full flex-1 bg-gray-900 border border-gray-700 rounded-xl px-3.5 py-2 text-white text-xs focus:outline-none focus:border-orange-500">
+                                            <img x-show="productForm.imageUrl" :src="productForm.imageUrl" @error="onImgError($event)"
+                                                alt="Preview" class="w-14 h-14 rounded-xl object-cover border border-gray-600 flex-shrink-0">
+                                        </div>
+                                    </div>
+
+                                    <div class="md:col-span-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
+                                        <label class="flex items-center gap-2.5 text-xs text-gray-300 cursor-pointer">
+                                            <input type="checkbox" x-model="productForm.inStock" class="w-4 h-4 accent-emerald-500 rounded">
+                                            <span class="font-semibold">Available for purchase (automatically Out of Stock when Stock Qty = 0)</span>
+                                        </label>
+                                        <div class="flex gap-2.5">
+                                            <button type="button" @click="showInlineProductForm = false; editingProductId = null"
+                                                class="bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold px-5 py-2.5 rounded-xl text-xs transition">Cancel</button>
+                                            <button type="submit" :disabled="savingProduct || uploadingProductImage"
+                                                class="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-6 py-2.5 rounded-xl transition text-xs shadow-lg disabled:opacity-50 flex items-center gap-2">
+                                                <i x-show="savingProduct" class="fa-solid fa-spinner fa-spin"></i>
+                                                <span x-text="savingProduct ? 'Saving...' : (editingProductId ? 'Update Product' : 'Save Product')"></span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <template x-if="productsLoading">
+                                <div class="text-center py-6 text-gray-400 text-xs">
+                                    <i class="fa-solid fa-spinner fa-spin text-orange-500 mr-1.5"></i> Syncing products from Supabase...
+                                </div>
+                            </template>
+
+                            <!-- Product Management Cards -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <template x-for="prod in filteredAdminProducts()" :key="prod.id">
+                                    <div
+                                        class="bg-gray-900/90 border border-gray-700/80 rounded-2xl p-4 flex flex-col sm:flex-row gap-3.5 justify-between items-start sm:items-center hover:border-orange-500/60 transition">
+                                        <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                                            <img :src="prod.image || prod.image_url" @error="onImgError($event)" :alt="prod.name"
+                                                class="w-16 h-16 rounded-xl object-cover border border-gray-700 bg-gray-800 flex-shrink-0">
+                                            <div class="min-w-0 flex-1">
+                                                <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                                                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-orange-500/15 text-orange-400 border border-orange-500/30"
+                                                        x-text="prod.categoryTitle || prod.category"></span>
+                                                    <template x-if="(prod.stockQuantity === 0 || prod.inStock === false)">
+                                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded border bg-red-500/20 text-red-300 border-red-500/40">Out of Stock (0)</span>
+                                                    </template>
+                                                    <template x-if="(prod.stockQuantity > 0 && prod.stockQuantity < 3 && prod.inStock !== false)">
+                                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded border bg-amber-500/20 text-amber-300 border-amber-500/40"
+                                                            x-text="'Low Stock (' + prod.stockQuantity + ' left)'"></span>
+                                                    </template>
+                                                    <template x-if="(prod.stockQuantity >= 3 && prod.inStock !== false)">
+                                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded border bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+                                                            x-text="'In Stock (' + prod.stockQuantity + ')'"></span>
+                                                    </template>
+                                                </div>
+                                                <div class="font-bold text-white text-sm leading-snug truncate" x-text="prod.name"></div>
+                                                <div class="flex items-baseline gap-2 mt-0.5">
+                                                    <span class="text-sm font-black text-amber-400" x-text="'₹' + (prod.price || 0).toLocaleString('en-IN')"></span>
+                                                    <template x-if="prod.mrp && prod.mrp > prod.price">
+                                                        <span class="text-[11px] text-gray-500 line-through" x-text="'₹' + prod.mrp.toLocaleString('en-IN')"></span>
+                                                    </template>
+                                                </div>
+                                                <p class="text-[11px] text-gray-400 mt-1 line-clamp-2" x-text="prod.description || prod.desc"></p>
+                                            </div>
+                                        </div>
+                                        <div class="flex sm:flex-col gap-2 w-full sm:w-auto flex-shrink-0">
+                                            <button type="button" @click="openEditProductModal(prod)"
+                                                class="flex-1 sm:flex-none bg-gray-800 hover:bg-orange-500 text-gray-200 hover:text-white border border-gray-700 font-bold text-xs px-3 py-1.5 rounded-lg transition flex items-center justify-center gap-1.5">
+                                                <i class="fa-solid fa-pen-to-square"></i> Edit
+                                            </button>
+                                            <button type="button" @click="deleteProduct(prod)" :disabled="deletingProductId === prod.id"
+                                                class="flex-1 sm:flex-none bg-red-950/70 hover:bg-red-600 text-red-300 hover:text-white border border-red-800/70 font-bold text-xs px-3 py-1.5 rounded-lg transition flex items-center justify-center gap-1.5 disabled:opacity-50">
+                                                <i :class="deletingProductId === prod.id ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-trash'"></i>
+                                                <span x-text="deletingProductId === prod.id ? 'Deleting...' : 'Delete'"></span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
+                                <template x-if="!productsLoading && filteredAdminProducts().length === 0">
+                                    <div class="col-span-full text-center py-8 text-gray-500 text-sm">
+                                        No products match your search or category filter.
+                                    </div>
+                                </template>
+                            </div>
                         </div>
-                        <div class="bg-gray-800 p-6 rounded-2xl border border-gray-700">
-                            <div class="text-gray-400 text-xs font-bold uppercase tracking-wider">
-                                Turnstile Check-ins Today</div>
-                            <div class="text-3xl font-black text-blue-400 mt-1" x-text="totalCheckinsToday"></div>
-                            <div class="text-xs text-gray-400 mt-2">Active Floor Traffic Across 4 Clubs
+
+                        <!-- Online Store Orders Section (Inside Manage Store) -->
+                        <div class="bg-gray-800 rounded-3xl border border-gray-700 p-6 shadow-2xl">
+                            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
+                                <div>
+                                    <div class="flex items-center gap-3 flex-wrap">
+                                        <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                                            <i class="fa-solid fa-boxes-packing text-orange-500"></i> Online Store Orders
+                                        </h3>
+                                        <span class="bg-orange-500/20 text-orange-400 text-xs px-2.5 py-0.5 rounded-full font-bold border border-orange-500/30"
+                                            x-text="(adminOrders || []).length + ' Orders'"></span>
+                                        <span class="bg-emerald-500/20 text-emerald-400 text-xs px-2.5 py-0.5 rounded-full font-bold border border-emerald-500/30"
+                                            x-text="'₹' + totalAdminStoreRevenue().toLocaleString('en-IN') + ' Revenue'"></span>
+                                    </div>
+                                    <p class="text-xs text-gray-400 mt-1">Manage customer orders with itemized product details and pickup fulfillment.</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                                    <div class="relative flex-grow sm:flex-grow-0">
+                                        <i class="fa-solid fa-search absolute left-3 top-2.5 text-gray-400 text-xs"></i>
+                                        <input type="text" x-model="adminOrderSearch" placeholder="Search customer, ID, phone..."
+                                            class="bg-gray-900 border border-gray-700 text-white text-xs pl-8 pr-3 py-2 rounded-xl focus:outline-none focus:border-orange-500 w-full sm:w-56">
+                                    </div>
+                                    <select x-model="adminOrderStatusFilter"
+                                        class="bg-gray-900 border border-gray-700 text-white text-xs px-3 py-2 rounded-xl focus:outline-none focus:border-orange-500">
+                                        <option value="all">All Statuses</option>
+                                        <option value="Processing">Processing</option>
+                                        <option value="Ready for Pickup">Ready for Pickup</option>
+                                        <option value="Delivered">Delivered</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-sm text-gray-300">
+                                    <thead class="text-xs uppercase bg-gray-900/90 text-gray-400 border-b border-gray-700">
+                                        <tr>
+                                            <th class="p-3.5">Order & Invoice ID</th>
+                                            <th class="p-3.5">Customer Details</th>
+                                            <th class="p-3.5">Purchased Products</th>
+                                            <th class="p-3.5">Amount & Payment</th>
+                                            <th class="p-3.5 text-right">Fulfillment Status & Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-gray-700/60">
+                                        <template x-for="ord in filteredAdminOrders()" :key="ord.orderId">
+                                            <tr class="hover:bg-gray-700/60 transition">
+                                                <td class="p-3.5 align-top">
+                                                    <div class="font-bold text-white font-mono text-sm" x-text="ord.orderId"></div>
+                                                    <div class="text-[11px] text-orange-400 font-mono mt-0.5" x-text="ord.invoiceNo"></div>
+                                                    <div class="text-[10px] text-gray-400 mt-1 flex items-center gap-1">
+                                                        <i class="fa-regular fa-clock text-[9px]"></i>
+                                                        <span x-text="ord.orderDate"></span>
+                                                    </div>
+                                                </td>
+                                                <td class="p-3.5 align-top">
+                                                    <div class="font-bold text-white" x-text="ord.customerName"></div>
+                                                    <div class="text-xs text-gray-400 font-mono mt-0.5" x-text="ord.customerPhone"></div>
+                                                    <div class="text-[11px] text-gray-400 mt-1">
+                                                        <span class="text-gray-500">Member ID:</span> <span class="font-mono text-gray-300" x-text="ord.memberId"></span>
+                                                    </div>
+                                                    <div class="text-[10px] text-amber-400 flex items-center gap-1 mt-0.5">
+                                                        <i class="fa-solid fa-location-dot text-[9px]"></i>
+                                                        <span x-text="ord.branch"></span>
+                                                    </div>
+                                                </td>
+                                                <td class="p-3.5 align-top">
+                                                    <div class="space-y-2 max-w-sm">
+                                                        <template x-for="(prod, pIdx) in ord.items" :key="pIdx">
+                                                            <div class="flex items-start gap-2 bg-gray-900/70 p-2 rounded-xl border border-gray-700 text-xs">
+                                                                <template x-if="prod.image">
+                                                                    <img :src="prod.image" :alt="prod.name" @error="onImgError($event)"
+                                                                        class="w-8 h-8 rounded-lg object-cover border border-gray-700 flex-shrink-0">
+                                                                </template>
+                                                                <div class="flex-grow">
+                                                                    <div class="font-semibold text-gray-200 leading-tight" x-text="prod.name"></div>
+                                                                    <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                                                                        <span class="text-orange-400 font-bold"
+                                                                            x-text="'₹' + (prod.price || 0).toLocaleString('en-IN') + ((prod.quantity || 1) > 1 ? ' × ' + prod.quantity : '')"></span>
+                                                                        <template x-if="prod.selectedSize">
+                                                                            <span class="bg-gray-800 text-gray-300 border border-gray-700 px-1.5 py-0.2 rounded text-[10px] font-bold"
+                                                                                x-text="'Size: ' + prod.selectedSize"></span>
+                                                                        </template>
+                                                                        <template x-if="prod.selectedColor">
+                                                                            <span class="bg-gray-800 text-gray-300 border border-gray-700 px-1.5 py-0.2 rounded text-[10px]"
+                                                                                x-text="'Color: ' + prod.selectedColor"></span>
+                                                                        </template>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </template>
+                                                    </div>
+                                                </td>
+                                                <td class="p-3.5 align-top whitespace-nowrap">
+                                                    <div class="text-base font-black text-white" x-text="'₹' + (ord.totalAmount || 0).toLocaleString('en-IN')"></div>
+                                                    <div class="inline-block mt-1 bg-gray-900 border border-gray-700 px-2 py-0.5 rounded text-[11px] text-gray-300 font-semibold"
+                                                        x-text="ord.paymentMethod"></div>
+                                                </td>
+                                                <td class="p-3.5 align-top text-right whitespace-nowrap">
+                                                    <div class="mb-2">
+                                                        <span :class="{
+                                                            'bg-amber-500/20 text-amber-300 border border-amber-500/40': ord.deliveryStatus === 'Processing',
+                                                            'bg-blue-500/20 text-blue-300 border border-blue-500/40': ord.deliveryStatus === 'Ready for Pickup',
+                                                            'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40': ord.deliveryStatus === 'Delivered'
+                                                        }" class="text-xs px-2.5 py-1 rounded-lg font-bold inline-block" x-text="ord.deliveryStatus"></span>
+                                                    </div>
+                                                    <div class="flex justify-end gap-1.5">
+                                                        <template x-if="ord.deliveryStatus !== 'Ready for Pickup' && ord.deliveryStatus !== 'Delivered'">
+                                                            <button @click="updateOrderStatus(ord, 'Ready for Pickup')"
+                                                                class="bg-blue-600/30 hover:bg-blue-600 text-blue-300 hover:text-white font-bold text-xs px-2.5 py-1 rounded-lg border border-blue-500/40 transition">
+                                                                <i class="fa-solid fa-box mr-1"></i> Ready
+                                                            </button>
+                                                        </template>
+                                                        <template x-if="ord.deliveryStatus !== 'Delivered'">
+                                                            <button @click="updateOrderStatus(ord, 'Delivered')"
+                                                                class="bg-emerald-600/30 hover:bg-emerald-600 text-emerald-300 hover:text-white font-bold text-xs px-2.5 py-1 rounded-lg border border-emerald-500/40 transition">
+                                                                <i class="fa-solid fa-check mr-1"></i> Delivered
+                                                            </button>
+                                                        </template>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </template>
+                                        <template x-if="filteredAdminOrders().length === 0">
+                                            <tr>
+                                                <td colspan="5" class="text-center py-10 text-gray-500 text-sm">
+                                                    <i class="fa-solid fa-box-open text-2xl mb-2 block"></i>
+                                                    No online store orders match your search or filter.
+                                                </td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Member Directory Table with Plan & Attendance -->
-                    <div class="bg-gray-800 rounded-3xl border border-gray-700 p-6 shadow-2xl mb-8">
+                    <!-- ==================== ADMIN MODULE 3: ADD MEMBER ==================== -->
+                    <div x-show="adminTab === 'add_member'" class="max-w-2xl mx-auto">
+                        <div class="bg-gray-800 rounded-3xl border border-gray-700 p-6 sm:p-8 shadow-2xl space-y-5">
+                            <div>
+                                <h3 class="text-2xl font-black text-white flex items-center gap-2.5">
+                                    <i class="fa-solid fa-user-plus text-orange-500"></i> Enroll New Gym Member
+                                </h3>
+                                <p class="text-xs text-gray-400 mt-1">Creates an active member profile and turnstile pass immediately in Supabase.</p>
+                            </div>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-300 mb-1">Full Name *</label>
+                                    <input type="text" x-model="newMemberForm.name" placeholder="e.g. Anirudh Ramesh"
+                                        class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-orange-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-300 mb-1">Mobile Number</label>
+                                    <input type="tel" x-model="newMemberForm.phone" placeholder="e.g. 9840199882"
+                                        class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-orange-500">
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-gray-300 mb-1">Club Branch</label>
+                                        <select x-model="newMemberForm.branch"
+                                            class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 py-3 text-white text-xs focus:outline-none focus:border-orange-500">
+                                            <option value="Anna Nagar, Chennai">Anna Nagar, Chennai</option>
+                                            <option value="T. Nagar, Chennai">T. Nagar, Chennai</option>
+                                            <option value="Indiranagar, BLR">Indiranagar, BLR</option>
+                                            <option value="Koramangala, BLR">Koramangala, BLR</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-gray-300 mb-1">Membership Plan</label>
+                                        <select x-model="newMemberForm.plan"
+                                            class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 py-3 text-white text-xs focus:outline-none focus:border-orange-500">
+                                            <option value="PRO+ VIP (Annual)">PRO+ VIP (Annual)</option>
+                                            <option value="PRO (Quarterly)">PRO (Quarterly)</option>
+                                            <option value="Normal (Gym Only)">Normal (Gym Only)</option>
+                                            <option value="Normal (Both Gym + Classes)">Normal (Both)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-gray-300 mb-1">Assigned Coach</label>
+                                        <select x-model="newMemberForm.coach"
+                                            class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 py-3 text-white text-xs focus:outline-none focus:border-orange-500">
+                                            <template x-for="tr in trainers" :key="tr.id">
+                                                <option :value="tr.name" x-text="tr.name"></option>
+                                            </template>
+                                            <option value="General Floor">General Floor</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-gray-300 mb-1">Initial Attendance (Days)</label>
+                                        <input type="number" min="0" max="30" x-model.number="newMemberForm.attendanceCount" placeholder="18"
+                                            class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3 py-3 text-white text-sm focus:outline-none focus:border-orange-500">
+                                    </div>
+                                </div>
+                                <button @click="saveNewMember()"
+                                    class="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold py-3.5 rounded-xl transition text-sm shadow-lg">
+                                    <i class="fa-solid fa-check-circle mr-1.5"></i> Save & Issue Turnstile Pass
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ==================== ADMIN MODULE 4: VIEW MEMBERS ==================== -->
+                    <div x-show="adminTab === 'view_members'" class="bg-gray-800 rounded-3xl border border-gray-700 p-6 shadow-2xl">
                         <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
                             <div>
                                 <h3 class="text-xl font-bold text-white flex items-center gap-2">
-                                    <i class="fa-solid fa-users text-orange-500"></i> Member Plan &
-                                    Attendance Roster
+                                    <i class="fa-solid fa-users text-orange-500"></i> Member Plan & Attendance Roster
                                 </h3>
-                                <p class="text-xs text-gray-400 mt-0.5">Real-time attendance logs,
-                                    active membership tier, assigned coaches, and turnstile check-ins.
-                                </p>
+                                <p class="text-xs text-gray-400 mt-0.5">Approve pending plans, log +1 attendance, or export roster CSV.</p>
                             </div>
-
-                            <!-- Search & Filter Controls -->
                             <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
                                 <div class="relative flex-grow sm:flex-grow-0">
                                     <i class="fa-solid fa-search absolute left-3 top-2.5 text-gray-400 text-xs"></i>
@@ -2051,10 +2578,13 @@
                                     <option value="pro">PRO</option>
                                     <option value="normal">Normal</option>
                                 </select>
+                                <button @click="adminTab = 'add_member'"
+                                    class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition flex items-center gap-1.5">
+                                    <i class="fa-solid fa-user-plus"></i> Add Member
+                                </button>
                             </div>
                         </div>
 
-                        <!-- Table -->
                         <div class="overflow-x-auto">
                             <table class="w-full text-left text-sm text-gray-300">
                                 <thead class="text-xs uppercase bg-gray-900/90 text-gray-400 border-b border-gray-700">
@@ -2071,28 +2601,20 @@
                                 <tbody class="divide-y divide-gray-700/60">
                                     <template x-for="m in filteredAdminMembers()" :key="m.id">
                                         <tr class="hover:bg-gray-700/60 transition">
-                                            <!-- Member Info -->
                                             <td class="p-3.5 font-bold text-white flex items-center gap-2.5">
                                                 <div class="w-9 h-9 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center text-xs font-black border border-orange-500/30"
                                                     x-text="m.initials"></div>
                                                 <div>
-                                                    <div class="text-white font-bold" x-text="m.name">
-                                                    </div>
-                                                    <div class="text-[10px] text-gray-500 font-mono"
-                                                        x-text="m.memberId + ' • ' + (m.phone || '98401XXXXX')">
-                                                    </div>
+                                                    <div class="text-white font-bold" x-text="m.name"></div>
+                                                    <div class="text-[10px] text-gray-500 font-mono" x-text="m.memberId + ' • ' + (m.phone || '98401XXXXX')"></div>
                                                 </div>
                                             </td>
-
-                                            <!-- Location -->
                                             <td class="p-3.5 text-xs text-gray-300">
                                                 <div class="flex items-center gap-1">
                                                     <i class="fa-solid fa-location-dot text-orange-400 text-[10px]"></i>
                                                     <span x-text="m.location"></span>
                                                 </div>
                                             </td>
-
-                                            <!-- Membership Plan -->
                                             <td class="p-3.5">
                                                 <div>
                                                     <span :class="{
@@ -2101,73 +2623,49 @@
                                                         'bg-orange-500/20 text-orange-300 border border-orange-500/30': m.status !== 'Pending Approval' && (m.plan === 'PRO' || (m.plan.includes('PRO') && !m.plan.includes('PRO+'))),
                                                         'bg-blue-500/20 text-blue-300 border border-blue-500/30': m.status !== 'Pending Approval' && m.plan.includes('Normal'),
                                                         'bg-gray-700/60 text-gray-300 border border-gray-600': m.status !== 'Pending Approval' && !m.plan.includes('PRO') && !m.plan.includes('Normal')
-                                                    }" class="text-xs px-2.5 py-1 rounded-lg font-bold inline-block"
-                                                        x-text="m.plan"></span>
+                                                    }" class="text-xs px-2.5 py-1 rounded-lg font-bold inline-block" x-text="m.plan"></span>
                                                     <div class="text-[10px] text-gray-400 mt-1"
-                                                        x-text="m.status === 'Pending Approval' ? '⏳ Awaiting Approval' : ('Valid till ' + (m.validTill || '31 Dec 2026'))">
-                                                    </div>
+                                                        x-text="m.status === 'Pending Approval' ? '⏳ Awaiting Approval' : ('Valid till ' + (m.validTill || '31 Dec 2026'))"></div>
                                                 </div>
                                             </td>
-
-                                            <!-- Attendance Metric with Progress Bar -->
                                             <td class="p-3.5">
                                                 <div>
-                                                    <div
-                                                        class="flex items-center justify-between text-xs font-bold text-white mb-1">
+                                                    <div class="flex items-center justify-between text-xs font-bold text-white mb-1">
                                                         <span x-text="m.attendanceCount + ' / 30 Days'"></span>
-                                                        <span class="text-[11px] text-emerald-400 font-extrabold"
-                                                            x-text="Math.round((m.attendanceCount / 30) * 100) + '%'"></span>
+                                                        <span class="text-[11px] text-emerald-400 font-extrabold" x-text="Math.round((m.attendanceCount / 30) * 100) + '%'"></span>
                                                     </div>
-                                                    <div
-                                                        class="w-28 bg-gray-900 h-2 rounded-full overflow-hidden border border-gray-700">
+                                                    <div class="w-28 bg-gray-900 h-2 rounded-full overflow-hidden border border-gray-700">
                                                         <div class="bg-gradient-to-r from-orange-500 to-emerald-400 h-full rounded-full transition-all duration-300"
-                                                            :style="'width: ' + Math.min(100, Math.round((m.attendanceCount / 30) * 100)) + '%'">
-                                                        </div>
+                                                            :style="'width: ' + Math.min(100, Math.round((m.attendanceCount / 30) * 100)) + '%'"></div>
                                                     </div>
                                                 </div>
                                             </td>
-
-                                            <!-- Streak & Last Seen -->
                                             <td class="p-3.5">
-                                                <div
-                                                    class="flex items-center gap-1 text-xs text-amber-400 font-bold mb-0.5">
+                                                <div class="flex items-center gap-1 text-xs text-amber-400 font-bold mb-0.5">
                                                     <i class="fa-solid fa-fire text-orange-500"></i>
                                                     <span x-text="m.streak + ' streak'"></span>
                                                 </div>
-                                                <div class="text-[10px] text-gray-400"
-                                                    x-text="'Last: ' + (m.lastCheckIn || 'Today, 07:15 AM')">
-                                                </div>
+                                                <div class="text-[10px] text-gray-400" x-text="'Last: ' + (m.lastCheckIn || 'Today, 07:15 AM')"></div>
                                             </td>
-
-                                            <!-- Coach -->
-                                            <td class="p-3.5 text-xs text-gray-300" x-text="m.coach">
-                                            </td>
-
-                                            <!-- Actions: +1 Attendance, WhatsApp, Delete -->
+                                            <td class="p-3.5 text-xs text-gray-300" x-text="m.coach"></td>
                                             <td class="p-3.5 text-right whitespace-nowrap">
                                                 <template x-if="m.status === 'Pending Approval'">
-                                                    <button @click="acceptMember(m)"
-                                                        title="Accept Member & Activate Plan"
+                                                    <button @click="acceptMember(m)" title="Accept Member & Activate Plan"
                                                         class="bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-600 hover:to-green-700 text-white font-extrabold text-xs px-3 py-1.5 rounded-lg border border-emerald-400 shadow-md shadow-emerald-500/20 mr-1.5 transition inline-flex items-center gap-1.5 animate-bounce">
-                                                        <i class="fa-solid fa-circle-check text-xs"></i>
-                                                        Accept Member
+                                                        <i class="fa-solid fa-circle-check text-xs"></i> Accept Member
                                                     </button>
                                                 </template>
                                                 <template x-if="m.status !== 'Pending Approval'">
-                                                    <button @click="logMemberAttendance(m)"
-                                                        title="Log +1 Day Attendance"
+                                                    <button @click="logMemberAttendance(m)" title="Log +1 Day Attendance"
                                                         class="bg-emerald-600/30 hover:bg-emerald-600 text-emerald-300 hover:text-white font-bold text-xs px-2.5 py-1.5 rounded-lg border border-emerald-500/40 mr-1.5 transition">
-                                                        <i class="fa-solid fa-calendar-check mr-1"></i>
-                                                        +1 Day
+                                                        <i class="fa-solid fa-calendar-check mr-1"></i> +1 Day
                                                     </button>
                                                 </template>
-                                                <button @click="pingMember(m)"
-                                                    :aria-label="'Message ' + m.name + ' on WhatsApp'"
+                                                <button @click="pingMember(m)" :aria-label="'Message ' + m.name + ' on WhatsApp'"
                                                     class="text-orange-400 hover:text-orange-300 font-bold text-xs bg-gray-900 px-2.5 py-1.5 rounded-lg border border-gray-700 mr-1.5">
                                                     <i class="fa-brands fa-whatsapp"></i>
                                                 </button>
-                                                <button @click="deleteMember(m.id)"
-                                                    :aria-label="'Delete member ' + m.name"
+                                                <button @click="deleteMember(m.id)" :aria-label="'Delete member ' + m.name"
                                                     class="text-red-400 hover:text-red-300 text-xs bg-gray-900 px-2.5 py-1.5 rounded-lg border border-gray-700">
                                                     <i class="fa-solid fa-trash"></i>
                                                 </button>
@@ -2179,304 +2677,290 @@
                         </div>
                     </div>
 
-                    <!-- Online Store Orders Section -->
-                    <div class="bg-gray-800 rounded-3xl border border-gray-700 p-6 shadow-2xl mb-8">
-                        <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
-                            <div>
-                                <div class="flex items-center gap-3">
+                    <!-- ==================== ADMIN MODULE 5: TRAINERS, CLASS SCHEDULES & BOOKING APPROVALS ==================== -->
+                    <div x-show="adminTab === 'trainers'" class="space-y-8">
+                        <!-- Booking Approvals -->
+                        <div class="bg-gray-800 rounded-3xl border border-gray-700 p-6 shadow-2xl">
+                            <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+                                <div>
                                     <h3 class="text-xl font-bold text-white flex items-center gap-2">
-                                        <i class="fa-solid fa-boxes-packing text-orange-500"></i> Online
-                                        Store Orders
+                                        <i class="fa-solid fa-calendar-check text-amber-400"></i> Member Trainer & Class Booking Approvals
                                     </h3>
-                                    <span
-                                        class="bg-orange-500/20 text-orange-400 text-xs px-2.5 py-0.5 rounded-full font-bold border border-orange-500/30"
-                                        x-text="(adminOrders || []).length + ' Orders'"></span>
-                                    <span
-                                        class="bg-emerald-500/20 text-emerald-400 text-xs px-2.5 py-0.5 rounded-full font-bold border border-emerald-500/30"
-                                        x-text="'₹' + totalAdminStoreRevenue().toLocaleString('en-IN') + ' Revenue'"></span>
+                                    <p class="text-xs text-gray-400 mt-0.5">Approve or reject incoming session & class reservations from members.</p>
                                 </div>
-                                <p class="text-xs text-gray-400 mt-1">Manage customer supplement, gear,
-                                    and apparel orders with itemized product details and pickup
-                                    fulfillment.</p>
+                                <span class="text-xs bg-amber-500/20 text-amber-300 border border-amber-500/30 px-3 py-1 rounded-full font-bold"
+                                    x-text="(adminBookings || []).filter(b => b.status === 'Pending').length + ' Pending'"></span>
                             </div>
-
-                            <!-- Search & Filter Controls -->
-                            <div class="flex flex-wrap items-center gap-3 w-full lg:w-auto">
-                                <div class="relative flex-grow sm:flex-grow-0">
-                                    <i class="fa-solid fa-search absolute left-3 top-2.5 text-gray-400 text-xs"></i>
-                                    <input type="text" x-model="adminOrderSearch"
-                                        placeholder="Search customer, ID, phone..."
-                                        class="bg-gray-900 border border-gray-700 text-white text-xs pl-8 pr-3 py-2 rounded-xl focus:outline-none focus:border-orange-500 w-full sm:w-56">
-                                </div>
-                                <select x-model="adminOrderStatusFilter"
-                                    class="bg-gray-900 border border-gray-700 text-white text-xs px-3 py-2 rounded-xl focus:outline-none focus:border-orange-500">
-                                    <option value="all">All Statuses</option>
-                                    <option value="Processing">Processing</option>
-                                    <option value="Ready for Pickup">Ready for Pickup</option>
-                                    <option value="Delivered">Delivered</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <!-- Orders Table -->
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left text-sm text-gray-300">
-                                <thead class="text-xs uppercase bg-gray-900/90 text-gray-400 border-b border-gray-700">
-                                    <tr>
-                                        <th class="p-3.5">Order & Invoice ID</th>
-                                        <th class="p-3.5">Customer Details</th>
-                                        <th class="p-3.5">Purchased Products</th>
-                                        <th class="p-3.5">Amount & Payment</th>
-                                        <th class="p-3.5 text-right">Fulfillment Status & Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-gray-700/60">
-                                    <template x-for="ord in filteredAdminOrders()" :key="ord.orderId">
-                                        <tr class="hover:bg-gray-700/60 transition">
-                                            <!-- Order & Invoice ID -->
-                                            <td class="p-3.5 align-top">
-                                                <div class="font-bold text-white font-mono text-sm"
-                                                    x-text="ord.orderId"></div>
-                                                <div class="text-[11px] text-orange-400 font-mono mt-0.5"
-                                                    x-text="ord.invoiceNo"></div>
-                                                <div class="text-[10px] text-gray-400 mt-1 flex items-center gap-1">
-                                                    <i class="fa-regular fa-clock text-[9px]"></i>
-                                                    <span x-text="ord.orderDate"></span>
-                                                </div>
-                                            </td>
-
-                                            <!-- Customer Details -->
-                                            <td class="p-3.5 align-top">
-                                                <div class="font-bold text-white" x-text="ord.customerName"></div>
-                                                <div class="text-xs text-gray-400 font-mono mt-0.5"
-                                                    x-text="ord.customerPhone"></div>
-                                                <div class="text-[11px] text-gray-400 mt-1">
-                                                    <span class="text-gray-500">Member ID:</span> <span
-                                                        class="font-mono text-gray-300" x-text="ord.memberId"></span>
-                                                </div>
-                                                <div class="text-[10px] text-amber-400 flex items-center gap-1 mt-0.5">
-                                                    <i class="fa-solid fa-location-dot text-[9px]"></i>
-                                                    <span x-text="ord.branch"></span>
-                                                </div>
-                                            </td>
-
-                                            <!-- Purchased Products -->
-                                            <td class="p-3.5 align-top">
-                                                <div class="space-y-2 max-w-sm">
-                                                    <template x-for="(prod, pIdx) in ord.items" :key="pIdx">
-                                                        <div
-                                                            class="flex items-start gap-2 bg-gray-900/70 p-2 rounded-xl border border-gray-700 text-xs">
-                                                            <template x-if="prod.image">
-                                                                <img :src="prod.image" :alt="prod.name"
-                                                                    @error="onImgError($event)"
-                                                                    class="w-8 h-8 rounded-lg object-cover border border-gray-700 flex-shrink-0">
-                                                            </template>
-                                                            <div class="flex-grow">
-                                                                <div class="font-semibold text-gray-200 leading-tight"
-                                                                    x-text="prod.name"></div>
-                                                                <div class="flex items-center gap-1.5 mt-1 flex-wrap">
-                                                                    <span class="text-orange-400 font-bold"
-                                                                        x-text="'₹' + (prod.price || 0).toLocaleString('en-IN') + ((prod.quantity || 1) > 1 ? ' × ' + prod.quantity : '')"></span>
-                                                                    <template x-if="prod.selectedSize">
-                                                                        <span
-                                                                            class="bg-gray-800 text-gray-300 border border-gray-700 px-1.5 py-0.2 rounded text-[10px] font-bold"
-                                                                            x-text="'Size: ' + prod.selectedSize"></span>
-                                                                    </template>
-                                                                    <template x-if="prod.selectedColor">
-                                                                        <span
-                                                                            class="bg-gray-800 text-gray-300 border border-gray-700 px-1.5 py-0.2 rounded text-[10px]"
-                                                                            x-text="'Color: ' + prod.selectedColor"></span>
-                                                                    </template>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </template>
-                                                </div>
-                                            </td>
-
-                                            <!-- Amount & Payment -->
-                                            <td class="p-3.5 align-top whitespace-nowrap">
-                                                <div class="text-base font-black text-white"
-                                                    x-text="'₹' + (ord.totalAmount || 0).toLocaleString('en-IN')">
-                                                </div>
-                                                <div class="inline-block mt-1 bg-gray-900 border border-gray-700 px-2 py-0.5 rounded text-[11px] text-gray-300 font-semibold"
-                                                    x-text="ord.paymentMethod"></div>
-                                            </td>
-
-                                            <!-- Fulfillment Status & Actions -->
-                                            <td class="p-3.5 align-top text-right whitespace-nowrap">
-                                                <div class="mb-2">
-                                                    <span :class="{
-                                                        'bg-amber-500/20 text-amber-300 border border-amber-500/40': ord.deliveryStatus === 'Processing',
-                                                        'bg-blue-500/20 text-blue-300 border border-blue-500/40': ord.deliveryStatus === 'Ready for Pickup',
-                                                        'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40': ord.deliveryStatus === 'Delivered'
-                                                    }" class="text-xs px-2.5 py-1 rounded-lg font-bold inline-block"
-                                                        x-text="ord.deliveryStatus"></span>
-                                                </div>
-                                                <div class="flex justify-end gap-1.5">
-                                                    <template
-                                                        x-if="ord.deliveryStatus !== 'Ready for Pickup' && ord.deliveryStatus !== 'Delivered'">
-                                                        <button @click="updateOrderStatus(ord, 'Ready for Pickup')"
-                                                            class="bg-blue-600/30 hover:bg-blue-600 text-blue-300 hover:text-white font-bold text-xs px-2.5 py-1 rounded-lg border border-blue-500/40 transition">
-                                                            <i class="fa-solid fa-box mr-1"></i> Ready
-                                                        </button>
-                                                    </template>
-                                                    <template x-if="ord.deliveryStatus !== 'Delivered'">
-                                                        <button @click="updateOrderStatus(ord, 'Delivered')"
-                                                            class="bg-emerald-600/30 hover:bg-emerald-600 text-emerald-300 hover:text-white font-bold text-xs px-2.5 py-1 rounded-lg border border-emerald-500/40 transition">
-                                                            <i class="fa-solid fa-check mr-1"></i>
-                                                            Delivered
-                                                        </button>
-                                                    </template>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    </template>
-                                    <template x-if="filteredAdminOrders().length === 0">
-                                        <tr>
-                                            <td colspan="5" class="text-center py-10 text-gray-500 text-sm">
-                                                <i class="fa-solid fa-box-open text-2xl mb-2 block"></i>
-                                                No online store orders match your search or filter.
-                                            </td>
-                                        </tr>
-                                    </template>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-
-                    <!-- ==================== ADMIN PRODUCT MANAGEMENT MODULE ==================== -->
-                    <div class="bg-gray-800 rounded-3xl border border-gray-700 p-5 sm:p-6 shadow-2xl mb-8">
-                        <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
-                            <div>
-                                <div class="flex items-center gap-2.5 flex-wrap">
-                                    <h3 class="text-xl font-bold text-white flex items-center gap-2">
-                                        <i class="fa-solid fa-boxes-stacked text-orange-500"></i> Manage Products
-                                    </h3>
-                                    <span
-                                        class="text-[11px] bg-orange-500/20 text-orange-300 border border-orange-500/30 font-bold px-2.5 py-0.5 rounded-full"
-                                        x-text="products.length + ' Products Live'"></span>
-                                </div>
-                                <p class="text-xs text-gray-400 mt-0.5">Add, edit, or delete store products in
-                                    Supabase. Changes sync straight to the User Storefront.</p>
-                            </div>
-
-                            <!-- Search, Category Filter & Add Product -->
-                            <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
-                                <div class="relative flex-grow sm:flex-grow-0">
-                                    <i class="fa-solid fa-search absolute left-3 top-2.5 text-gray-400 text-xs"></i>
-                                    <input type="text" x-model="adminProductSearch"
-                                        placeholder="Search products..."
-                                        class="bg-gray-900 border border-gray-700 text-white text-xs pl-8 pr-3 py-2 rounded-xl focus:outline-none focus:border-orange-500 w-full sm:w-48">
-                                </div>
-                                <select x-model="adminProductCategoryFilter"
-                                    class="bg-gray-900 border border-gray-700 text-white text-xs px-3 py-2 rounded-xl focus:outline-none focus:border-orange-500">
-                                    <option value="all">All Categories</option>
-                                    <template x-for="cat in availableStoreCategories()" :key="cat">
-                                        <option :value="cat" x-text="cat"></option>
-                                    </template>
-                                </select>
-                                <button @click="openAddProductModal()"
-                                    class="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-lg flex items-center gap-1.5 whitespace-nowrap">
-                                    <i class="fa-solid fa-plus"></i> Add New Product
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Loading State -->
-                        <template x-if="productsLoading">
-                            <div class="text-center py-8 text-gray-400 text-xs">
-                                <i class="fa-solid fa-spinner fa-spin text-orange-500 mr-1.5"></i> Syncing products from Supabase...
-                            </div>
-                        </template>
-
-                        <!-- Product Management Grid -->
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <template x-for="prod in filteredAdminProducts()" :key="prod.id">
-                                <div
-                                    class="bg-gray-900/90 border border-gray-700/80 rounded-2xl p-4 flex flex-col sm:flex-row gap-3.5 justify-between items-start sm:items-center hover:border-orange-500/60 transition">
-                                    <div class="flex items-start gap-3.5 min-w-0 flex-1">
-                                        <img :src="prod.image || prod.image_url" @error="onImgError($event)"
-                                            :alt="prod.name"
-                                            class="w-16 h-16 rounded-xl object-cover border border-gray-700 bg-gray-800 flex-shrink-0">
-                                        <div class="min-w-0 flex-1">
-                                            <div class="flex items-center gap-1.5 flex-wrap mb-1">
-                                                <span
-                                                    class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-orange-500/15 text-orange-400 border border-orange-500/30"
-                                                    x-text="prod.categoryTitle || prod.category"></span>
-                                                <button type="button" @click="toggleProductStock(prod)"
-                                                    :title="'Toggle availability for ' + prod.name"
-                                                    :class="prod.inStock === false ? 'bg-red-500/15 text-red-300 border-red-500/30' : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'"
-                                                    class="text-[10px] font-bold px-2 py-0.5 rounded border transition">
-                                                    <span x-text="prod.inStock === false ? 'Out of Stock' : 'In Stock'"></span>
-                                                </button>
+                            <div class="space-y-3">
+                                <template x-for="bk in adminBookings" :key="bk.id">
+                                    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                                        <div>
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                <span class="font-bold text-white text-sm" x-text="bk.memberName"></span>
+                                                <span class="text-xs text-gray-400 font-mono" x-text="bk.userId"></span>
+                                                <span :class="{
+                                                    'bg-amber-500/20 text-amber-300 border-amber-500/40': bk.status === 'Pending',
+                                                    'bg-emerald-500/20 text-emerald-300 border-emerald-500/40': bk.status === 'Approved',
+                                                    'bg-red-500/20 text-red-300 border-red-500/40': bk.status === 'Rejected'
+                                                }" class="text-[10px] font-bold px-2 py-0.5 rounded-full border" x-text="bk.status"></span>
                                             </div>
-                                            <div class="font-bold text-white text-sm leading-snug truncate"
-                                                x-text="prod.name"></div>
-                                            <div class="flex items-baseline gap-2 mt-0.5">
-                                                <span class="text-sm font-black text-amber-400"
-                                                    x-text="'₹' + (prod.price || 0).toLocaleString('en-IN')"></span>
-                                                <template x-if="prod.mrp && prod.mrp > prod.price">
-                                                    <span class="text-[11px] text-gray-500 line-through"
-                                                        x-text="'₹' + prod.mrp.toLocaleString('en-IN')"></span>
-                                                </template>
-                                            </div>
-                                            <p class="text-[11px] text-gray-400 mt-1 line-clamp-2"
-                                                x-text="prod.description || prod.desc"></p>
+                                            <div class="text-xs text-orange-400 font-semibold mt-1" x-text="bk.title"></div>
+                                            <div class="text-[11px] text-gray-400" x-text="'Coach: ' + (bk.trainerName || bk.coach) + ' • ' + bk.date + ' • ' + bk.time"></div>
+                                        </div>
+                                        <div class="flex gap-2 flex-shrink-0">
+                                            <button x-show="bk.status !== 'Approved'" @click="updateBookingStatus(bk, 'Approved')"
+                                                class="bg-emerald-600/30 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                                <i class="fa-solid fa-check mr-1"></i> Approve
+                                            </button>
+                                            <button x-show="bk.status !== 'Rejected'" @click="updateBookingStatus(bk, 'Rejected')"
+                                                class="bg-red-950/70 hover:bg-red-600 text-red-300 hover:text-white border border-red-700/60 text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                                <i class="fa-solid fa-xmark mr-1"></i> Reject
+                                            </button>
                                         </div>
                                     </div>
-                                    <div class="flex sm:flex-col gap-2 w-full sm:w-auto flex-shrink-0">
-                                        <button type="button" @click="openEditProductModal(prod)"
-                                            class="flex-1 sm:flex-none bg-gray-800 hover:bg-orange-500 text-gray-200 hover:text-white border border-gray-700 font-bold text-xs px-3 py-1.5 rounded-lg transition flex items-center justify-center gap-1.5">
-                                            <i class="fa-solid fa-pen-to-square"></i> Edit
-                                        </button>
-                                        <button type="button" @click="deleteProduct(prod)"
-                                            :disabled="deletingProductId === prod.id"
-                                            class="flex-1 sm:flex-none bg-red-950/70 hover:bg-red-600 text-red-300 hover:text-white border border-red-800/70 font-bold text-xs px-3 py-1.5 rounded-lg transition flex items-center justify-center gap-1.5 disabled:opacity-50">
-                                            <i :class="deletingProductId === prod.id ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-trash'"></i>
-                                            <span x-text="deletingProductId === prod.id ? 'Deleting...' : 'Delete'"></span>
-                                        </button>
+                                </template>
+                                <template x-if="(adminBookings || []).length === 0">
+                                    <div class="text-center py-6 text-gray-500 text-sm">No incoming member bookings yet.</div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- Trainers CRUD -->
+                        <div class="bg-gray-800 rounded-3xl border border-gray-700 p-6 shadow-2xl">
+                            <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+                                <div>
+                                    <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                                        <i class="fa-solid fa-user-tie text-orange-500"></i> Manage Personal Trainers
+                                    </h3>
+                                    <p class="text-xs text-gray-400 mt-0.5">Add or edit coaches with Supabase Storage photo upload.</p>
+                                </div>
+                                <button @click="showTrainerForm ? (showTrainerForm = false, editingTrainerId = null) : openAddTrainerForm()"
+                                    class="bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-lg flex items-center gap-1.5">
+                                    <i :class="showTrainerForm ? 'fa-solid fa-xmark' : 'fa-solid fa-plus'"></i>
+                                    <span x-text="showTrainerForm ? 'Close Form' : 'Add Trainer'"></span>
+                                </button>
+                            </div>
+
+                            <form x-show="showTrainerForm" x-transition @submit.prevent="saveTrainer()"
+                                class="mb-6 bg-gray-900 border border-orange-500/40 rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                                <input type="text" x-model="trainerForm.name" required placeholder="Trainer Name *"
+                                    class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                <input type="text" x-model="trainerForm.specialty" required placeholder="Specialty / Role *"
+                                    class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                <input type="text" x-model="trainerForm.availability" placeholder="Availability (e.g. Mon–Sat 6 AM - 9 PM)"
+                                    class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                <input type="text" x-model="trainerForm.experience" placeholder="Experience (e.g. 6+ Years Exp)"
+                                    class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                <textarea rows="2" x-model="trainerForm.bio" placeholder="Coach bio & certifications..."
+                                    class="sm:col-span-2 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2 text-white text-sm focus:outline-none focus:border-orange-500"></textarea>
+                                <div class="sm:col-span-2 flex flex-col sm:flex-row gap-2.5 items-start sm:items-center">
+                                    <label class="cursor-pointer bg-orange-500/20 border border-orange-500/40 text-orange-300 text-xs font-bold px-3 py-2 rounded-xl inline-flex items-center gap-1.5 flex-shrink-0">
+                                        <i :class="uploadingTrainerPhoto ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-cloud-arrow-up'"></i>
+                                        <span x-text="uploadingTrainerPhoto ? 'Uploading...' : 'Upload Photo'"></span>
+                                        <input type="file" accept="image/*" class="hidden" @change="handleTrainerPhotoUpload($event)">
+                                    </label>
+                                    <input type="text" x-model="trainerForm.photoUrl" placeholder="Or paste trainer photo URL..."
+                                        class="w-full flex-1 bg-gray-800 border border-gray-700 rounded-xl px-3.5 py-2 text-white text-xs focus:outline-none focus:border-orange-500">
+                                    <img x-show="trainerForm.photoUrl" :src="trainerForm.photoUrl" @error="onImgError($event)"
+                                        class="w-12 h-12 rounded-xl object-cover border border-gray-700 flex-shrink-0">
+                                </div>
+                                <div class="sm:col-span-2 flex justify-end gap-2">
+                                    <button type="submit" :disabled="savingTrainer || uploadingTrainerPhoto"
+                                        class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-5 py-2.5 rounded-xl text-xs transition flex items-center gap-1.5 disabled:opacity-50">
+                                        <i x-show="savingTrainer" class="fa-solid fa-spinner fa-spin"></i>
+                                        <span x-text="editingTrainerId ? 'Update Trainer' : 'Save Trainer'"></span>
+                                    </button>
+                                </div>
+                            </form>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                <template x-for="tr in trainers" :key="tr.id">
+                                    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-4 flex flex-col justify-between gap-3">
+                                        <div class="flex items-start gap-3">
+                                            <img :src="tr.image || tr.photoUrl" @error="onImgError($event)" :alt="tr.name"
+                                                class="w-14 h-14 rounded-xl object-cover border border-orange-500/40 flex-shrink-0">
+                                            <div class="min-w-0">
+                                                <div class="font-bold text-white text-sm truncate" x-text="tr.name"></div>
+                                                <div class="text-[11px] text-orange-400 font-semibold truncate" x-text="tr.specialty || tr.role"></div>
+                                                <div class="text-[10px] text-emerald-400 mt-0.5" x-text="tr.availability"></div>
+                                            </div>
+                                        </div>
+                                        <div class="flex gap-2">
+                                            <button @click="openEditTrainerForm(tr)"
+                                                class="flex-1 bg-gray-800 hover:bg-orange-500 text-gray-200 hover:text-white text-xs font-bold py-1.5 rounded-lg border border-gray-700 transition">Edit</button>
+                                            <button @click="deleteTrainer(tr)"
+                                                class="bg-red-950/70 hover:bg-red-600 text-red-300 hover:text-white text-xs font-bold px-3 py-1.5 rounded-lg border border-red-800/70 transition"><i class="fa-solid fa-trash"></i></button>
+                                        </div>
                                     </div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- Weekly Class Schedules CRUD -->
+                        <div class="bg-gray-800 rounded-3xl border border-gray-700 p-6 shadow-2xl">
+                            <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+                                <div>
+                                    <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                                        <i class="fa-solid fa-calendar-week text-orange-500"></i> Weekly Class Schedules
+                                    </h3>
+                                    <p class="text-xs text-gray-400 mt-0.5">Link group classes to coaches with live spot capacity.</p>
                                 </div>
-                            </template>
-                            <template x-if="!productsLoading && filteredAdminProducts().length === 0">
-                                <div class="col-span-full text-center py-8 text-gray-500 text-sm">
-                                    No products match your search or category filter.
+                                <button @click="showScheduleForm ? (showScheduleForm = false, editingScheduleId = null) : openAddScheduleForm()"
+                                    class="bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-lg flex items-center gap-1.5">
+                                    <i :class="showScheduleForm ? 'fa-solid fa-xmark' : 'fa-solid fa-plus'"></i>
+                                    <span x-text="showScheduleForm ? 'Close Form' : 'Add Class Slot'"></span>
+                                </button>
+                            </div>
+
+                            <form x-show="showScheduleForm" x-transition @submit.prevent="saveSchedule()"
+                                class="mb-6 bg-gray-900 border border-orange-500/40 rounded-2xl p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                                <input type="text" x-model="scheduleForm.className" required placeholder="Class Name *"
+                                    class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                <select x-model="scheduleForm.trainerId"
+                                    class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                    <option value="">Select Coach</option>
+                                    <template x-for="tr in trainers" :key="tr.id">
+                                        <option :value="tr.id" x-text="tr.name"></option>
+                                    </template>
+                                </select>
+                                <input type="text" x-model="scheduleForm.category" placeholder="Category (e.g. Strength, Yoga)"
+                                    class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                <select x-model="scheduleForm.dayOfWeek"
+                                    class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                    <option value="today">Today</option>
+                                    <option value="tomorrow">Tomorrow</option>
+                                    <option value="weekend">Weekend</option>
+                                    <option value="Monday">Monday</option>
+                                    <option value="Tuesday">Tuesday</option>
+                                    <option value="Wednesday">Wednesday</option>
+                                    <option value="Thursday">Thursday</option>
+                                    <option value="Friday">Friday</option>
+                                    <option value="Saturday">Saturday</option>
+                                    <option value="Sunday">Sunday</option>
+                                </select>
+                                <input type="text" x-model="scheduleForm.timeSlot" required placeholder="Time Slot (e.g. 07:00 AM)"
+                                    class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                <input type="number" min="1" x-model.number="scheduleForm.maxCapacity" required placeholder="Max Capacity (e.g. 16)"
+                                    class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                <input type="text" x-model="scheduleForm.description" placeholder="Short class description..."
+                                    class="sm:col-span-2 lg:col-span-3 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                <div class="sm:col-span-2 lg:col-span-3 flex justify-end">
+                                    <button type="submit" :disabled="savingSchedule"
+                                        class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-5 py-2.5 rounded-xl text-xs transition flex items-center gap-1.5">
+                                        <i x-show="savingSchedule" class="fa-solid fa-spinner fa-spin"></i>
+                                        <span x-text="editingScheduleId ? 'Update Class Slot' : 'Save Class Slot'"></span>
+                                    </button>
                                 </div>
-                            </template>
+                            </form>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                                <template x-for="cs in adminClassSchedules" :key="cs.id">
+                                    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-4 flex justify-between items-center gap-3">
+                                        <div class="min-w-0">
+                                            <div class="font-bold text-white text-sm truncate" x-text="cs.className || cs.title"></div>
+                                            <div class="text-xs text-orange-400" x-text="(cs.dayOfWeek || cs.day) + ' • ' + (cs.timeSlot || cs.time) + ' • ' + (cs.trainerName || cs.trainer)"></div>
+                                            <div class="text-[11px] text-gray-400 mt-0.5" x-text="'Spots: ' + cs.spots + ' / ' + cs.totalSpots"></div>
+                                        </div>
+                                        <div class="flex gap-2 flex-shrink-0">
+                                            <button @click="openEditScheduleForm(cs)"
+                                                class="bg-gray-800 hover:bg-orange-500 text-gray-200 hover:text-white text-xs font-bold px-3 py-1.5 rounded-lg border border-gray-700 transition">Edit</button>
+                                            <button @click="deleteSchedule(cs)"
+                                                class="bg-red-950/70 hover:bg-red-600 text-red-300 hover:text-white text-xs font-bold px-3 py-1.5 rounded-lg border border-red-800/70 transition"><i class="fa-solid fa-trash"></i></button>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Inquiries Inbox -->
-                    <div class="bg-gray-800 rounded-3xl border border-gray-700 p-6 shadow-2xl">
-                        <h3 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
-                            <i class="fa-solid fa-inbox text-amber-400"></i> Membership & Club Enquiries
-                        </h3>
-                        <div class="space-y-3">
-                            <template x-for="(inq, idx) in inquiries" :key="idx">
-                                <div
-                                    class="bg-gray-900 p-4 rounded-2xl border border-gray-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-                                    <div>
-                                        <div class="font-bold text-white text-sm"
-                                            x-text="inq.name + ' (' + inq.phone + ')'"></div>
-                                        <p class="text-xs text-gray-300 mt-1" x-text="inq.message"></p>
-                                        <span class="text-[10px] text-gray-500" x-text="inq.time"></span>
-                                    </div>
-                                    <div class="flex gap-2">
-                                        <a :href="'https://wa.me/' + inq.phone" target="_blank"
-                                            class="bg-green-600 hover:bg-green-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg">WhatsApp
-                                            Reply</a>
-                                        <button @click="removeInquiry(idx)"
-                                            :aria-label="'Mark inquiry from ' + inq.name + ' as resolved'"
-                                            class="text-gray-400 hover:text-red-400 text-xs p-1.5"><i
-                                                class="fa-solid fa-check"></i></button>
-                                    </div>
+                    <!-- ==================== ADMIN MODULE 6: CLUB ALERTS & ENQUIRIES ==================== -->
+                    <div x-show="adminTab === 'alerts'" class="space-y-8">
+                        <!-- Club Alerts & Announcements Manager -->
+                        <div class="bg-gray-800 rounded-3xl border border-gray-700 p-6 shadow-2xl">
+                            <h3 class="text-xl font-bold text-white mb-1 flex items-center gap-2">
+                                <i class="fa-solid fa-bullhorn text-orange-500"></i> Club Alerts & Announcements
+                            </h3>
+                            <p class="text-xs text-gray-400 mb-5">Broadcast live announcements to all members' notification bell popovers.</p>
+
+                            <form @submit.prevent="postClubAlert()" class="bg-gray-900 border border-gray-800 rounded-2xl p-4 mb-6 space-y-3">
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                    <input type="text" x-model="alertForm.title" required placeholder="Alert Title (e.g. Holi Holiday Timings)"
+                                        class="sm:col-span-2 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                    <select x-model="alertForm.category"
+                                        class="bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                        <option value="Holiday Timings">Holiday Timings</option>
+                                        <option value="Maintenance">Maintenance</option>
+                                        <option value="New Equipment">New Equipment</option>
+                                        <option value="Special Event">Special Event</option>
+                                        <option value="General">General</option>
+                                    </select>
                                 </div>
-                            </template>
-                            <template x-if="inquiries.length === 0">
-                                <div class="text-center py-6 text-gray-500 text-sm">Inbox clear. No
-                                    pending inquiries!</div>
-                            </template>
+                                <div class="flex flex-col sm:flex-row gap-3">
+                                    <textarea rows="2" x-model="alertForm.message" required placeholder="Announcement message for all gym members..."
+                                        class="flex-1 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2 text-white text-sm focus:outline-none focus:border-orange-500"></textarea>
+                                    <button type="submit" :disabled="savingAlert"
+                                        class="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-6 py-2.5 rounded-xl text-xs transition shadow-lg whitespace-nowrap flex items-center justify-center gap-2">
+                                        <i :class="savingAlert ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-paper-plane'"></i>
+                                        <span x-text="savingAlert ? 'Posting...' : 'Broadcast Alert'"></span>
+                                    </button>
+                                </div>
+                            </form>
+
+                            <div class="space-y-3">
+                                <template x-for="al in adminAlerts" :key="al.id">
+                                    <div class="bg-gray-900 p-4 rounded-2xl border border-gray-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                                        <div class="min-w-0 flex-1">
+                                            <div class="flex items-center gap-2 flex-wrap">
+                                                <span class="font-bold text-white text-sm" x-text="al.title"></span>
+                                                <span class="text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-full font-bold" x-text="al.category"></span>
+                                                <span :class="al.isActive ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' : 'bg-gray-700 text-gray-400 border-gray-600'"
+                                                    class="text-[10px] px-2 py-0.5 rounded-full border font-bold"
+                                                    x-text="al.isActive ? 'Active (Live)' : 'Archived'"></span>
+                                            </div>
+                                            <p class="text-xs text-gray-300 mt-1" x-text="al.message"></p>
+                                            <span class="text-[10px] text-gray-500" x-text="al.time"></span>
+                                        </div>
+                                        <div class="flex gap-2 flex-shrink-0">
+                                            <button @click="toggleClubAlert(al)"
+                                                class="bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 text-xs font-bold px-3 py-1.5 rounded-lg transition"
+                                                x-text="al.isActive ? 'Archive' : 'Activate'"></button>
+                                            <button @click="deleteClubAlert(al)"
+                                                class="bg-red-950/70 hover:bg-red-600 text-red-300 hover:text-white border border-red-800/70 text-xs font-bold px-3 py-1.5 rounded-lg transition"><i class="fa-solid fa-trash"></i></button>
+                                        </div>
+                                    </div>
+                                </template>
+                                <template x-if="(adminAlerts || []).length === 0">
+                                    <div class="text-center py-6 text-gray-500 text-sm">No announcements posted yet.</div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <!-- Inquiries Inbox -->
+                        <div class="bg-gray-800 rounded-3xl border border-gray-700 p-6 shadow-2xl">
+                            <h3 class="text-xl font-bold text-white mb-4 flex items-center gap-2">
+                                <i class="fa-solid fa-inbox text-amber-400"></i> Membership & Club Enquiries
+                            </h3>
+                            <div class="space-y-3">
+                                <template x-for="(inq, idx) in inquiries" :key="inq.id || idx">
+                                    <div
+                                        class="bg-gray-900 p-4 rounded-2xl border border-gray-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                                        <div>
+                                            <div class="font-bold text-white text-sm" x-text="inq.name + ' (' + inq.phone + ')'"></div>
+                                            <p class="text-xs text-gray-300 mt-1" x-text="inq.message"></p>
+                                            <span class="text-[10px] text-gray-500" x-text="inq.time"></span>
+                                        </div>
+                                        <div class="flex gap-2">
+                                            <a :href="'https://wa.me/' + inq.phone" target="_blank"
+                                                class="bg-green-600 hover:bg-green-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg">WhatsApp Reply</a>
+                                            <button @click="removeInquiry(idx)" :aria-label="'Mark inquiry from ' + inq.name + ' as resolved'"
+                                                class="text-gray-400 hover:text-red-400 text-xs p-1.5"><i class="fa-solid fa-check"></i></button>
+                                        </div>
+                                    </div>
+                                </template>
+                                <template x-if="inquiries.length === 0">
+                                    <div class="text-center py-6 text-gray-500 text-sm">Inbox clear. No pending inquiries!</div>
+                                </template>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -2827,198 +3311,6 @@
         </div>
     </div>
 
-    <!-- ADD MEMBER MODAL (ADMIN ONLY) -->
-    <div x-show="showAddMemberModal" x-cloak @keydown.escape.window="showAddMemberModal = false" role="dialog"
-        aria-modal="true" aria-label="Enroll New Member"
-        class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" x-transition>
-        <div
-            class="bg-gray-900 border border-gray-700 rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto custom-scrollbar p-5 sm:p-8 space-y-4 relative shadow-2xl">
-            <button @click="showAddMemberModal = false" aria-label="Close enroll member modal"
-                class="absolute top-4 right-4 text-gray-400 hover:text-white"><i
-                    class="fa-solid fa-xmark text-xl"></i></button>
-            <h3 class="text-2xl font-black text-white flex items-center gap-2">
-                <i class="fa-solid fa-user-plus text-orange-500"></i> Enroll Member
-            </h3>
-            <div class="space-y-3">
-                <div>
-                    <label class="block text-[11px] text-gray-400 mb-1">Full Name</label>
-                    <input type="text" x-model="newMemberForm.name" placeholder="e.g. Anirudh Ramesh"
-                        class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
-                </div>
-                <div>
-                    <label class="block text-[11px] text-gray-400 mb-1">Mobile Number</label>
-                    <input type="tel" x-model="newMemberForm.phone" placeholder="e.g. 9840199882"
-                        class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <div>
-                        <label class="block text-[11px] text-gray-400 mb-1">Club Branch</label>
-                        <select x-model="newMemberForm.branch"
-                            class="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-orange-500">
-                            <option value="Anna Nagar, Chennai">Anna Nagar, Chennai</option>
-                            <option value="T. Nagar, Chennai">T. Nagar, Chennai</option>
-                            <option value="Indiranagar, BLR">Indiranagar, BLR</option>
-                            <option value="Koramangala, BLR">Koramangala, BLR</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[11px] text-gray-400 mb-1">Membership Plan</label>
-                        <select x-model="newMemberForm.plan"
-                            class="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-orange-500">
-                            <option value="PRO+ VIP (Annual)">PRO+ VIP (Annual)</option>
-                            <option value="PRO (Quarterly)">PRO (Quarterly)</option>
-                            <option value="Normal (Gym Only)">Normal (Gym Only)</option>
-                            <option value="Normal (Both Gym + Classes)">Normal (Both)</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <div>
-                        <label class="block text-[11px] text-gray-400 mb-1">Assigned Coach</label>
-                        <select x-model="newMemberForm.coach"
-                            class="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-white text-xs focus:outline-none focus:border-orange-500">
-                            <option value="Vikram Singh">Vikram Singh</option>
-                            <option value="Priya Sundaram">Priya Sundaram</option>
-                            <option value="Arun Karthik">Arun Karthik</option>
-                            <option value="Sneha Reddy">Sneha Reddy</option>
-                            <option value="Kavitha Raman">Kavitha Raman</option>
-                            <option value="Devendra Patel">Devendra Patel</option>
-                            <option value="General Floor">General Floor</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-[11px] text-gray-400 mb-1">Initial Attendance
-                            (Days)</label>
-                        <input type="number" min="0" max="30" x-model.number="newMemberForm.attendanceCount"
-                            placeholder="e.g. 18"
-                            class="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-orange-500">
-                    </div>
-                </div>
-                <button @click="saveNewMember()"
-                    class="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold py-3 rounded-xl transition text-sm shadow-lg mt-2">Save
-                    & Issue Turnstile Pass</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ADD / EDIT PRODUCT MODAL (ADMIN ONLY) -->
-    <div x-show="showProductModal" x-cloak @keydown.escape.window="showProductModal = false" role="dialog"
-        aria-modal="true" aria-label="Manage Store Product"
-        class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" x-transition>
-        <div
-            class="bg-gray-900 border border-gray-700 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto custom-scrollbar p-5 sm:p-8 space-y-4 relative shadow-2xl">
-            <button @click="showProductModal = false" aria-label="Close product modal"
-                class="absolute top-4 right-4 text-gray-400 hover:text-white"><i
-                    class="fa-solid fa-xmark text-xl"></i></button>
-            <h3 class="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
-                <i class="fa-solid fa-boxes-stacked text-orange-500"></i>
-                <span x-text="editingProductId ? 'Edit Product' : 'Add New Product'"></span>
-            </h3>
-
-            <form @submit.prevent="saveProduct()" class="space-y-3.5">
-                <div>
-                    <label class="block text-xs font-semibold text-gray-300 mb-1">Product Name *</label>
-                    <input type="text" x-model="productForm.name" required
-                        placeholder="e.g. Isolate Whey Protein (1kg Chocolate)"
-                        class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-gray-300 mb-1">Category *</label>
-                    <select x-model="productForm.categorySelect"
-                        class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
-                        <template x-for="cat in availableStoreCategories()" :key="cat">
-                            <option :value="cat" x-text="cat"></option>
-                        </template>
-                        <option value="__new__">➕ Add New Category...</option>
-                    </select>
-                    <template x-if="productForm.categorySelect === '__new__'">
-                        <input type="text" x-model="productForm.customCategory" required
-                            placeholder="Enter new category name (e.g. Recovery & Wellness)"
-                            class="mt-2 w-full bg-gray-800 border border-orange-500/60 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
-                    </template>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1">Selling Price (₹) *</label>
-                        <input type="number" min="0" step="1" x-model.number="productForm.price" required
-                            placeholder="e.g. 2499"
-                            class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-gray-300 mb-1">MRP (₹, Optional)</label>
-                        <input type="number" min="0" step="1" x-model.number="productForm.mrp"
-                            placeholder="e.g. 3499"
-                            class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-gray-300 mb-1">Description</label>
-                    <textarea rows="3" x-model="productForm.description"
-                        placeholder="Key ingredients, specs, or benefits..."
-                        class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500"></textarea>
-                </div>
-
-                <!-- Product Image Upload + URL Input -->
-                <div class="bg-gray-800/60 border border-gray-700 rounded-2xl p-3.5 space-y-2.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <label class="text-xs font-semibold text-gray-300">Product Photo</label>
-                        <label
-                            class="cursor-pointer bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/40 text-orange-300 text-xs font-bold px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1.5">
-                            <i :class="uploadingProductImage ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-cloud-arrow-up'"></i>
-                            <span x-text="uploadingProductImage ? 'Uploading...' : 'Upload Image'"></span>
-                            <input type="file" accept="image/*" class="hidden"
-                                @change="handleProductImageUpload($event)">
-                        </label>
-                    </div>
-                    <input type="text" x-model="productForm.imageUrl"
-                        placeholder="Or paste an image URL (https://...)"
-                        class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3.5 py-2 text-white text-xs focus:outline-none focus:border-orange-500">
-                    <template x-if="productForm.imageUrl">
-                        <div class="flex items-center gap-3 pt-1">
-                            <img :src="productForm.imageUrl" @error="onImgError($event)" alt="Product preview"
-                                class="w-16 h-16 rounded-xl object-cover border border-gray-600 bg-gray-900">
-                            <span class="text-[11px] text-gray-400 break-all line-clamp-2"
-                                x-text="productForm.imageUrl"></span>
-                        </div>
-                    </template>
-                </div>
-
-                <!-- Stock Availability Toggle -->
-                <div
-                    class="flex items-center justify-between bg-gray-800/80 border border-gray-700 rounded-xl px-4 py-3">
-                    <div>
-                        <div class="text-xs font-bold text-white">Stock Availability</div>
-                        <div class="text-[11px] text-gray-400"
-                            x-text="productForm.inStock ? 'In Stock (Customers can add to cart)' : 'Out of Stock (Marked unavailable in store)'">
-                        </div>
-                    </div>
-                    <button type="button" @click="productForm.inStock = !productForm.inStock"
-                        :class="productForm.inStock ? 'bg-emerald-500' : 'bg-gray-600'"
-                        class="w-12 h-6 rounded-full p-1 transition flex items-center"
-                        :aria-pressed="productForm.inStock" aria-label="Toggle stock availability">
-                        <span :class="productForm.inStock ? 'translate-x-6' : 'translate-x-0'"
-                            class="w-4 h-4 rounded-full bg-white shadow transform transition"></span>
-                    </button>
-                </div>
-
-                <div class="flex gap-2.5 pt-2">
-                    <button type="button" @click="showProductModal = false"
-                        class="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold py-3 rounded-xl text-sm transition">
-                        Cancel
-                    </button>
-                    <button type="submit" :disabled="savingProduct || uploadingProductImage"
-                        class="flex-1 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold py-3 rounded-xl transition text-sm shadow-lg disabled:opacity-50 flex items-center justify-center gap-2">
-                        <i x-show="savingProduct" class="fa-solid fa-spinner fa-spin"></i>
-                        <span x-text="savingProduct ? 'Saving...' : (editingProductId ? 'Update Product' : 'Save Product')"></span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     <!-- CART SLIDE-OUT DRAWER -->
     <div x-show="showCartDrawer" x-cloak @keydown.escape.window="showCartDrawer = false" role="dialog" aria-modal="true"
         aria-label="Shopping Cart" class="fixed inset-0 z-50 bg-black/70 flex justify-end" x-transition>
@@ -3173,7 +3465,6 @@
                 showTrialModal: false,
                 showCoachBookingModal: false,
                 showFacilityDetailModal: false,
-                showAddMemberModal: false,
                 isLoggedIn: false,
                 toastMessage: '',
                 selectedBranch: 'Anna Nagar, Chennai',
@@ -3190,6 +3481,7 @@
                 storeCategory: 'all',
                 storeSubCategory: 'all',
                 storeSearch: '',
+                adminTab: 'analytics',
                 adminMemberSearch: '',
                 adminPlanFilter: 'all',
                 adminOrderSearch: '',
@@ -3197,12 +3489,43 @@
                 adminProductSearch: '',
                 adminProductCategoryFilter: 'all',
                 productsLoading: false,
-                showProductModal: false,
+                showInlineProductForm: false,
                 editingProductId: null,
                 savingProduct: false,
                 uploadingProductImage: false,
                 deletingProductId: null,
-                productForm: { name: '', categorySelect: 'Supplements', customCategory: '', price: '', mrp: '', description: '', imageUrl: '', inStock: true },
+                productForm: { name: '', categorySelect: 'Supplements', customCategory: '', price: '', mrp: '', stockQuantity: 10, description: '', imageUrl: '', inStock: true },
+                analyticsLoading: false,
+                analytics: {
+                    totalRevenue: 0,
+                    membershipRevenue: 0,
+                    storeRevenue: 0,
+                    activeMembersCount: 0,
+                    pendingMemberApprovals: 0,
+                    pendingBookingApprovals: 0,
+                    totalPendingApprovals: 0,
+                    lowStockCount: 0,
+                    outOfStockCount: 0,
+                    topProducts: []
+                },
+                adminAlerts: [],
+                alertForm: { title: '', category: 'General', message: '' },
+                savingAlert: false,
+                alertsLastSeen: localStorage.getItem('sed_alerts_last_seen') || '',
+                alertsPollTimer: null,
+                supabaseClient: null,
+                realtimeChannel: null,
+                adminClassSchedules: [],
+                adminBookings: [],
+                showTrainerForm: false,
+                editingTrainerId: null,
+                savingTrainer: false,
+                uploadingTrainerPhoto: false,
+                trainerForm: { name: '', specialty: '', bio: '', photoUrl: '', availability: 'Mon–Sat • 6:00 AM - 9:00 PM', experience: '5+ Years Exp', rating: '4.9 (90+)' },
+                showScheduleForm: false,
+                editingScheduleId: null,
+                savingSchedule: false,
+                scheduleForm: { trainerId: '', className: '', category: 'Strength', description: '', dayOfWeek: 'today', timeSlot: '07:00 AM', maxCapacity: 15 },
                 isAdminLoggedIn: false,
                 adminEmail: '',
                 publicMembersCount: 8,
@@ -3257,11 +3580,7 @@
                     avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80'
                 },
 
-                notifications: [
-                    { title: '🔥 Festival Offer Live', message: 'Use code FESTIVE13 for 1 month free on 12-month memberships!', time: '10m ago' },
-                    { title: '🏋️ Trainer Slot Available', message: 'Vikram Singh has slots open today between 6 PM - 8 PM.', time: '1h ago' },
-                    { title: '❄️ Cold Plunge Pod Sanitized', message: 'Cold plunge at Anna Nagar cooled to 3°C and ready.', time: '2h ago' }
-                ],
+                notifications: [],
 
                 facilities: [
                     { id: 1, name: 'Cardio Zone', tag: 'All Clubs', image: 'https://images.unsplash.com/photo-1576678927484-cc907957088c?w=600&auto=format&fit=crop&q=80', description: 'LifeFitness treadmills, Concept2 rowers, ski ergs, and curved treadmills with real-time heart rate telemetry.', equipment: '18 Treadmills, 6 Rowers, 4 SkiErgs', timing: '5:30 AM - 10:30 PM' },
@@ -3362,6 +3681,15 @@
                         this.members = Array.isArray(data.members) ? data.members : [];
                         this.adminOrders = Array.isArray(data.adminOrders) ? data.adminOrders : [];
                         this.inquiries = Array.isArray(data.inquiries) ? data.inquiries : [];
+                        this.adminAlerts = Array.isArray(data.adminAlerts) ? data.adminAlerts : [];
+                        if (Array.isArray(data.trainers)) {
+                            this.trainers = data.trainers;
+                        }
+                        this.adminClassSchedules = Array.isArray(data.classSchedules) ? data.classSchedules : [];
+                        this.adminBookings = Array.isArray(data.adminBookings) ? data.adminBookings : [];
+                        if (data.analytics && typeof data.analytics === 'object') {
+                            this.analytics = { ...this.analytics, ...data.analytics };
+                        }
                         if (Array.isArray(data.products)) {
                             this.products = data.products;
                         }
@@ -3411,12 +3739,19 @@
                             if (Array.isArray(pub.classes) && pub.classes.length > 0) {
                                 this.classes = pub.classes;
                             }
+                            if (Array.isArray(pub.trainers) && pub.trainers.length > 0) {
+                                this.trainers = pub.trainers;
+                            }
+                            if (Array.isArray(pub.alerts)) {
+                                this.notifications = pub.alerts;
+                            }
                             if (Array.isArray(pub.products)) {
                                 this.products = pub.products;
                             }
                             if (typeof pub.membersCount === 'number') {
                                 this.publicMembersCount = pub.membersCount;
                             }
+                            this.initRealtimeSubscriptions(pub.supabaseUrl, pub.supabaseAnonKey);
                         }
 
                         if (me && me.authenticated) {
@@ -3430,6 +3765,12 @@
                         }
                     } catch (e) { } finally {
                         this.productsLoading = false;
+                    }
+
+                    if (!this.alertsPollTimer) {
+                        this.alertsPollTimer = setInterval(() => {
+                            this.fetchActiveAlerts();
+                        }, 30000);
                     }
 
                     if (validTabs.includes(hashTab)) {
@@ -3554,7 +3895,58 @@
                 },
 
                 unreadNotificationsCount() {
-                    return this.notifications.length;
+                    const list = this.notifications || [];
+                    if (list.length === 0) return 0;
+                    if (!this.alertsLastSeen) return list.length;
+                    const seenMs = Date.parse(this.alertsLastSeen);
+                    if (isNaN(seenMs)) return list.length;
+                    return list.filter(a => {
+                        const t = Date.parse(a.createdAt || a.created_at || '');
+                        return isNaN(t) || t > seenMs;
+                    }).length;
+                },
+
+                toggleAlertsPopover() {
+                    this.showNotifications = !this.showNotifications;
+                    if (this.showNotifications) {
+                        const nowIso = new Date().toISOString();
+                        this.alertsLastSeen = nowIso;
+                        localStorage.setItem('sed_alerts_last_seen', nowIso);
+                        this.fetchActiveAlerts();
+                    }
+                },
+
+                async fetchActiveAlerts() {
+                    try {
+                        const res = await this.apiFetch('/api/alerts/active');
+                        if (res && Array.isArray(res.alerts)) {
+                            this.notifications = res.alerts;
+                        }
+                    } catch (e) { }
+                },
+
+                initRealtimeSubscriptions(supabaseUrl, supabaseAnonKey) {
+                    if (!supabaseUrl || !supabaseAnonKey || !window.supabase || typeof window.supabase.createClient !== 'function') {
+                        return;
+                    }
+                    if (this.realtimeChannel) return;
+                    try {
+                        this.supabaseClient = window.supabase.createClient(supabaseUrl, supabaseAnonKey);
+                        this.realtimeChannel = this.supabaseClient
+                            .channel('sedfitness-live-sync')
+                            .on('postgres_changes', { event: '*', schema: 'public', table: 'club_alerts' }, () => {
+                                this.fetchActiveAlerts();
+                                if (this.isAdminLoggedIn) this.loadAdminDashboard();
+                            })
+                            .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => {
+                                this.loadProducts();
+                            })
+                            .on('postgres_changes', { event: '*', schema: 'public', table: 'trainer_bookings' }, () => {
+                                if (this.isLoggedIn) this.refreshMemberSession();
+                                if (this.isAdminLoggedIn) this.loadAdminDashboard();
+                            })
+                            .subscribe();
+                    } catch (e) { }
                 },
 
                 dismissNotification(idx) {
@@ -3654,6 +4046,9 @@
                         }
                         if (Array.isArray(res.orders)) {
                             this.orders = res.orders;
+                        }
+                        if (Array.isArray(res.products)) {
+                            this.products = res.products;
                         }
                         if (isStoreOrder) {
                             this.cart = [];
@@ -4038,12 +4433,15 @@
                 },
 
                 async confirmCoachBooking() {
+                    if (!this.selectedCoach) return;
                     try {
                         const res = await this.apiFetch('/api/bookings/coach', {
                             method: 'POST',
                             body: JSON.stringify({
-                                title: 'Personal Training (' + this.selectedCoach.role + ')',
+                                title: 'Personal Training (' + (this.selectedCoach.role || 'Coach') + ')',
                                 coach: this.selectedCoach.name,
+                                trainerId: this.selectedCoach.id ? String(this.selectedCoach.id) : null,
+                                memberEmail: this.user ? (this.user.memberId || this.user.phone || '') : '',
                                 date: this.coachBookingDate,
                                 time: this.coachBookingSlot
                             })
@@ -4052,7 +4450,8 @@
                         this.bookedClassIds = res.bookedClassIds || [];
                         this.showCoachBookingModal = false;
                         this.playChime();
-                        this.toast('Session booked with ' + this.selectedCoach.name + ' on ' + this.coachBookingDate + '! 🗓️');
+                        this.toast('Session request submitted with ' + this.selectedCoach.name + ' (Pending Approval) 🗓️');
+                        if (this.isAdminLoggedIn) this.loadAdminDashboard();
                     } catch (e) {
                         this.toast(e.message || 'Unable to book session.');
                     }
@@ -4080,11 +4479,15 @@
                 },
 
                 filteredClasses() {
-                    return this.classes.filter(c => c.day === this.classDayFilter);
+                    if (!this.classDayFilter || this.classDayFilter === 'all') {
+                        return this.classes || [];
+                    }
+                    const f = this.classDayFilter.toLowerCase();
+                    return (this.classes || []).filter(c => ((c.day || c.dayOfWeek || '').toLowerCase() === f));
                 },
 
                 isClassBooked(id) {
-                    return this.bookedClassIds.includes(id);
+                    return (this.bookedClassIds || []).some(cid => String(cid) === String(id));
                 },
 
                 async bookClassSpot(cls) {
@@ -4099,7 +4502,10 @@
                     try {
                         const res = await this.apiFetch('/api/bookings/class', {
                             method: 'POST',
-                            body: JSON.stringify({ classId: cls.id })
+                            body: JSON.stringify({
+                                classId: cls.id,
+                                memberEmail: this.user ? (this.user.memberId || this.user.phone || '') : ''
+                            })
                         });
                         this.bookedSessions = res.bookedSessions || [];
                         this.bookedClassIds = res.bookedClassIds || [];
@@ -4107,15 +4513,34 @@
                             this.classes = res.classes;
                         }
                         this.playChime();
-                        this.toast('Spot reserved for ' + cls.title + '! 🎉');
+                        this.toast('Spot requested for ' + cls.title + ' (Pending Admin Confirmation)! 🎉');
+                        if (this.isAdminLoggedIn) this.loadAdminDashboard();
                     } catch (e) {
                         this.toast(e.message || 'Unable to reserve spot.');
                     }
                 },
 
+                productAvailableStock(productId) {
+                    const p = (this.products || []).find(item => item.id === productId);
+                    if (!p) return 0;
+                    if (p.inStock === false || p.in_stock === false) return 0;
+                    const qty = p.stockQuantity !== undefined ? p.stockQuantity : (p.stock_quantity !== undefined ? p.stock_quantity : 10);
+                    return Math.max(0, parseInt(qty, 10) || 0);
+                },
+
+                cartQuantityForProduct(productId) {
+                    return (this.cart || []).filter(c => c.id === productId).reduce((s, c) => s + (c.quantity || 1), 0);
+                },
+
                 addToCart(product) {
-                    if (product.inStock === false) {
+                    const maxStock = this.productAvailableStock(product.id);
+                    if (maxStock <= 0 || product.inStock === false) {
                         this.toast(product.name + ' is currently out of stock.');
+                        return;
+                    }
+                    const currentInCart = this.cartQuantityForProduct(product.id);
+                    if (currentInCart >= maxStock) {
+                        this.toast('Only ' + maxStock + ' unit(s) of ' + product.name + ' left in stock.');
                         return;
                     }
                     let chosenSize = product.selectedSize || (product.sizes ? (product.sizes[1] || product.sizes[0]) : null);
@@ -4155,6 +4580,14 @@
                     if (next <= 0) {
                         this.removeFromCart(index);
                         return;
+                    }
+                    if (delta > 0) {
+                        const maxStock = this.productAvailableStock(item.id);
+                        const totalForProduct = this.cartQuantityForProduct(item.id);
+                        if (totalForProduct + delta > maxStock) {
+                            this.toast('Max available stock reached (' + maxStock + ') for ' + item.name + '.');
+                            return;
+                        }
                     }
                     item.quantity = next;
                     this.playTickSound();
@@ -4420,6 +4853,7 @@
                             confetti({ particleCount: 90, spread: 65, origin: { y: 0.6 } });
                         }
                         this.toast('Member ' + m.name + ' approved and activated! 🎉');
+                        this.refreshAdminAnalytics();
                     } catch (e) {
                         this.toast(e.message || 'Unable to approve member.');
                     }
@@ -4459,6 +4893,7 @@
                         if (this.isLoggedIn) {
                             await this.refreshMemberSession();
                         }
+                        this.refreshAdminAnalytics();
                         this.toast('Order #' + order.orderId + ' updated to ' + newStatus + ' 📦');
                     } catch (e) {
                         this.toast(e.message || 'Unable to update order status.');
@@ -4495,6 +4930,7 @@
                         this.members = this.members.filter(m => m.id !== id);
                         this.publicMembersCount = this.members.length;
                         this.toast('Member record removed');
+                        this.refreshAdminAnalytics();
                     } catch (e) {
                         this.toast(e.message || 'Unable to remove member.');
                     }
@@ -4522,9 +4958,10 @@
                             this.members.unshift(res.member);
                             this.publicMembersCount = this.members.length;
                         }
-                        this.showAddMemberModal = false;
                         this.newMemberForm.name = '';
                         this.newMemberForm.phone = '';
+                        this.adminTab = 'view_members';
+                        this.refreshAdminAnalytics();
                         this.toast('New member registered! Pass and attendance card issued 📋');
                     } catch (e) {
                         this.toast(e.message || 'Unable to add member.');
@@ -4595,6 +5032,7 @@
 
                 openAddProductModal() {
                     const cats = this.availableStoreCategories();
+                    this.adminTab = 'store';
                     this.editingProductId = null;
                     this.productForm = {
                         name: '',
@@ -4602,29 +5040,33 @@
                         customCategory: '',
                         price: '',
                         mrp: '',
+                        stockQuantity: 10,
                         description: '',
                         imageUrl: '',
                         inStock: true
                     };
-                    this.showProductModal = true;
+                    this.showInlineProductForm = true;
                 },
 
                 openEditProductModal(prod) {
                     const cat = (prod.categoryTitle || prod.category || '').trim();
                     const cats = this.availableStoreCategories();
                     const inList = cats.some(c => c.toLowerCase() === cat.toLowerCase());
+                    this.adminTab = 'store';
                     this.editingProductId = prod.id;
+                    const qty = prod.stockQuantity !== undefined ? prod.stockQuantity : (prod.stock_quantity !== undefined ? prod.stock_quantity : 10);
                     this.productForm = {
                         name: prod.name || '',
                         categorySelect: inList ? cat : '__new__',
                         customCategory: inList ? '' : cat,
                         price: prod.price ?? '',
                         mrp: prod.mrp ?? '',
+                        stockQuantity: qty,
                         description: prod.description || prod.desc || '',
                         imageUrl: prod.image_url || prod.image || '',
-                        inStock: prod.inStock !== false
+                        inStock: prod.inStock !== false && qty > 0
                     };
-                    this.showProductModal = true;
+                    this.showInlineProductForm = true;
                 },
 
                 async handleProductImageUpload(event) {
@@ -4670,6 +5112,7 @@
                     const name = (this.productForm.name || '').trim();
                     const priceNum = parseInt(this.productForm.price, 10);
                     const mrpNum = this.productForm.mrp !== '' && this.productForm.mrp !== null ? parseInt(this.productForm.mrp, 10) : null;
+                    const stockQtyNum = Math.max(0, parseInt(this.productForm.stockQuantity, 10) || 0);
 
                     if (!name) {
                         this.toast('Please enter a product name.');
@@ -4691,9 +5134,10 @@
                             category,
                             price: priceNum,
                             mrp: (!isNaN(mrpNum) && mrpNum > 0) ? mrpNum : null,
+                            stock_quantity: stockQtyNum,
                             description: (this.productForm.description || '').trim(),
                             image_url: (this.productForm.imageUrl || '').trim(),
-                            in_stock: Boolean(this.productForm.inStock)
+                            in_stock: stockQtyNum > 0 ? Boolean(this.productForm.inStock) : false
                         };
                         let res;
                         if (this.editingProductId) {
@@ -4714,7 +5158,9 @@
                         } else {
                             await this.loadProducts();
                         }
-                        this.showProductModal = false;
+                        this.showInlineProductForm = false;
+                        this.editingProductId = null;
+                        this.refreshAdminAnalytics();
                         this.playChime();
                     } catch (e) {
                         this.toast(e.message || 'Unable to save product.');
@@ -4725,6 +5171,8 @@
 
                 async toggleProductStock(prod) {
                     const nextStock = prod.inStock === false;
+                    const curQty = prod.stockQuantity !== undefined ? prod.stockQuantity : 10;
+                    const nextQty = nextStock && curQty <= 0 ? 10 : (!nextStock ? 0 : curQty);
                     try {
                         const res = await this.apiFetch('/api/admin/products/' + prod.id, {
                             method: 'PATCH',
@@ -4733,6 +5181,7 @@
                                 category: prod.categoryTitle || prod.category,
                                 price: prod.price,
                                 mrp: prod.mrp || null,
+                                stock_quantity: nextQty,
                                 description: prod.description || prod.desc || '',
                                 image_url: prod.image_url || prod.image || '',
                                 in_stock: nextStock
@@ -4743,7 +5192,9 @@
                         } else {
                             prod.inStock = nextStock;
                             prod.in_stock = nextStock;
+                            prod.stockQuantity = nextQty;
                         }
+                        this.refreshAdminAnalytics();
                         this.playTickSound();
                         this.toast(prod.name + ' marked ' + (nextStock ? 'In Stock' : 'Out of Stock'));
                     } catch (e) {
@@ -4761,11 +5212,292 @@
                         } else {
                             this.products = this.products.filter(p => p.id !== prod.id);
                         }
+                        this.refreshAdminAnalytics();
                         this.toast('Product "' + prod.name + '" deleted.');
                     } catch (e) {
                         this.toast(e.message || 'Unable to delete product.');
                     } finally {
                         this.deletingProductId = null;
+                    }
+                },
+
+                async refreshAdminAnalytics() {
+                    if (!this.isAdminLoggedIn) return;
+                    this.analyticsLoading = true;
+                    try {
+                        const res = await this.apiFetch('/api/admin/analytics');
+                        if (res && res.analytics) {
+                            this.analytics = { ...this.analytics, ...res.analytics };
+                        }
+                    } catch (e) { } finally {
+                        this.analyticsLoading = false;
+                    }
+                },
+
+                async postClubAlert() {
+                    if (!this.alertForm.title.trim() || !this.alertForm.message.trim()) {
+                        this.toast('Please fill in both alert title and message.');
+                        return;
+                    }
+                    this.savingAlert = true;
+                    try {
+                        const res = await this.apiFetch('/api/admin/alerts', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                title: this.alertForm.title.trim(),
+                                category: this.alertForm.category || 'General',
+                                message: this.alertForm.message.trim(),
+                                is_active: true
+                            })
+                        });
+                        if (Array.isArray(res.adminAlerts)) this.adminAlerts = res.adminAlerts;
+                        if (Array.isArray(res.alerts)) this.notifications = res.alerts;
+                        this.alertForm = { title: '', category: 'General', message: '' };
+                        this.playChime();
+                        this.toast('Club alert broadcasted live to all members! 📢');
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to broadcast alert.');
+                    } finally {
+                        this.savingAlert = false;
+                    }
+                },
+
+                async toggleClubAlert(al) {
+                    try {
+                        const res = await this.apiFetch('/api/admin/alerts/' + al.id + '/toggle', { method: 'PATCH' });
+                        if (Array.isArray(res.adminAlerts)) this.adminAlerts = res.adminAlerts;
+                        if (Array.isArray(res.alerts)) this.notifications = res.alerts;
+                        this.playTickSound();
+                        this.toast(al.isActive ? 'Alert archived.' : 'Alert activated live!');
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to toggle alert.');
+                    }
+                },
+
+                async deleteClubAlert(al) {
+                    if (!confirm('Delete announcement "' + al.title + '"?')) return;
+                    try {
+                        const res = await this.apiFetch('/api/admin/alerts/' + al.id, { method: 'DELETE' });
+                        if (Array.isArray(res.adminAlerts)) this.adminAlerts = res.adminAlerts;
+                        if (Array.isArray(res.alerts)) this.notifications = res.alerts;
+                        this.toast('Announcement deleted.');
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to delete alert.');
+                    }
+                },
+
+                openAddTrainerForm() {
+                    this.editingTrainerId = null;
+                    this.trainerForm = {
+                        name: '',
+                        specialty: '',
+                        bio: '',
+                        photoUrl: '',
+                        availability: 'Mon–Sat • 6:00 AM - 9:00 PM',
+                        experience: '5+ Years Exp',
+                        rating: '4.9 (90+)'
+                    };
+                    this.showTrainerForm = true;
+                },
+
+                openEditTrainerForm(tr) {
+                    this.editingTrainerId = tr.id;
+                    this.trainerForm = {
+                        name: tr.name || '',
+                        specialty: tr.specialty || tr.role || '',
+                        bio: tr.bio || '',
+                        photoUrl: tr.photoUrl || tr.image || '',
+                        availability: tr.availability || 'Mon–Sat • 6:00 AM - 9:00 PM',
+                        experience: tr.experience || '5+ Years Exp',
+                        rating: tr.rating || '4.9 (90+)'
+                    };
+                    this.showTrainerForm = true;
+                },
+
+                async handleTrainerPhotoUpload(event) {
+                    const file = event && event.target && event.target.files ? event.target.files[0] : null;
+                    if (!file) return;
+                    if (file.size > 5 * 1024 * 1024) {
+                        this.toast('Photo file must be under 5 MB.');
+                        event.target.value = '';
+                        return;
+                    }
+                    this.uploadingTrainerPhoto = true;
+                    try {
+                        const dataUrl = await new Promise((resolve, reject) => {
+                            const reader = new FileReader();
+                            reader.onload = () => resolve(reader.result);
+                            reader.onerror = () => reject(new Error('Failed to read photo file.'));
+                            reader.readAsDataURL(file);
+                        });
+                        const res = await this.apiFetch('/api/admin/trainers/upload-photo', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                filename: file.name,
+                                contentType: file.type || 'image/jpeg',
+                                dataBase64: dataUrl
+                            })
+                        });
+                        if (res && res.imageUrl) {
+                            this.trainerForm.photoUrl = res.imageUrl;
+                            this.toast('Trainer photo uploaded to Supabase Storage!');
+                        }
+                    } catch (e) {
+                        this.toast(e.message || 'Photo upload failed.');
+                    } finally {
+                        this.uploadingTrainerPhoto = false;
+                        event.target.value = '';
+                    }
+                },
+
+                async saveTrainer() {
+                    if (!this.trainerForm.name.trim() || !this.trainerForm.specialty.trim()) {
+                        this.toast('Trainer name and specialty are required.');
+                        return;
+                    }
+                    this.savingTrainer = true;
+                    try {
+                        const payload = {
+                            name: this.trainerForm.name.trim(),
+                            specialty: this.trainerForm.specialty.trim(),
+                            bio: (this.trainerForm.bio || '').trim(),
+                            photo_url: (this.trainerForm.photoUrl || '').trim(),
+                            availability: (this.trainerForm.availability || '').trim(),
+                            experience: (this.trainerForm.experience || '').trim(),
+                            rating: (this.trainerForm.rating || '4.9 (90+)').trim()
+                        };
+                        let res;
+                        if (this.editingTrainerId) {
+                            res = await this.apiFetch('/api/admin/trainers/' + this.editingTrainerId, {
+                                method: 'PATCH',
+                                body: JSON.stringify(payload)
+                            });
+                            this.toast('Trainer updated!');
+                        } else {
+                            res = await this.apiFetch('/api/admin/trainers', {
+                                method: 'POST',
+                                body: JSON.stringify(payload)
+                            });
+                            this.toast('New trainer added!');
+                        }
+                        if (Array.isArray(res.trainers)) this.trainers = res.trainers;
+                        if (Array.isArray(res.classSchedules)) this.adminClassSchedules = res.classSchedules;
+                        this.showTrainerForm = false;
+                        this.editingTrainerId = null;
+                        this.playChime();
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to save trainer.');
+                    } finally {
+                        this.savingTrainer = false;
+                    }
+                },
+
+                async deleteTrainer(tr) {
+                    if (!confirm('Remove trainer "' + tr.name + '"?')) return;
+                    try {
+                        const res = await this.apiFetch('/api/admin/trainers/' + tr.id, { method: 'DELETE' });
+                        if (Array.isArray(res.trainers)) this.trainers = res.trainers;
+                        this.toast('Trainer removed.');
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to remove trainer.');
+                    }
+                },
+
+                openAddScheduleForm() {
+                    this.editingScheduleId = null;
+                    this.scheduleForm = {
+                        trainerId: (this.trainers && this.trainers.length > 0) ? String(this.trainers[0].id) : '',
+                        className: '',
+                        category: 'Strength',
+                        description: '',
+                        dayOfWeek: 'today',
+                        timeSlot: '07:00 AM',
+                        maxCapacity: 15
+                    };
+                    this.showScheduleForm = true;
+                },
+
+                openEditScheduleForm(cs) {
+                    this.editingScheduleId = cs.id;
+                    this.scheduleForm = {
+                        trainerId: cs.trainerId ? String(cs.trainerId) : '',
+                        className: cs.className || cs.title || '',
+                        category: cs.category || 'Strength',
+                        description: cs.description || cs.desc || '',
+                        dayOfWeek: cs.dayOfWeek || cs.day || 'today',
+                        timeSlot: cs.timeSlot || cs.time || '07:00 AM',
+                        maxCapacity: cs.totalSpots || cs.maxCapacity || 15
+                    };
+                    this.showScheduleForm = true;
+                },
+
+                async saveSchedule() {
+                    if (!this.scheduleForm.className.trim()) {
+                        this.toast('Please enter class name.');
+                        return;
+                    }
+                    this.savingSchedule = true;
+                    try {
+                        const payload = {
+                            trainer_id: this.scheduleForm.trainerId ? String(this.scheduleForm.trainerId) : null,
+                            class_name: this.scheduleForm.className.trim(),
+                            category: (this.scheduleForm.category || 'Strength').trim(),
+                            description: (this.scheduleForm.description || '').trim(),
+                            day_of_week: this.scheduleForm.dayOfWeek || 'today',
+                            time_slot: (this.scheduleForm.timeSlot || '07:00 AM').trim(),
+                            max_capacity: Math.max(1, parseInt(this.scheduleForm.maxCapacity, 10) || 15)
+                        };
+                        let res;
+                        if (this.editingScheduleId) {
+                            res = await this.apiFetch('/api/admin/class-schedules/' + this.editingScheduleId, {
+                                method: 'PATCH',
+                                body: JSON.stringify(payload)
+                            });
+                            this.toast('Class schedule updated!');
+                        } else {
+                            res = await this.apiFetch('/api/admin/class-schedules', {
+                                method: 'POST',
+                                body: JSON.stringify(payload)
+                            });
+                            this.toast('Class slot created!');
+                        }
+                        if (Array.isArray(res.classSchedules)) this.adminClassSchedules = res.classSchedules;
+                        if (Array.isArray(res.classes)) this.classes = res.classes;
+                        this.showScheduleForm = false;
+                        this.editingScheduleId = null;
+                        this.playChime();
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to save class schedule.');
+                    } finally {
+                        this.savingSchedule = false;
+                    }
+                },
+
+                async deleteSchedule(cs) {
+                    if (!confirm('Delete class "' + (cs.className || cs.title) + '"?')) return;
+                    try {
+                        const res = await this.apiFetch('/api/admin/class-schedules/' + cs.id, { method: 'DELETE' });
+                        if (Array.isArray(res.classSchedules)) this.adminClassSchedules = res.classSchedules;
+                        if (Array.isArray(res.classes)) this.classes = res.classes;
+                        this.toast('Class slot removed.');
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to remove class slot.');
+                    }
+                },
+
+                async updateBookingStatus(bk, status) {
+                    try {
+                        const res = await this.apiFetch('/api/admin/bookings/' + bk.id + '/status', {
+                            method: 'PATCH',
+                            body: JSON.stringify({ status })
+                        });
+                        if (Array.isArray(res.adminBookings)) this.adminBookings = res.adminBookings;
+                        if (res.analytics) this.analytics = { ...this.analytics, ...res.analytics };
+                        if (this.isLoggedIn) await this.refreshMemberSession();
+                        this.playTickSound();
+                        this.toast('Booking marked ' + status + '!');
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to update booking status.');
                     }
                 }
             }

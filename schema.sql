@@ -98,6 +98,7 @@ CREATE TABLE IF NOT EXISTS products (
     description TEXT DEFAULT '',
     image_url TEXT DEFAULT '',
     in_stock BOOLEAN DEFAULT TRUE,
+    stock_quantity INTEGER DEFAULT 10,
     sub_category TEXT DEFAULT 'all',
     sub_category_label TEXT DEFAULT '',
     rating REAL DEFAULT 4.8,
@@ -144,3 +145,130 @@ CREATE POLICY "Admin upload product images"
     TO authenticated
     USING (bucket_id = 'product-images')
     WITH CHECK (bucket_id = 'product-images');
+
+-- ============================================================================
+-- Integrated Modules 1–4: Alerts, Trainers, Class Schedules, Bookings & Stock RPC
+-- ============================================================================
+
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS stock_quantity INTEGER DEFAULT 10;
+
+CREATE OR REPLACE FUNCTION public.decrement_product_stock(p_id BIGINT, qty INT)
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+DECLARE
+    new_qty INTEGER;
+BEGIN
+    UPDATE public.products
+    SET stock_quantity = GREATEST(0, COALESCE(stock_quantity, 0) - GREATEST(qty, 0)),
+        in_stock = (GREATEST(0, COALESCE(stock_quantity, 0) - GREATEST(qty, 0)) > 0),
+        updated_at = NOW()::TEXT
+    WHERE id = p_id
+    RETURNING stock_quantity INTO new_qty;
+    RETURN COALESCE(new_qty, 0);
+END;
+$$;
+
+CREATE TABLE IF NOT EXISTS public.club_alerts (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    category TEXT DEFAULT 'General',
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS public.trainers (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    specialty TEXT NOT NULL,
+    bio TEXT DEFAULT '',
+    photo_url TEXT DEFAULT '',
+    availability TEXT DEFAULT 'Mon–Sat • 6:00 AM - 9:00 PM',
+    experience TEXT DEFAULT '5+ Years Exp',
+    rating TEXT DEFAULT '4.9 (90+)',
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS public.class_schedules (
+    id TEXT PRIMARY KEY,
+    trainer_id TEXT REFERENCES public.trainers(id) ON DELETE SET NULL,
+    trainer_name TEXT DEFAULT '',
+    class_name TEXT NOT NULL,
+    category TEXT DEFAULT 'Strength',
+    description TEXT DEFAULT '',
+    day_of_week TEXT DEFAULT 'today',
+    time_slot TEXT NOT NULL,
+    max_capacity INTEGER DEFAULT 15,
+    spots_remaining INTEGER DEFAULT 15,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS public.trainer_bookings (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    member_name TEXT NOT NULL,
+    member_email TEXT DEFAULT '',
+    trainer_id TEXT REFERENCES public.trainers(id) ON DELETE SET NULL,
+    trainer_name TEXT DEFAULT '',
+    class_id TEXT REFERENCES public.class_schedules(id) ON DELETE SET NULL,
+    booking_title TEXT NOT NULL,
+    booking_date TEXT,
+    time_slot TEXT,
+    status TEXT DEFAULT 'Pending',
+    created_at TEXT
+);
+
+-- RLS Policies for Modules 1 & 2
+ALTER TABLE public.club_alerts ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Public read active club alerts" ON public.club_alerts;
+CREATE POLICY "Public read active club alerts" ON public.club_alerts FOR SELECT USING (is_active = true);
+DROP POLICY IF EXISTS "Admin write club alerts" ON public.club_alerts;
+CREATE POLICY "Admin write club alerts" ON public.club_alerts FOR ALL TO authenticated
+    USING ((auth.jwt() ->> 'role') = 'admin' OR auth.role() = 'service_role')
+    WITH CHECK ((auth.jwt() ->> 'role') = 'admin' OR auth.role() = 'service_role');
+
+ALTER TABLE public.trainers ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Public read active trainers" ON public.trainers;
+CREATE POLICY "Public read active trainers" ON public.trainers FOR SELECT USING (is_active = true);
+DROP POLICY IF EXISTS "Admin write trainers" ON public.trainers;
+CREATE POLICY "Admin write trainers" ON public.trainers FOR ALL TO authenticated
+    USING ((auth.jwt() ->> 'role') = 'admin' OR auth.role() = 'service_role')
+    WITH CHECK ((auth.jwt() ->> 'role') = 'admin' OR auth.role() = 'service_role');
+
+ALTER TABLE public.class_schedules ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Public read active class schedules" ON public.class_schedules;
+CREATE POLICY "Public read active class schedules" ON public.class_schedules FOR SELECT USING (is_active = true);
+DROP POLICY IF EXISTS "Admin write class schedules" ON public.class_schedules;
+CREATE POLICY "Admin write class schedules" ON public.class_schedules FOR ALL TO authenticated
+    USING ((auth.jwt() ->> 'role') = 'admin' OR auth.role() = 'service_role')
+    WITH CHECK ((auth.jwt() ->> 'role') = 'admin' OR auth.role() = 'service_role');
+
+ALTER TABLE public.trainer_bookings ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Members read own bookings" ON public.trainer_bookings;
+CREATE POLICY "Members read own bookings" ON public.trainer_bookings FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Members create own bookings" ON public.trainer_bookings;
+CREATE POLICY "Members create own bookings" ON public.trainer_bookings FOR INSERT WITH CHECK (true);
+DROP POLICY IF EXISTS "Admin manage bookings" ON public.trainer_bookings;
+CREATE POLICY "Admin manage bookings" ON public.trainer_bookings FOR ALL TO authenticated
+    USING ((auth.jwt() ->> 'role') = 'admin' OR auth.role() = 'service_role')
+    WITH CHECK ((auth.jwt() ->> 'role') = 'admin' OR auth.role() = 'service_role');
+
+-- Public storage bucket for trainer photos
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('trainer-photos', 'trainer-photos', true)
+ON CONFLICT (id) DO UPDATE SET public = true;
+
+DROP POLICY IF EXISTS "Public read trainer photos" ON storage.objects;
+CREATE POLICY "Public read trainer photos" ON storage.objects FOR SELECT USING (bucket_id = 'trainer-photos');
+DROP POLICY IF EXISTS "Admin upload trainer photos" ON storage.objects;
+CREATE POLICY "Admin upload trainer photos" ON storage.objects FOR ALL TO authenticated
+    USING (bucket_id = 'trainer-photos') WITH CHECK (bucket_id = 'trainer-photos');
+
+-- Enable Realtime broadcasts
+ALTER PUBLICATION supabase_realtime ADD TABLE public.club_alerts;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.products;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.trainer_bookings;
