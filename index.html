@@ -1385,7 +1385,7 @@
                 </div>
             </div>
 
-            <!-- Primary Categories Filter Bar -->
+            <!-- Primary Categories Filter Bar (Dynamically synced from Supabase products) -->
             <div class="mb-4">
                 <span class="text-[11px] uppercase tracking-wider text-gray-400 font-bold block mb-2">Category:</span>
                 <div class="flex gap-2.5 overflow-x-auto pb-2 scrollbar-none">
@@ -1394,28 +1394,24 @@
                         class="px-5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition flex items-center gap-2">
                         <i class="fa-solid fa-cubes"></i> All Products (<span x-text="products.length"></span>)
                     </button>
-                    <button @click="setStoreCategory('supplements')"
-                        :class="storeCategory === 'supplements' ? 'bg-orange-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-700 border border-gray-700'"
-                        class="px-5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition flex items-center gap-2">
-                        <i class="fa-solid fa-jar"></i> Supplements & Nutrition
-                    </button>
-                    <button @click="setStoreCategory('gear')"
-                        :class="storeCategory === 'gear' ? 'bg-orange-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-700 border border-gray-700'"
-                        class="px-5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition flex items-center gap-2">
-                        <i class="fa-solid fa-weight-hanging"></i> Lifting Gear & Straps
-                    </button>
-                    <button @click="setStoreCategory('equipment')"
-                        :class="storeCategory === 'equipment' ? 'bg-orange-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-700 border border-gray-700'"
-                        class="px-5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition flex items-center gap-2">
-                        <i class="fa-solid fa-dumbbell"></i> Gym Equipment & Bands
-                    </button>
-                    <button @click="setStoreCategory('apparel')"
-                        :class="storeCategory === 'apparel' ? 'bg-orange-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-700 border border-gray-700'"
-                        class="px-5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition flex items-center gap-2">
-                        <i class="fa-solid fa-shirt"></i> Apparel & Shakers
-                    </button>
+                    <template x-for="cat in availableStoreCategories()" :key="cat">
+                        <button @click="setStoreCategory(cat)"
+                            :class="storeCategory.toLowerCase() === cat.toLowerCase() ? 'bg-orange-500 text-white font-bold shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-700 border border-gray-700'"
+                            class="px-5 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap transition flex items-center gap-2">
+                            <i :class="getCategoryIcon(cat)"></i>
+                            <span x-text="cat"></span>
+                        </button>
+                    </template>
                 </div>
             </div>
+
+            <!-- Loading Store Skeleton / Indicator -->
+            <template x-if="productsLoading && products.length === 0">
+                <div class="text-center py-12 text-gray-400 text-sm">
+                    <i class="fa-solid fa-spinner fa-spin text-orange-500 text-2xl mb-2 block"></i>
+                    Loading live store catalog...
+                </div>
+            </template>
 
             <!-- Sub-Categories Secondary Filter Bar -->
             <div
@@ -1454,12 +1450,14 @@
                                     x-text="product.subCategoryLabel"></span>
                             </div>
                             <!-- Discount Badge -->
-                            <div
-                                class="absolute top-3 right-3 bg-red-600 text-white text-[11px] font-black px-2.5 py-1 rounded-lg shadow-lg flex items-center gap-1">
-                                <i class="fa-solid fa-arrow-down text-[9px]"></i>
-                                <span
-                                    x-text="Math.round(((product.mrp - product.price) / product.mrp) * 100) + '% OFF'"></span>
-                            </div>
+                            <template x-if="product.mrp && product.mrp > product.price">
+                                <div
+                                    class="absolute top-3 right-3 bg-red-600 text-white text-[11px] font-black px-2.5 py-1 rounded-lg shadow-lg flex items-center gap-1">
+                                    <i class="fa-solid fa-arrow-down text-[9px]"></i>
+                                    <span
+                                        x-text="Math.round(((product.mrp - product.price) / product.mrp) * 100) + '% OFF'"></span>
+                                </div>
+                            </template>
                         </div>
 
                         <!-- Product Information -->
@@ -1472,8 +1470,11 @@
                                         <span class="text-gray-500 font-normal text-[11px]">(<span
                                                 x-text="product.reviews || 84"></span>)</span>
                                     </div>
-                                    <span class="text-[11px] text-emerald-400 font-semibold flex items-center gap-1">
-                                        <i class="fa-solid fa-circle-check text-[10px]"></i> In Stock
+                                    <span :class="product.inStock === false ? 'text-red-400' : 'text-emerald-400'"
+                                        class="text-[11px] font-semibold flex items-center gap-1">
+                                        <i :class="product.inStock === false ? 'fa-solid fa-circle-xmark' : 'fa-solid fa-circle-check'"
+                                            class="text-[10px]"></i>
+                                        <span x-text="product.inStock === false ? 'Out of Stock' : 'In Stock'"></span>
                                     </span>
                                 </div>
                                 <h3 class="font-bold text-white text-base leading-snug group-hover:text-orange-400 transition"
@@ -1542,20 +1543,26 @@
                                     <div class="flex items-baseline gap-2">
                                         <span class="text-2xl font-black text-white"
                                             x-text="'₹' + product.price.toLocaleString('en-IN')"></span>
-                                        <span class="text-xs text-gray-400 line-through"
-                                            x-text="'MRP ₹' + product.mrp.toLocaleString('en-IN')"></span>
+                                        <template x-if="product.mrp && product.mrp > product.price">
+                                            <span class="text-xs text-gray-400 line-through"
+                                                x-text="'MRP ₹' + product.mrp.toLocaleString('en-IN')"></span>
+                                        </template>
                                     </div>
-                                    <span class="text-[11px] text-emerald-400 font-bold">
-                                        Save ₹<span
-                                            x-text="(product.mrp - product.price).toLocaleString('en-IN')"></span>
-                                    </span>
+                                    <template x-if="product.mrp && product.mrp > product.price">
+                                        <span class="text-[11px] text-emerald-400 font-bold">
+                                            Save ₹<span
+                                                x-text="(product.mrp - product.price).toLocaleString('en-IN')"></span>
+                                        </span>
+                                    </template>
                                 </div>
                                 <div class="text-[10px] text-gray-500 mb-3">Inclusive of all GST & Free
                                     Club Counter Pickup</div>
 
-                                <button @click="addToCart(product)"
-                                    class="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold py-2.5 rounded-xl transition text-sm flex items-center justify-center gap-2 shadow-lg shadow-orange-500/20 active:scale-95">
-                                    <i class="fa-solid fa-cart-plus"></i> Add to Cart
+                                <button @click="addToCart(product)" :disabled="product.inStock === false"
+                                    :class="product.inStock === false ? 'bg-gray-700 text-gray-400 cursor-not-allowed' : 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-lg shadow-orange-500/20 active:scale-95'"
+                                    class="w-full font-bold py-2.5 rounded-xl transition text-sm flex items-center justify-center gap-2">
+                                    <i :class="product.inStock === false ? 'fa-solid fa-ban' : 'fa-solid fa-cart-plus'"></i>
+                                    <span x-text="product.inStock === false ? 'Currently Out of Stock' : 'Add to Cart'"></span>
                                 </button>
                             </div>
                         </div>
@@ -1963,6 +1970,10 @@
                                 active plan tiers, monthly attendance metrics, and turnstile logs.</p>
                         </div>
                         <div class="flex flex-wrap gap-2.5">
+                            <button @click="openAddProductModal()"
+                                class="bg-amber-500 hover:bg-amber-600 text-gray-950 font-black px-4 py-2.5 rounded-xl text-xs sm:text-sm transition shadow-lg flex items-center gap-1.5">
+                                <i class="fa-solid fa-boxes-stacked"></i> + Add Product
+                            </button>
                             <button @click="showAddMemberModal = true"
                                 class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition shadow-lg flex items-center gap-1.5">
                                 <i class="fa-solid fa-user-plus"></i> Enroll Member
@@ -2331,6 +2342,108 @@
                                     </template>
                                 </tbody>
                             </table>
+                        </div>
+                    </div>
+
+                    <!-- ==================== ADMIN PRODUCT MANAGEMENT MODULE ==================== -->
+                    <div class="bg-gray-800 rounded-3xl border border-gray-700 p-5 sm:p-6 shadow-2xl mb-8">
+                        <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
+                            <div>
+                                <div class="flex items-center gap-2.5 flex-wrap">
+                                    <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                                        <i class="fa-solid fa-boxes-stacked text-orange-500"></i> Manage Products
+                                    </h3>
+                                    <span
+                                        class="text-[11px] bg-orange-500/20 text-orange-300 border border-orange-500/30 font-bold px-2.5 py-0.5 rounded-full"
+                                        x-text="products.length + ' Products Live'"></span>
+                                </div>
+                                <p class="text-xs text-gray-400 mt-0.5">Add, edit, or delete store products in
+                                    Supabase. Changes sync straight to the User Storefront.</p>
+                            </div>
+
+                            <!-- Search, Category Filter & Add Product -->
+                            <div class="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+                                <div class="relative flex-grow sm:flex-grow-0">
+                                    <i class="fa-solid fa-search absolute left-3 top-2.5 text-gray-400 text-xs"></i>
+                                    <input type="text" x-model="adminProductSearch"
+                                        placeholder="Search products..."
+                                        class="bg-gray-900 border border-gray-700 text-white text-xs pl-8 pr-3 py-2 rounded-xl focus:outline-none focus:border-orange-500 w-full sm:w-48">
+                                </div>
+                                <select x-model="adminProductCategoryFilter"
+                                    class="bg-gray-900 border border-gray-700 text-white text-xs px-3 py-2 rounded-xl focus:outline-none focus:border-orange-500">
+                                    <option value="all">All Categories</option>
+                                    <template x-for="cat in availableStoreCategories()" :key="cat">
+                                        <option :value="cat" x-text="cat"></option>
+                                    </template>
+                                </select>
+                                <button @click="openAddProductModal()"
+                                    class="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-lg flex items-center gap-1.5 whitespace-nowrap">
+                                    <i class="fa-solid fa-plus"></i> Add New Product
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Loading State -->
+                        <template x-if="productsLoading">
+                            <div class="text-center py-8 text-gray-400 text-xs">
+                                <i class="fa-solid fa-spinner fa-spin text-orange-500 mr-1.5"></i> Syncing products from Supabase...
+                            </div>
+                        </template>
+
+                        <!-- Product Management Grid -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <template x-for="prod in filteredAdminProducts()" :key="prod.id">
+                                <div
+                                    class="bg-gray-900/90 border border-gray-700/80 rounded-2xl p-4 flex flex-col sm:flex-row gap-3.5 justify-between items-start sm:items-center hover:border-orange-500/60 transition">
+                                    <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                                        <img :src="prod.image || prod.image_url" @error="onImgError($event)"
+                                            :alt="prod.name"
+                                            class="w-16 h-16 rounded-xl object-cover border border-gray-700 bg-gray-800 flex-shrink-0">
+                                        <div class="min-w-0 flex-1">
+                                            <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                                                <span
+                                                    class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-orange-500/15 text-orange-400 border border-orange-500/30"
+                                                    x-text="prod.categoryTitle || prod.category"></span>
+                                                <button type="button" @click="toggleProductStock(prod)"
+                                                    :title="'Toggle availability for ' + prod.name"
+                                                    :class="prod.inStock === false ? 'bg-red-500/15 text-red-300 border-red-500/30' : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'"
+                                                    class="text-[10px] font-bold px-2 py-0.5 rounded border transition">
+                                                    <span x-text="prod.inStock === false ? 'Out of Stock' : 'In Stock'"></span>
+                                                </button>
+                                            </div>
+                                            <div class="font-bold text-white text-sm leading-snug truncate"
+                                                x-text="prod.name"></div>
+                                            <div class="flex items-baseline gap-2 mt-0.5">
+                                                <span class="text-sm font-black text-amber-400"
+                                                    x-text="'₹' + (prod.price || 0).toLocaleString('en-IN')"></span>
+                                                <template x-if="prod.mrp && prod.mrp > prod.price">
+                                                    <span class="text-[11px] text-gray-500 line-through"
+                                                        x-text="'₹' + prod.mrp.toLocaleString('en-IN')"></span>
+                                                </template>
+                                            </div>
+                                            <p class="text-[11px] text-gray-400 mt-1 line-clamp-2"
+                                                x-text="prod.description || prod.desc"></p>
+                                        </div>
+                                    </div>
+                                    <div class="flex sm:flex-col gap-2 w-full sm:w-auto flex-shrink-0">
+                                        <button type="button" @click="openEditProductModal(prod)"
+                                            class="flex-1 sm:flex-none bg-gray-800 hover:bg-orange-500 text-gray-200 hover:text-white border border-gray-700 font-bold text-xs px-3 py-1.5 rounded-lg transition flex items-center justify-center gap-1.5">
+                                            <i class="fa-solid fa-pen-to-square"></i> Edit
+                                        </button>
+                                        <button type="button" @click="deleteProduct(prod)"
+                                            :disabled="deletingProductId === prod.id"
+                                            class="flex-1 sm:flex-none bg-red-950/70 hover:bg-red-600 text-red-300 hover:text-white border border-red-800/70 font-bold text-xs px-3 py-1.5 rounded-lg transition flex items-center justify-center gap-1.5 disabled:opacity-50">
+                                            <i :class="deletingProductId === prod.id ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-trash'"></i>
+                                            <span x-text="deletingProductId === prod.id ? 'Deleting...' : 'Delete'"></span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                            <template x-if="!productsLoading && filteredAdminProducts().length === 0">
+                                <div class="col-span-full text-center py-8 text-gray-500 text-sm">
+                                    No products match your search or category filter.
+                                </div>
+                            </template>
                         </div>
                     </div>
 
@@ -2788,6 +2901,124 @@
         </div>
     </div>
 
+    <!-- ADD / EDIT PRODUCT MODAL (ADMIN ONLY) -->
+    <div x-show="showProductModal" x-cloak @keydown.escape.window="showProductModal = false" role="dialog"
+        aria-modal="true" aria-label="Manage Store Product"
+        class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" x-transition>
+        <div
+            class="bg-gray-900 border border-gray-700 rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto custom-scrollbar p-5 sm:p-8 space-y-4 relative shadow-2xl">
+            <button @click="showProductModal = false" aria-label="Close product modal"
+                class="absolute top-4 right-4 text-gray-400 hover:text-white"><i
+                    class="fa-solid fa-xmark text-xl"></i></button>
+            <h3 class="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
+                <i class="fa-solid fa-boxes-stacked text-orange-500"></i>
+                <span x-text="editingProductId ? 'Edit Product' : 'Add New Product'"></span>
+            </h3>
+
+            <form @submit.prevent="saveProduct()" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1">Product Name *</label>
+                    <input type="text" x-model="productForm.name" required
+                        placeholder="e.g. Isolate Whey Protein (1kg Chocolate)"
+                        class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1">Category *</label>
+                    <select x-model="productForm.categorySelect"
+                        class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                        <template x-for="cat in availableStoreCategories()" :key="cat">
+                            <option :value="cat" x-text="cat"></option>
+                        </template>
+                        <option value="__new__">➕ Add New Category...</option>
+                    </select>
+                    <template x-if="productForm.categorySelect === '__new__'">
+                        <input type="text" x-model="productForm.customCategory" required
+                            placeholder="Enter new category name (e.g. Recovery & Wellness)"
+                            class="mt-2 w-full bg-gray-800 border border-orange-500/60 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                    </template>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1">Selling Price (₹) *</label>
+                        <input type="number" min="0" step="1" x-model.number="productForm.price" required
+                            placeholder="e.g. 2499"
+                            class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-300 mb-1">MRP (₹, Optional)</label>
+                        <input type="number" min="0" step="1" x-model.number="productForm.mrp"
+                            placeholder="e.g. 3499"
+                            class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-gray-300 mb-1">Description</label>
+                    <textarea rows="3" x-model="productForm.description"
+                        placeholder="Key ingredients, specs, or benefits..."
+                        class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500"></textarea>
+                </div>
+
+                <!-- Product Image Upload + URL Input -->
+                <div class="bg-gray-800/60 border border-gray-700 rounded-2xl p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="text-xs font-semibold text-gray-300">Product Photo</label>
+                        <label
+                            class="cursor-pointer bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/40 text-orange-300 text-xs font-bold px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1.5">
+                            <i :class="uploadingProductImage ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-cloud-arrow-up'"></i>
+                            <span x-text="uploadingProductImage ? 'Uploading...' : 'Upload Image'"></span>
+                            <input type="file" accept="image/*" class="hidden"
+                                @change="handleProductImageUpload($event)">
+                        </label>
+                    </div>
+                    <input type="text" x-model="productForm.imageUrl"
+                        placeholder="Or paste an image URL (https://...)"
+                        class="w-full bg-gray-900 border border-gray-700 rounded-xl px-3.5 py-2 text-white text-xs focus:outline-none focus:border-orange-500">
+                    <template x-if="productForm.imageUrl">
+                        <div class="flex items-center gap-3 pt-1">
+                            <img :src="productForm.imageUrl" @error="onImgError($event)" alt="Product preview"
+                                class="w-16 h-16 rounded-xl object-cover border border-gray-600 bg-gray-900">
+                            <span class="text-[11px] text-gray-400 break-all line-clamp-2"
+                                x-text="productForm.imageUrl"></span>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Stock Availability Toggle -->
+                <div
+                    class="flex items-center justify-between bg-gray-800/80 border border-gray-700 rounded-xl px-4 py-3">
+                    <div>
+                        <div class="text-xs font-bold text-white">Stock Availability</div>
+                        <div class="text-[11px] text-gray-400"
+                            x-text="productForm.inStock ? 'In Stock (Customers can add to cart)' : 'Out of Stock (Marked unavailable in store)'">
+                        </div>
+                    </div>
+                    <button type="button" @click="productForm.inStock = !productForm.inStock"
+                        :class="productForm.inStock ? 'bg-emerald-500' : 'bg-gray-600'"
+                        class="w-12 h-6 rounded-full p-1 transition flex items-center"
+                        :aria-pressed="productForm.inStock" aria-label="Toggle stock availability">
+                        <span :class="productForm.inStock ? 'translate-x-6' : 'translate-x-0'"
+                            class="w-4 h-4 rounded-full bg-white shadow transform transition"></span>
+                    </button>
+                </div>
+
+                <div class="flex gap-2.5 pt-2">
+                    <button type="button" @click="showProductModal = false"
+                        class="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold py-3 rounded-xl text-sm transition">
+                        Cancel
+                    </button>
+                    <button type="submit" :disabled="savingProduct || uploadingProductImage"
+                        class="flex-1 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold py-3 rounded-xl transition text-sm shadow-lg disabled:opacity-50 flex items-center justify-center gap-2">
+                        <i x-show="savingProduct" class="fa-solid fa-spinner fa-spin"></i>
+                        <span x-text="savingProduct ? 'Saving...' : (editingProductId ? 'Update Product' : 'Save Product')"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- CART SLIDE-OUT DRAWER -->
     <div x-show="showCartDrawer" x-cloak @keydown.escape.window="showCartDrawer = false" role="dialog" aria-modal="true"
         aria-label="Shopping Cart" class="fixed inset-0 z-50 bg-black/70 flex justify-end" x-transition>
@@ -2963,6 +3194,15 @@
                 adminPlanFilter: 'all',
                 adminOrderSearch: '',
                 adminOrderStatusFilter: 'all',
+                adminProductSearch: '',
+                adminProductCategoryFilter: 'all',
+                productsLoading: false,
+                showProductModal: false,
+                editingProductId: null,
+                savingProduct: false,
+                uploadingProductImage: false,
+                deletingProductId: null,
+                productForm: { name: '', categorySelect: 'Supplements', customCategory: '', price: '', mrp: '', description: '', imageUrl: '', inStock: true },
                 isAdminLoggedIn: false,
                 adminEmail: '',
                 publicMembersCount: 8,
@@ -3051,454 +3291,7 @@
                     { id: 107, title: 'Ice Bath Recovery Circle', category: 'Wellness', trainer: 'Priya Sundaram', time: '09:30 AM', day: 'weekend', spots: 7, totalSpots: 12, desc: 'Guided breathwork followed by 3-minute 3°C cold plunge tubs.' }
                 ],
 
-                products: [
-                    {
-                        id: 1,
-                        name: 'Gold Standard 100% Whey Isolate (2kg)',
-                        category: 'supplements',
-                        categoryTitle: 'Supplements',
-                        subCategory: 'protein',
-                        subCategoryLabel: 'Whey Isolate',
-                        price: 5499,
-                        mrp: 7499,
-                        rating: 4.9,
-                        reviews: 184,
-                        desc: 'Ultra-pure microfiltered whey isolate delivering 27g protein and 5.8g BCAAs per scoop with zero added sugar and instant mixability.',
-                        image: './assets/products/whey_isolate.jpg'
-                    },
-                    {
-                        id: 2,
-                        name: 'Raw Whey Concentrated 80% (1kg Unflavoured)',
-                        category: 'supplements',
-                        categoryTitle: 'Supplements',
-                        subCategory: 'protein',
-                        subCategoryLabel: 'Raw Whey',
-                        price: 2199,
-                        mrp: 2999,
-                        rating: 4.8,
-                        reviews: 115,
-                        desc: 'Clean, minimally processed 80% whey protein concentrate imported from US dairy with no artificial preservatives, zero fillers, and natural unflavored taste.',
-                        image: 'https://images.unsplash.com/photo-1693996045300-521e9d08cabc?w=600&auto=format&fit=crop&q=80'
-                    },
-                    {
-                        id: 3,
-                        name: 'Force Labs Micronized Creatine Monohydrate (Creapure 250g)',
-                        category: 'supplements',
-                        categoryTitle: 'Supplements',
-                        subCategory: 'creatine',
-                        subCategoryLabel: 'Creatine Monohydrate',
-                        price: 899,
-                        mrp: 1299,
-                        rating: 4.9,
-                        reviews: 248,
-                        desc: '200-mesh ultra-fine pharmaceutical grade creatine monohydrate for explosive ATP cellular strength, rapid power output, and muscle volumization.',
-                        image: './assets/products/creatine.jpg'
-                    },
-                    {
-                        id: 4,
-                        name: 'High Stim Explosive Pre-Workout Pump Formula (300g, Fruit Punch)',
-                        category: 'supplements',
-                        categoryTitle: 'Supplements',
-                        subCategory: 'preworkout',
-                        subCategoryLabel: 'Pre-Workout & Pump',
-                        price: 1699,
-                        mrp: 2499,
-                        rating: 4.8,
-                        reviews: 160,
-                        desc: 'High-octane pre-workout packed with 300mg Caffeine, 3.2g Beta-Alanine, and 6g L-Citrulline Malate for skin-splitting pumps and dialed-in laser focus.',
-                        image: './assets/products/preworkout.jpg'
-                    },
-                    {
-                        id: 5,
-                        name: 'Triple Strength Omega-3 Deep Sea Fish Oil (1000mg, 90 Softgels)',
-                        category: 'supplements',
-                        categoryTitle: 'Supplements',
-                        subCategory: 'health',
-                        subCategoryLabel: 'Vitamins & Health',
-                        price: 749,
-                        mrp: 1199,
-                        rating: 4.9,
-                        reviews: 94,
-                        desc: 'Molecularly distilled deep-sea fish oil with 550mg EPA and 380mg DHA for joint mobility, cardiovascular health, and post-lift cellular recovery.',
-                        image: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=600&auto=format&fit=crop&q=80'
-                    },
-                    {
-                        id: 6,
-                        name: 'Daily Athlete Multivitamin + Minerals & Ashwagandha (60 Tabs)',
-                        category: 'supplements',
-                        categoryTitle: 'Supplements',
-                        subCategory: 'health',
-                        subCategoryLabel: 'Vitamins & Health',
-                        price: 599,
-                        mrp: 899,
-                        rating: 4.7,
-                        reviews: 82,
-                        desc: 'Comprehensive micronutrient spectrum with KSM-66 Ashwagandha, Zinc, Magnesium, and Vitamin D3 engineered specifically for hard-training lifters.',
-                        image: 'https://images.unsplash.com/photo-1471864190281-a93a3070b6de?w=600&auto=format&fit=crop&q=80'
-                    },
-                    {
-                        id: 7,
-                        name: 'BCAA 2:1:1 Intra-Workout Recovery Drink (300g, Watermelon)',
-                        category: 'supplements',
-                        categoryTitle: 'Supplements',
-                        subCategory: 'creatine',
-                        subCategoryLabel: 'Creatine & BCAA',
-                        price: 1199,
-                        mrp: 1799,
-                        rating: 4.8,
-                        reviews: 104,
-                        desc: 'Instantized Leucine, Isoleucine, and Valine with Himalayan pink salt electrolytes to prevent muscle breakdown and sustain intra-session endurance.',
-                        image: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80'
-                    },
-                    {
-                        id: 8,
-                        name: 'High-Protein 100% Roasted Peanut Butter (1kg All-Natural Crunchy)',
-                        category: 'supplements',
-                        categoryTitle: 'Supplements',
-                        subCategory: 'health',
-                        subCategoryLabel: 'Vitamins & Health',
-                        price: 449,
-                        mrp: 699,
-                        rating: 4.9,
-                        reviews: 135,
-                        desc: 'Slow-roasted premium bold peanuts with 30g protein per 100g, zero added palm oil, zero added sugar, and zero hydrogenated fats.',
-                        image: 'https://images.unsplash.com/photo-1584017911766-d451b3d0e843?w=600&auto=format&fit=crop&q=80'
-                    },
-                    {
-                        id: 9,
-                        name: 'Valkyrie 10mm Leather Powerlifting Lever Weight Belt',
-                        category: 'gear',
-                        categoryTitle: 'Lifting Gear',
-                        subCategory: 'belts',
-                        subCategoryLabel: 'Weight Belts',
-                        price: 3299,
-                        mrp: 4999,
-                        rating: 4.9,
-                        reviews: 145,
-                        desc: 'Competition-grade 10mm top-grain black leather power belt with stainless rapid flick lever buckle for maximum intra-abdominal pressure during heavy squats and deadlifts.',
-                        image: './assets/products/weight_belt.jpg'
-                    },
-                    {
-                        id: 10,
-                        name: 'Elite Strength Heavy-Duty Neoprene Padded Wrist Straps & Wraps (Pair)',
-                        category: 'gear',
-                        categoryTitle: 'Lifting Gear',
-                        subCategory: 'straps',
-                        subCategoryLabel: 'Wrist Straps',
-                        price: 449,
-                        mrp: 799,
-                        rating: 4.8,
-                        reviews: 198,
-                        desc: 'High-tensile industrial cotton weave with 6mm thick neoprene wrist cushioning and reinforced thumb loops to lock heavy deadlifts, shrugs, and bench presses.',
-                        image: './assets/products/wrist_straps.jpg'
-                    },
-                    {
-                        id: 11,
-                        name: 'PowerFit 7mm Heavy Neoprene Knee Sleeves for Squats (Pair)',
-                        category: 'gear',
-                        categoryTitle: 'Lifting Gear',
-                        subCategory: 'sleeves',
-                        subCategoryLabel: 'Neoprene Sleeves',
-                        price: 1799,
-                        mrp: 2699,
-                        rating: 4.9,
-                        reviews: 118,
-                        desc: 'Anatomically contoured 7mm competition grade neoprene knee sleeves providing maximum joint warmth, tendon rebound, and patella tracking during heavy squats.',
-                        image: './assets/products/knee_sleeves.jpg'
-                    },
-                    {
-                        id: 12,
-                        name: 'Raw Grip Pure Magnesium Gym Chalk Block (Gymnastics & Deadlift)',
-                        category: 'gear',
-                        categoryTitle: 'Lifting Gear',
-                        subCategory: 'chalk',
-                        subCategoryLabel: 'Grip Chalk',
-                        price: 299,
-                        mrp: 499,
-                        rating: 4.8,
-                        reviews: 89,
-                        desc: 'Solid high-density block of 100% pure magnesium carbonate chalk. Completely eliminates palm moisture and slippage on heavy barbells, kettlebells, and pull-up bars.',
-                        image: './assets/products/grip_chalk.jpg'
-                    },
-                    {
-                        id: 13,
-                        name: 'Heavy-Duty Dip & Pull-Up Belt with 36" Steel Chain',
-                        category: 'gear',
-                        categoryTitle: 'Lifting Gear',
-                        subCategory: 'belts',
-                        subCategoryLabel: 'Weight Belts',
-                        price: 1499,
-                        mrp: 2299,
-                        rating: 4.8,
-                        reviews: 76,
-                        desc: 'Contoured padded lumbar support with heavy-gauge welded steel chain and carabiner clip, rated for up to 100kg of added plates on dips and pull-ups.',
-                        image: 'https://upload.wikimedia.org/wikipedia/commons/8/83/LiftingBelt.JPG'
-                    },
-                    {
-                        id: 14,
-                        name: 'Olympic Figure-8 Deadlift Straps for Maximum Bar Lock (Pair)',
-                        category: 'gear',
-                        categoryTitle: 'Lifting Gear',
-                        subCategory: 'straps',
-                        subCategoryLabel: 'Wrist Straps',
-                        price: 499,
-                        mrp: 899,
-                        rating: 4.7,
-                        reviews: 88,
-                        desc: 'Heavy-duty cross-stitched webbed figure-8 straps allowing zero-grip failure on max effort deadlifts, strongman lifts, and barbell rack pulls.',
-                        image: 'https://images.unsplash.com/photo-1582852567809-a25c21a13ee6?w=600&auto=format&fit=crop&q=80'
-                    },
-                    {
-                        id: 15,
-                        name: '5-Level Resistance Tube Bands Set with Padded Handles & Door Anchor',
-                        category: 'equipment',
-                        categoryTitle: 'Gym Equipment',
-                        subCategory: 'bands',
-                        subCategoryLabel: 'Tube Bands',
-                        price: 999,
-                        mrp: 1699,
-                        rating: 4.8,
-                        reviews: 172,
-                        desc: '100% natural stackable latex tubes (10lb to 50lb / up to 150lb combined) with cushioned foam handles, metal carabiners, ankle straps, and door anchor.',
-                        image: './assets/products/resistance_bands.jpg'
-                    },
-                    {
-                        id: 16,
-                        name: 'FitGear Pro Deep Tissue Trigger Point Grid Foam Roller (45cm)',
-                        category: 'equipment',
-                        categoryTitle: 'Gym Equipment',
-                        subCategory: 'rollers',
-                        subCategoryLabel: 'Foam Rollers',
-                        price: 799,
-                        mrp: 1399,
-                        rating: 4.8,
-                        reviews: 110,
-                        desc: 'Multi-density textured grid matrix engineered for targeted myofascial release of tight IT bands, thoracic spine, hamstrings, and glutes.',
-                        image: './assets/products/foam_roller.jpg'
-                    },
-                    {
-                        id: 17,
-                        name: 'Velocity Elite 360° Aluminum Speed Cable Jump Rope',
-                        category: 'equipment',
-                        categoryTitle: 'Gym Equipment',
-                        subCategory: 'ropes',
-                        subCategoryLabel: 'Speed Ropes',
-                        price: 499,
-                        mrp: 899,
-                        rating: 4.9,
-                        reviews: 135,
-                        desc: 'Lightweight knurled alloy handles with ultra-smooth 360° stainless steel ball bearings and tangle-free coated wire cable for rapid double-unders.',
-                        image: './assets/products/jump_rope.jpg'
-                    },
-                    {
-                        id: 18,
-                        name: 'Hex Virgin Rubber Encased Dumbbells Pair (10kg + 10kg)',
-                        category: 'equipment',
-                        categoryTitle: 'Gym Equipment',
-                        subCategory: 'weights',
-                        subCategoryLabel: 'Dumbbells',
-                        price: 3199,
-                        mrp: 4500,
-                        rating: 4.9,
-                        reviews: 92,
-                        desc: 'Solid cast iron core encased in heavy-duty odorless virgin rubber with ergonomic knurled chrome steel handles for maximum floor protection.',
-                        image: 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?w=600&auto=format&fit=crop&q=80'
-                    },
-                    {
-                        id: 19,
-                        name: 'Cast Iron Competition Kettlebell (16kg, Powder Coated)',
-                        category: 'equipment',
-                        categoryTitle: 'Gym Equipment',
-                        subCategory: 'weights',
-                        subCategoryLabel: 'Dumbbells',
-                        price: 2499,
-                        mrp: 3799,
-                        rating: 4.8,
-                        reviews: 68,
-                        desc: 'Single-piece gravity cast iron kettlebell with matte powder coat finish for superior chalk adhesion during swings, snatches, and Turkish get-ups.',
-                        image: 'https://images.unsplash.com/photo-1632077804406-188472f1a810?w=600&auto=format&fit=crop&q=80'
-                    },
-                    {
-                        id: 20,
-                        name: 'Dual-Wheel Heavy Duty Abdominal Roller with Knee Mat',
-                        category: 'equipment',
-                        categoryTitle: 'Gym Equipment',
-                        subCategory: 'bands',
-                        subCategoryLabel: 'Core Equipment',
-                        price: 599,
-                        mrp: 999,
-                        rating: 4.7,
-                        reviews: 75,
-                        desc: 'Dual wide rubber non-skid wheels with thick stainless steel axle and high-density foam handles for intense core rollouts and spinal stability.',
-                        image: 'https://images.unsplash.com/photo-1598289431512-b97b05177c44?w=600&auto=format&fit=crop&q=80'
-                    },
-                    {
-                        id: 21,
-                        name: 'Titan Athletics 750ml Stainless Steel Protein Shaker with Whisk Ball',
-                        category: 'apparel',
-                        categoryTitle: 'Apparel',
-                        subCategory: 'shakers',
-                        subCategoryLabel: 'Steel Shakers',
-                        price: 649,
-                        mrp: 1099,
-                        rating: 4.9,
-                        reviews: 154,
-                        desc: 'Double-wall food-grade stainless steel bottle with leakproof spout lid, volume measurement markings, and surgical steel wire whisk blender ball.',
-                        image: './assets/products/shaker.jpg'
-                    },
-                    {
-                        id: 22,
-                        name: 'Classic Vortex Leakproof Blender Shaker 600ml with Pill Compartment',
-                        category: 'apparel',
-                        categoryTitle: 'Apparel',
-                        subCategory: 'shakers',
-                        subCategoryLabel: 'Gym Shakers',
-                        price: 349,
-                        mrp: 599,
-                        rating: 4.7,
-                        reviews: 88,
-                        desc: 'BPA-free plastic gym shaker with twist-on bottom storage compartment for protein powder and daily vitamin pill organizer.',
-                        image: 'https://upload.wikimedia.org/wikipedia/commons/1/1b/Osaka_protein_shaker.jpg'
-                    },
-                    {
-                        id: 23,
-                        name: 'sed fitness "DISCIPLINE OVER MOTIVATION" Heavyweight Oversized Tee',
-                        category: 'apparel',
-                        categoryTitle: 'Apparel',
-                        subCategory: 'tshirts',
-                        subCategoryLabel: 'Motivational T-Shirts',
-                        price: 899,
-                        mrp: 1699,
-                        rating: 4.9,
-                        reviews: 164,
-                        motivationalQuote: 'DISCIPLINE OVER MOTIVATION',
-                        sizes: ['S', 'M', 'L', 'XL', '2XL'],
-                        selectedSize: 'L',
-                        colors: [
-                            { name: 'Onyx Black', hex: '#111827' },
-                            { name: 'Army Olive', hex: '#3f4f34' },
-                            { name: 'Charcoal Slate', hex: '#374151' }
-                        ],
-                        selectedColor: 'Onyx Black',
-                        desc: 'Heavyweight 240 GSM 100% French Terry cotton pump cover with relaxed drop-shoulder silhouette. Features clean high-density typography "DISCIPLINE OVER MOTIVATION" across the chest.',
-                        image: './assets/products/tshirt_discipline.jpg'
-                    },
-                    {
-                        id: 24,
-                        name: 'sed fitness "TRAIN PAST FAILURE" Vintage Acid-Wash Gym Tee',
-                        category: 'apparel',
-                        categoryTitle: 'Apparel',
-                        subCategory: 'tshirts',
-                        subCategoryLabel: 'Motivational T-Shirts',
-                        price: 949,
-                        mrp: 1799,
-                        rating: 4.9,
-                        reviews: 128,
-                        motivationalQuote: 'TRAIN PAST FAILURE',
-                        sizes: ['S', 'M', 'L', 'XL', '2XL'],
-                        selectedSize: 'XL',
-                        colors: [
-                            { name: 'Washed Charcoal', hex: '#262626' },
-                            { name: 'Crimson Red', hex: '#991b1b' },
-                            { name: 'Navy Steel', hex: '#1e293b' }
-                        ],
-                        selectedColor: 'Washed Charcoal',
-                        desc: 'Handcrafted acid-washed vintage gym tee with relaxed boxy chest cut. Distressed front graphic reading "TRAIN PAST FAILURE" engineered for intense hypertrophy days.',
-                        image: 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600&auto=format&fit=crop&q=80'
-                    },
-                    {
-                        id: 25,
-                        name: 'sed fitness "NO DAYS OFF // HEAVY IRON" Drop-Shoulder Heavy Tee',
-                        category: 'apparel',
-                        categoryTitle: 'Apparel',
-                        subCategory: 'tshirts',
-                        subCategoryLabel: 'Motivational T-Shirts',
-                        price: 849,
-                        mrp: 1599,
-                        rating: 4.8,
-                        reviews: 112,
-                        motivationalQuote: 'NO DAYS OFF // HEAVY IRON',
-                        sizes: ['S', 'M', 'L', 'XL', '2XL'],
-                        selectedSize: 'L',
-                        colors: [
-                            { name: 'Military Olive', hex: '#2d3725' },
-                            { name: 'Pitch Black', hex: '#0a0a0a' },
-                            { name: 'Heather Grey', hex: '#4b5563' }
-                        ],
-                        selectedColor: 'Military Olive',
-                        desc: 'Reinforced athletic crew neck tee crafted from breathable combed cotton. Bold statement lettering "NO DAYS OFF // HEAVY IRON" across upper back and chest.',
-                        image: 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=600&auto=format&fit=crop&q=80'
-                    },
-                    {
-                        id: 26,
-                        name: 'sed fitness "SWEAT TODAY • CONQUER TOMORROW" Dry-Fit Performance Athletic Tee',
-                        category: 'apparel',
-                        categoryTitle: 'Apparel',
-                        subCategory: 'tshirts',
-                        subCategoryLabel: 'Motivational T-Shirts',
-                        price: 799,
-                        mrp: 1499,
-                        rating: 4.8,
-                        reviews: 98,
-                        motivationalQuote: 'SWEAT TODAY • CONQUER TOMORROW',
-                        sizes: ['S', 'M', 'L', 'XL', '2XL'],
-                        selectedSize: 'M',
-                        colors: [
-                            { name: 'Crimson Ember', hex: '#dc2626' },
-                            { name: 'Stealth Black', hex: '#18181b' },
-                            { name: 'Royal Navy', hex: '#1d4ed8' }
-                        ],
-                        selectedColor: 'Crimson Ember',
-                        desc: 'Moisture-wicking 4-way stretch poly-spandex performance wear with silver-ion antimicrobial coating. Dynamic motivational chest badge "SWEAT TODAY • CONQUER TOMORROW".',
-                        image: 'https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=600&auto=format&fit=crop&q=80'
-                    },
-                    {
-                        id: 27,
-                        name: 'sed fitness "SHUT UP AND SQUAT" Powerlifting Graphic Back-Print Tee',
-                        category: 'apparel',
-                        categoryTitle: 'Apparel',
-                        subCategory: 'tshirts',
-                        subCategoryLabel: 'Motivational T-Shirts',
-                        price: 899,
-                        mrp: 1699,
-                        rating: 4.9,
-                        reviews: 140,
-                        motivationalQuote: 'SHUT UP AND SQUAT',
-                        sizes: ['S', 'M', 'L', 'XL', '2XL'],
-                        selectedSize: 'XL',
-                        colors: [
-                            { name: 'Heavy Metal Grey', hex: '#334155' },
-                            { name: 'Jet Black', hex: '#0f172a' },
-                            { name: 'Deep Maroon', hex: '#831843' }
-                        ],
-                        selectedColor: 'Heavy Metal Grey',
-                        desc: 'Dedicated heavy leg session tee made with thick pre-shrunk cotton. Screen-printed barbell insignia and "SHUT UP AND SQUAT" designed for squat and deadlift sessions.',
-                        image: 'https://images.unsplash.com/photo-1575898311302-0d04de38c259?w=600&auto=format&fit=crop&q=80'
-                    },
-                    {
-                        id: 28,
-                        name: 'sed fitness "EARNED NOT GIVEN" Minimalist Heavyweight White Tee',
-                        category: 'apparel',
-                        categoryTitle: 'Apparel',
-                        subCategory: 'tshirts',
-                        subCategoryLabel: 'Motivational T-Shirts',
-                        price: 899,
-                        mrp: 1699,
-                        rating: 4.9,
-                        reviews: 146,
-                        motivationalQuote: 'EARNED NOT GIVEN',
-                        sizes: ['S', 'M', 'L', 'XL', '2XL'],
-                        selectedSize: 'L',
-                        colors: [
-                            { name: 'Pure Chalk White', hex: '#ffffff' },
-                            { name: 'Vintage Off-White', hex: '#f3f4f6' },
-                            { name: 'Arctic Ice White', hex: '#e0e7ff' }
-                        ],
-                        selectedColor: 'Pure Chalk White',
-                        desc: 'Premium 240 GSM combed cotton heavyweight tee in pristine chalk white. Features a crisp minimalist chest print "EARNED NOT GIVEN" with an athletic tailored fit that accentuates chest and arms.',
-                        image: './assets/products/tshirt_white_earned.jpg'
-                    }
-                ],
+                products: [],
 
                 members: [],
 
@@ -3569,9 +3362,26 @@
                         this.members = Array.isArray(data.members) ? data.members : [];
                         this.adminOrders = Array.isArray(data.adminOrders) ? data.adminOrders : [];
                         this.inquiries = Array.isArray(data.inquiries) ? data.inquiries : [];
+                        if (Array.isArray(data.products)) {
+                            this.products = data.products;
+                        }
                         this.publicMembersCount = this.members.length;
                     } catch (e) {
                         this.toast(e.message || 'Unable to load admin dashboard');
+                    }
+                },
+
+                async loadProducts() {
+                    this.productsLoading = true;
+                    try {
+                        const data = await this.apiFetch('/api/products');
+                        if (Array.isArray(data.products)) {
+                            this.products = data.products;
+                        }
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to load products');
+                    } finally {
+                        this.productsLoading = false;
                     }
                 },
 
@@ -3588,7 +3398,8 @@
                     let hashTab = (window.location.hash || '').replace('#', '');
                     const validTabs = ['home', 'memberships', 'facilities', 'trainers', 'classes', 'workout', 'store', 'dashboard', 'admin', 'contact'];
 
-                    // Bootstrap classes & live counts, member session, and admin session from backend
+                    // Bootstrap classes, live products & counts, member session, and admin session from backend
+                    this.productsLoading = true;
                     try {
                         const [pub, me, adm] = await Promise.all([
                             this.apiFetch('/api/public/bootstrap').catch(() => null),
@@ -3599,6 +3410,9 @@
                         if (pub) {
                             if (Array.isArray(pub.classes) && pub.classes.length > 0) {
                                 this.classes = pub.classes;
+                            }
+                            if (Array.isArray(pub.products)) {
+                                this.products = pub.products;
                             }
                             if (typeof pub.membersCount === 'number') {
                                 this.publicMembersCount = pub.membersCount;
@@ -3614,7 +3428,9 @@
                             this.adminEmail = adm.email || '';
                             await this.loadAdminDashboard();
                         }
-                    } catch (e) { }
+                    } catch (e) { } finally {
+                        this.productsLoading = false;
+                    }
 
                     if (validTabs.includes(hashTab)) {
                         if (hashTab === 'dashboard' && !this.isLoggedIn) {
@@ -3651,6 +3467,8 @@
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                     if (tab === 'admin' && this.isAdminLoggedIn) {
                         this.loadAdminDashboard();
+                    } else if (tab === 'store') {
+                        this.loadProducts();
                     } else if (tab === 'dashboard' && this.isLoggedIn) {
                         this.refreshMemberSession();
                     }
@@ -4049,8 +3867,29 @@
                     this.storeSubCategory = 'all';
                 },
 
+                availableStoreCategories() {
+                    const seen = [];
+                    (this.products || []).forEach(p => {
+                        const cat = (p.categoryTitle || p.category || '').trim();
+                        if (cat && !seen.some(s => s.toLowerCase() === cat.toLowerCase())) {
+                            seen.push(cat);
+                        }
+                    });
+                    return seen;
+                },
+
+                getCategoryIcon(cat) {
+                    const c = (cat || '').toLowerCase();
+                    if (c.includes('supplement')) return 'fa-solid fa-jar';
+                    if (c.includes('gear')) return 'fa-solid fa-weight-hanging';
+                    if (c.includes('equipment')) return 'fa-solid fa-dumbbell';
+                    if (c.includes('apparel') || c.includes('shaker') || c.includes('tee')) return 'fa-solid fa-shirt';
+                    return 'fa-solid fa-tag';
+                },
+
                 availableSubCategories() {
-                    if (this.storeCategory === 'supplements') {
+                    const c = (this.storeCategory || '').toLowerCase();
+                    if (c === 'supplements') {
                         return [
                             { id: 'all', label: 'All Supplements' },
                             { id: 'protein', label: 'Whey Protein' },
@@ -4058,7 +3897,7 @@
                             { id: 'preworkout', label: 'Pre-Workout & Pump' },
                             { id: 'health', label: 'Vitamins & Health' }
                         ];
-                    } else if (this.storeCategory === 'gear') {
+                    } else if (c === 'gear') {
                         return [
                             { id: 'all', label: 'All Gear' },
                             { id: 'belts', label: 'Weightlifting Belts' },
@@ -4066,7 +3905,7 @@
                             { id: 'sleeves', label: 'Neoprene Sleeves' },
                             { id: 'chalk', label: 'Grip Chalk' }
                         ];
-                    } else if (this.storeCategory === 'equipment') {
+                    } else if (c === 'equipment') {
                         return [
                             { id: 'all', label: 'All Equipment' },
                             { id: 'bands', label: 'Resistance Bands' },
@@ -4074,13 +3913,16 @@
                             { id: 'ropes', label: 'Speed Ropes' },
                             { id: 'weights', label: 'Dumbbells & Weights' }
                         ];
-                    } else if (this.storeCategory === 'apparel') {
+                    } else if (c === 'apparel') {
                         return [
                             { id: 'all', label: 'All Apparel' },
                             { id: 'tshirts', label: 'Motivational T-Shirts' },
                             { id: 'shakers', label: 'Steel & Gym Shakers' },
                             { id: 'clothing', label: 'Athletic Wear' }
                         ];
+                    }
+                    if (c !== 'all') {
+                        return [{ id: 'all', label: 'All ' + this.storeCategory }];
                     }
                     return [
                         { id: 'all', label: 'All Subcategories' },
@@ -4272,6 +4114,10 @@
                 },
 
                 addToCart(product) {
+                    if (product.inStock === false) {
+                        this.toast(product.name + ' is currently out of stock.');
+                        return;
+                    }
                     let chosenSize = product.selectedSize || (product.sizes ? (product.sizes[1] || product.sizes[0]) : null);
                     let chosenColor = product.selectedColor || (product.colors ? product.colors[0].name : null);
                     let existing = this.cart.find(c =>
@@ -4287,7 +4133,7 @@
                             name: product.name,
                             price: product.price,
                             mrp: product.mrp,
-                            image: product.image,
+                            image: product.image || product.image_url,
                             category: product.category,
                             subCategoryLabel: product.subCategoryLabel,
                             motivationalQuote: product.motivationalQuote || null,
@@ -4330,11 +4176,14 @@
                 },
 
                 filteredProducts() {
-                    return this.products.filter(p => {
-                        let matchesCategory = this.storeCategory === 'all' || p.category === this.storeCategory;
-                        let matchesSubCategory = this.storeSubCategory === 'all' || p.subCategory === this.storeSubCategory;
+                    return (this.products || []).filter(p => {
+                        let pCat = (p.categoryTitle || p.category || '').toLowerCase();
+                        let matchesCategory = this.storeCategory === 'all' || pCat === this.storeCategory.toLowerCase();
+                        let matchesSubCategory = this.storeSubCategory === 'all' || (p.subCategory || 'all') === this.storeSubCategory;
                         let q = this.storeSearch.toLowerCase();
-                        let matchesSearch = !q || p.name.toLowerCase().includes(q) || p.desc.toLowerCase().includes(q) || p.subCategoryLabel.toLowerCase().includes(q) || (p.motivationalQuote && p.motivationalQuote.toLowerCase().includes(q));
+                        let desc = (p.description || p.desc || '').toLowerCase();
+                        let subLbl = (p.subCategoryLabel || '').toLowerCase();
+                        let matchesSearch = !q || (p.name || '').toLowerCase().includes(q) || desc.includes(q) || subLbl.includes(q) || pCat.includes(q) || (p.motivationalQuote && p.motivationalQuote.toLowerCase().includes(q));
                         return matchesCategory && matchesSubCategory && matchesSearch;
                     });
                 },
@@ -4731,6 +4580,192 @@
                         this.toast('Inquiry marked as resolved');
                     } catch (e) {
                         this.toast(e.message || 'Unable to resolve inquiry.');
+                    }
+                },
+
+                filteredAdminProducts() {
+                    return (this.products || []).filter(p => {
+                        const q = (this.adminProductSearch || '').toLowerCase().trim();
+                        const pCat = (p.categoryTitle || p.category || '').trim();
+                        const matchesCat = this.adminProductCategoryFilter === 'all' || pCat.toLowerCase() === this.adminProductCategoryFilter.toLowerCase();
+                        const matchesSearch = !q || (p.name || '').toLowerCase().includes(q) || (p.description || p.desc || '').toLowerCase().includes(q) || pCat.toLowerCase().includes(q);
+                        return matchesCat && matchesSearch;
+                    });
+                },
+
+                openAddProductModal() {
+                    const cats = this.availableStoreCategories();
+                    this.editingProductId = null;
+                    this.productForm = {
+                        name: '',
+                        categorySelect: cats.length > 0 ? cats[0] : '__new__',
+                        customCategory: '',
+                        price: '',
+                        mrp: '',
+                        description: '',
+                        imageUrl: '',
+                        inStock: true
+                    };
+                    this.showProductModal = true;
+                },
+
+                openEditProductModal(prod) {
+                    const cat = (prod.categoryTitle || prod.category || '').trim();
+                    const cats = this.availableStoreCategories();
+                    const inList = cats.some(c => c.toLowerCase() === cat.toLowerCase());
+                    this.editingProductId = prod.id;
+                    this.productForm = {
+                        name: prod.name || '',
+                        categorySelect: inList ? cat : '__new__',
+                        customCategory: inList ? '' : cat,
+                        price: prod.price ?? '',
+                        mrp: prod.mrp ?? '',
+                        description: prod.description || prod.desc || '',
+                        imageUrl: prod.image_url || prod.image || '',
+                        inStock: prod.inStock !== false
+                    };
+                    this.showProductModal = true;
+                },
+
+                async handleProductImageUpload(event) {
+                    const file = event && event.target && event.target.files ? event.target.files[0] : null;
+                    if (!file) return;
+                    if (file.size > 5 * 1024 * 1024) {
+                        this.toast('Image file must be under 5 MB.');
+                        event.target.value = '';
+                        return;
+                    }
+                    this.uploadingProductImage = true;
+                    try {
+                        const dataUrl = await new Promise((resolve, reject) => {
+                            const reader = new FileReader();
+                            reader.onload = () => resolve(reader.result);
+                            reader.onerror = () => reject(new Error('Failed to read image file.'));
+                            reader.readAsDataURL(file);
+                        });
+                        const res = await this.apiFetch('/api/admin/products/upload-image', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                filename: file.name,
+                                contentType: file.type || 'image/jpeg',
+                                dataBase64: dataUrl
+                            })
+                        });
+                        if (res && res.imageUrl) {
+                            this.productForm.imageUrl = res.imageUrl;
+                            this.toast('Image uploaded to Supabase Storage!');
+                        }
+                    } catch (e) {
+                        this.toast(e.message || 'Image upload failed. You can paste an image URL instead.');
+                    } finally {
+                        this.uploadingProductImage = false;
+                        event.target.value = '';
+                    }
+                },
+
+                async saveProduct() {
+                    const category = this.productForm.categorySelect === '__new__'
+                        ? (this.productForm.customCategory || '').trim()
+                        : (this.productForm.categorySelect || '').trim();
+                    const name = (this.productForm.name || '').trim();
+                    const priceNum = parseInt(this.productForm.price, 10);
+                    const mrpNum = this.productForm.mrp !== '' && this.productForm.mrp !== null ? parseInt(this.productForm.mrp, 10) : null;
+
+                    if (!name) {
+                        this.toast('Please enter a product name.');
+                        return;
+                    }
+                    if (!category) {
+                        this.toast('Please select or enter a category.');
+                        return;
+                    }
+                    if (isNaN(priceNum) || priceNum < 0) {
+                        this.toast('Please enter a valid price.');
+                        return;
+                    }
+
+                    this.savingProduct = true;
+                    try {
+                        const payload = {
+                            name,
+                            category,
+                            price: priceNum,
+                            mrp: (!isNaN(mrpNum) && mrpNum > 0) ? mrpNum : null,
+                            description: (this.productForm.description || '').trim(),
+                            image_url: (this.productForm.imageUrl || '').trim(),
+                            in_stock: Boolean(this.productForm.inStock)
+                        };
+                        let res;
+                        if (this.editingProductId) {
+                            res = await this.apiFetch('/api/admin/products/' + this.editingProductId, {
+                                method: 'PATCH',
+                                body: JSON.stringify(payload)
+                            });
+                            this.toast('Product "' + name + '" updated! 🎉');
+                        } else {
+                            res = await this.apiFetch('/api/admin/products', {
+                                method: 'POST',
+                                body: JSON.stringify(payload)
+                            });
+                            this.toast('Product "' + name + '" added to store! 🎉');
+                        }
+                        if (res && Array.isArray(res.products)) {
+                            this.products = res.products;
+                        } else {
+                            await this.loadProducts();
+                        }
+                        this.showProductModal = false;
+                        this.playChime();
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to save product.');
+                    } finally {
+                        this.savingProduct = false;
+                    }
+                },
+
+                async toggleProductStock(prod) {
+                    const nextStock = prod.inStock === false;
+                    try {
+                        const res = await this.apiFetch('/api/admin/products/' + prod.id, {
+                            method: 'PATCH',
+                            body: JSON.stringify({
+                                name: prod.name,
+                                category: prod.categoryTitle || prod.category,
+                                price: prod.price,
+                                mrp: prod.mrp || null,
+                                description: prod.description || prod.desc || '',
+                                image_url: prod.image_url || prod.image || '',
+                                in_stock: nextStock
+                            })
+                        });
+                        if (res && Array.isArray(res.products)) {
+                            this.products = res.products;
+                        } else {
+                            prod.inStock = nextStock;
+                            prod.in_stock = nextStock;
+                        }
+                        this.playTickSound();
+                        this.toast(prod.name + ' marked ' + (nextStock ? 'In Stock' : 'Out of Stock'));
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to update stock status.');
+                    }
+                },
+
+                async deleteProduct(prod) {
+                    if (!confirm('Delete "' + prod.name + '" from the store?')) return;
+                    this.deletingProductId = prod.id;
+                    try {
+                        const res = await this.apiFetch('/api/admin/products/' + prod.id, { method: 'DELETE' });
+                        if (res && Array.isArray(res.products)) {
+                            this.products = res.products;
+                        } else {
+                            this.products = this.products.filter(p => p.id !== prod.id);
+                        }
+                        this.toast('Product "' + prod.name + '" deleted.');
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to delete product.');
+                    } finally {
+                        this.deletingProductId = null;
                     }
                 }
             }

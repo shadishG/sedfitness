@@ -11,10 +11,13 @@ import random
 import re
 import sqlite3
 import time
+import urllib.error
+import urllib.request
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -35,6 +38,26 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 SESSION_SECRET = os.environ.get("SESSION_SECRET") or os.urandom(32).hex()
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "").strip().lower()
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+SUPABASE_PRODUCT_BUCKET = os.environ.get("SUPABASE_PRODUCT_BUCKET", "product-images").strip() or "product-images"
+
+
+def _infer_supabase_url() -> str:
+    explicit = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    if explicit:
+        return explicit
+    try:
+        parsed = urlparse(DATABASE_URL) if DATABASE_URL else None
+        if parsed and parsed.username and parsed.username.startswith("postgres."):
+            ref = parsed.username.split(".", 1)[1]
+            if ref:
+                return f"https://{ref}.supabase.co"
+    except Exception:
+        pass
+    return ""
+
+
+SUPABASE_URL = _infer_supabase_url()
 
 DEFAULT_AVATAR = (
     "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80"
@@ -253,6 +276,25 @@ SCHEMA_DDL = [
         time_label TEXT,
         created_at TEXT
     )""",
+    """CREATE TABLE IF NOT EXISTS products (
+        id BIGINT PRIMARY KEY,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL,
+        price INTEGER NOT NULL,
+        mrp INTEGER,
+        description TEXT DEFAULT '',
+        image_url TEXT DEFAULT '',
+        in_stock BOOLEAN DEFAULT TRUE,
+        sub_category TEXT DEFAULT 'all',
+        sub_category_label TEXT DEFAULT '',
+        rating REAL DEFAULT 4.8,
+        reviews INTEGER DEFAULT 0,
+        motivational_quote TEXT,
+        sizes_json TEXT DEFAULT '[]',
+        colors_json TEXT DEFAULT '[]',
+        created_at TEXT,
+        updated_at TEXT
+    )""",
 ]
 
 
@@ -301,6 +343,42 @@ def ensure_schema() -> None:
                     VALUES (?, ?, ?, ?, ?, ?)""",
                     (inq_id, name, phone, msg, t_lbl, now_iso),
                 )
+
+        cnt_p = db_fetchone(cur, is_pg, "SELECT COUNT(*) AS cnt FROM products")
+        if cnt_p and int(cnt_p["cnt"]) == 0:
+            seed_path = Path(__file__).resolve().parent / "seed_products.json"
+            if seed_path.exists():
+                now_iso = datetime.utcnow().isoformat()
+                seed_items = json.loads(seed_path.read_text(encoding="utf-8"))
+                for p in seed_items:
+                    db_exec(
+                        cur,
+                        is_pg,
+                        """INSERT INTO products
+                        (id, name, category, price, mrp, description, image_url, in_stock,
+                         sub_category, sub_category_label, rating, reviews, motivational_quote,
+                         sizes_json, colors_json, created_at, updated_at)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                        (
+                            int(p["id"]),
+                            p["name"],
+                            p["category"],
+                            int(p["price"]),
+                            int(p["mrp"]) if p.get("mrp") is not None else None,
+                            p.get("desc", ""),
+                            p.get("image", ""),
+                            True,
+                            p.get("subCategory", "all"),
+                            p.get("subCategoryLabel", p["category"]),
+                            float(p.get("rating", 4.8)),
+                            int(p.get("reviews", 0)),
+                            p.get("motivationalQuote"),
+                            json.dumps(p.get("sizes") or []),
+                            json.dumps(p.get("colors") or []),
+                            now_iso,
+                            now_iso,
+                        ),
+                    )
     _schema_initialized = True
 
 
@@ -463,6 +541,65 @@ def serialize_class(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def serialize_product(row: dict[str, Any]) -> dict[str, Any]:
+    try:
+        sizes = json.loads(row.get("sizes_json") or "[]")
+    except Exception:
+        sizes = []
+    try:
+        colors = json.loads(row.get("colors_json") or "[]")
+    except Exception:
+        colors = []
+    in_stock = bool(row.get("in_stock", True))
+    price = int(row.get("price") or 0)
+    mrp = int(row["mrp"]) if row.get("mrp") is not None else None
+    category = (row.get("category") or "General").strip()
+    sub_lbl = (row.get("sub_category_label") or "").strip() or category
+    return {
+        "id": int(row["id"]),
+        "name": row["name"],
+        "category": category,
+        "categoryTitle": category,
+        "price": price,
+        "mrp": mrp,
+        "desc": row.get("description") or "",
+        "description": row.get("description") or "",
+        "image": row.get("image_url") or "",
+        "image_url": row.get("image_url") or "",
+        "inStock": in_stock,
+        "in_stock": in_stock,
+        "subCategory": row.get("sub_category") or "all",
+        "subCategoryLabel": sub_lbl,
+        "rating": float(row.get("rating") if row.get("rating") is not None else 4.8),
+        "reviews": int(row.get("reviews") if row.get("reviews") is not None else 0),
+        "motivationalQuote": row.get("motivational_quote"),
+        "sizes": sizes,
+        "selectedSize": (sizes[1] if len(sizes) > 1 else sizes[0]) if sizes else None,
+        "colors": colors,
+        "selectedColor": colors[0]["name"] if colors else None,
+        "createdAt": row.get("created_at") or "",
+        "updatedAt": row.get("updated_at") or "",
+    }
+
+
+def fetch_products_bundle(cur, is_pg: bool) -> dict[str, Any]:
+    rows = db_fetchall(
+        cur,
+        is_pg,
+        "SELECT * FROM products ORDER BY (CASE WHEN id > 100000 THEN 0 ELSE 1 END), id DESC, updated_at DESC",
+    )
+    # Keep newly created items newest-first while sorting classic catalog 1..28 ascending
+    custom = [serialize_product(r) for r in rows if int(r["id"]) > 100000]
+    seeded = sorted([serialize_product(r) for r in rows if int(r["id"]) <= 100000], key=lambda x: x["id"])
+    products = custom + seeded
+    seen: list[str] = []
+    for p in products:
+        cat = p["category"]
+        if cat and cat not in seen:
+            seen.append(cat)
+    return {"products": products, "categories": seen}
+
+
 def serialize_user_order(row: dict[str, Any]) -> dict[str, Any]:
     return {
         "orderId": row["order_id"],
@@ -602,6 +739,24 @@ class OrderStatusRequest(BaseModel):
     deliveryStatus: str
 
 
+class AdminProductRequest(BaseModel):
+    name: str
+    category: str
+    price: int
+    mrp: int | None = None
+    description: str = ""
+    image_url: str = ""
+    in_stock: bool = True
+    sub_category: str = "all"
+    sub_category_label: str = ""
+
+
+class ProductImageUploadRequest(BaseModel):
+    filename: str
+    contentType: str = "image/jpeg"
+    dataBase64: str
+
+
 # ---------------------------------------------------------------------------
 # Health & Public Endpoints
 # ---------------------------------------------------------------------------
@@ -653,10 +808,19 @@ def public_bootstrap():
     with get_db() as (_, cur, is_pg):
         classes_rows = db_fetchall(cur, is_pg, "SELECT * FROM classes ORDER BY id ASC")
         cnt = db_fetchone(cur, is_pg, "SELECT COUNT(*) AS cnt FROM members")
+        prod_bundle = fetch_products_bundle(cur, is_pg)
         return {
             "classes": [serialize_class(r) for r in classes_rows],
             "membersCount": int(cnt["cnt"]) if cnt else 8,
+            **prod_bundle,
         }
+
+
+@app.get("/api/products")
+def list_products():
+    ensure_schema()
+    with get_db() as (_, cur, is_pg):
+        return fetch_products_bundle(cur, is_pg)
 
 
 # ---------------------------------------------------------------------------
@@ -1098,6 +1262,7 @@ def admin_dashboard(_: str = Depends(require_admin)):
             cur, is_pg, "SELECT * FROM orders WHERE order_type = 'store' ORDER BY order_date DESC, invoice_no DESC"
         )
         inq_rows = db_fetchall(cur, is_pg, "SELECT * FROM inquiries ORDER BY id DESC")
+        prod_bundle = fetch_products_bundle(cur, is_pg)
         return {
             "members": [serialize_member(r) for r in members_rows],
             "adminOrders": [serialize_admin_order(o) for o in orders_rows],
@@ -1105,6 +1270,7 @@ def admin_dashboard(_: str = Depends(require_admin)):
                 {"id": int(i["id"]), "name": i["name"], "phone": i["phone"], "message": i["message"], "time": i["time_label"]}
                 for i in inq_rows
             ],
+            **prod_bundle,
         }
 
 
@@ -1235,6 +1401,189 @@ def admin_delete_inquiry(inq_id: int, _: str = Depends(require_admin)):
     with get_db() as (_, cur, is_pg):
         db_exec(cur, is_pg, "DELETE FROM inquiries WHERE id = ?", (inq_id,))
     return {"ok": True}
+
+
+# ---------------------------------------------------------------------------
+# Admin Product CRUD + Supabase Storage Image Upload
+# ---------------------------------------------------------------------------
+
+def _ensure_supabase_bucket() -> None:
+    if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
+        return
+    bucket_url = f"{SUPABASE_URL}/storage/v1/bucket"
+    payload = json.dumps({"id": SUPABASE_PRODUCT_BUCKET, "name": SUPABASE_PRODUCT_BUCKET, "public": True}).encode("utf-8")
+    req = urllib.request.Request(
+        bucket_url,
+        data=payload,
+        method="POST",
+        headers={
+            "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+            "apikey": SUPABASE_SERVICE_ROLE_KEY,
+            "Content-Type": "application/json",
+        },
+    )
+    try:
+        urllib.request.urlopen(req, timeout=10)
+    except urllib.error.HTTPError as exc:
+        if exc.code not in (400, 409):
+            raise
+
+
+@app.post("/api/admin/products/upload-image")
+def admin_upload_product_image(body: ProductImageUploadRequest, _: str = Depends(require_admin)):
+    if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="Supabase Storage is not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel Environment Variables, or paste an image URL.",
+        )
+
+    raw_b64 = body.dataBase64.strip()
+    if "," in raw_b64 and raw_b64.startswith("data:"):
+        raw_b64 = raw_b64.split(",", 1)[1]
+    try:
+        raw_bytes = base64.b64decode(raw_b64, validate=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid image payload.")
+    if len(raw_bytes) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Image must be under 5 MB.")
+
+    safe_ext = Path(body.filename or "product.jpg").suffix.lower()
+    if safe_ext not in {".jpg", ".jpeg", ".png", ".webp", ".gif"}:
+        safe_ext = ".jpg"
+    object_key = f"prod_{int(time.time() * 1000)}_{random.randint(100, 999)}{safe_ext}"
+    upload_url = f"{SUPABASE_URL}/storage/v1/object/{SUPABASE_PRODUCT_BUCKET}/{object_key}"
+
+    def _do_upload():
+        req = urllib.request.Request(
+            upload_url,
+            data=raw_bytes,
+            method="POST",
+            headers={
+                "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
+                "apikey": SUPABASE_SERVICE_ROLE_KEY,
+                "Content-Type": body.contentType or "image/jpeg",
+                "x-upsert": "true",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return resp.status
+
+    try:
+        _do_upload()
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", "ignore")
+        if exc.code in (400, 404) and "Bucket not found" in err_body:
+            _ensure_supabase_bucket()
+            _do_upload()
+        else:
+            raise HTTPException(status_code=502, detail=f"Supabase Storage upload failed ({exc.code}): {err_body[:180]}")
+
+    public_url = f"{SUPABASE_URL}/storage/v1/object/public/{SUPABASE_PRODUCT_BUCKET}/{object_key}"
+    return {"imageUrl": public_url}
+
+
+@app.post("/api/admin/products")
+def admin_create_product(body: AdminProductRequest, _: str = Depends(require_admin)):
+    ensure_schema()
+    name = body.name.strip()
+    category = body.category.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Product name is required.")
+    if not category:
+        raise HTTPException(status_code=400, detail="Product category is required.")
+    if body.price < 0:
+        raise HTTPException(status_code=400, detail="Price must be zero or positive.")
+
+    prod_id = int(time.time() * 1000)
+    now_iso = datetime.utcnow().isoformat()
+    sub_lbl = body.sub_category_label.strip() or category
+    sub_cat = (body.sub_category or "all").strip() or category.lower()
+    mrp_val = int(body.mrp) if body.mrp is not None and body.mrp > 0 else None
+
+    with get_db() as (_, cur, is_pg):
+        db_exec(
+            cur,
+            is_pg,
+            """INSERT INTO products
+            (id, name, category, price, mrp, description, image_url, in_stock,
+             sub_category, sub_category_label, rating, reviews, motivational_quote,
+             sizes_json, colors_json, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 4.9, 1, NULL, '[]', '[]', ?, ?)""",
+            (
+                prod_id,
+                name,
+                category,
+                int(body.price),
+                mrp_val,
+                body.description.strip(),
+                body.image_url.strip(),
+                bool(body.in_stock),
+                sub_cat,
+                sub_lbl,
+                now_iso,
+                now_iso,
+            ),
+        )
+        row = db_fetchone(cur, is_pg, "SELECT * FROM products WHERE id = ?", (prod_id,))
+        bundle = fetch_products_bundle(cur, is_pg)
+        return {"product": serialize_product(row), **bundle}
+
+
+@app.patch("/api/admin/products/{product_id}")
+def admin_update_product(product_id: int, body: AdminProductRequest, _: str = Depends(require_admin)):
+    ensure_schema()
+    name = body.name.strip()
+    category = body.category.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Product name is required.")
+    if not category:
+        raise HTTPException(status_code=400, detail="Product category is required.")
+    if body.price < 0:
+        raise HTTPException(status_code=400, detail="Price must be zero or positive.")
+
+    now_iso = datetime.utcnow().isoformat()
+    sub_lbl = body.sub_category_label.strip() or category
+    mrp_val = int(body.mrp) if body.mrp is not None and body.mrp > 0 else None
+
+    with get_db() as (_, cur, is_pg):
+        existing = db_fetchone(cur, is_pg, "SELECT * FROM products WHERE id = ?", (product_id,))
+        if not existing:
+            raise HTTPException(status_code=404, detail="Product not found.")
+        db_exec(
+            cur,
+            is_pg,
+            """UPDATE products
+               SET name = ?, category = ?, price = ?, mrp = ?, description = ?,
+                   image_url = ?, in_stock = ?, sub_category_label = ?, updated_at = ?
+               WHERE id = ?""",
+            (
+                name,
+                category,
+                int(body.price),
+                mrp_val,
+                body.description.strip(),
+                body.image_url.strip(),
+                bool(body.in_stock),
+                sub_lbl,
+                now_iso,
+                product_id,
+            ),
+        )
+        row = db_fetchone(cur, is_pg, "SELECT * FROM products WHERE id = ?", (product_id,))
+        bundle = fetch_products_bundle(cur, is_pg)
+        return {"product": serialize_product(row), **bundle}
+
+
+@app.delete("/api/admin/products/{product_id}")
+def admin_delete_product(product_id: int, _: str = Depends(require_admin)):
+    ensure_schema()
+    with get_db() as (_, cur, is_pg):
+        existing = db_fetchone(cur, is_pg, "SELECT id FROM products WHERE id = ?", (product_id,))
+        if not existing:
+            raise HTTPException(status_code=404, detail="Product not found.")
+        db_exec(cur, is_pg, "DELETE FROM products WHERE id = ?", (product_id,))
+        bundle = fetch_products_bundle(cur, is_pg)
+        return {"ok": True, **bundle}
 
 
 # ---------------------------------------------------------------------------

@@ -88,3 +88,59 @@ CREATE TABLE IF NOT EXISTS inquiries (
     time_label TEXT,
     created_at TEXT
 );
+
+CREATE TABLE IF NOT EXISTS products (
+    id BIGINT PRIMARY KEY,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    price INTEGER NOT NULL,
+    mrp INTEGER,
+    description TEXT DEFAULT '',
+    image_url TEXT DEFAULT '',
+    in_stock BOOLEAN DEFAULT TRUE,
+    sub_category TEXT DEFAULT 'all',
+    sub_category_label TEXT DEFAULT '',
+    rating REAL DEFAULT 4.8,
+    reviews INTEGER DEFAULT 0,
+    motivational_quote TEXT,
+    sizes_json TEXT DEFAULT '[]',
+    colors_json TEXT DEFAULT '[]',
+    created_at TEXT,
+    updated_at TEXT
+);
+
+-- ============================================================================
+-- Optional Supabase Row Level Security (RLS) & Storage Policies
+-- (Run in Supabase SQL Editor if you also access tables via Supabase Client/API)
+-- ============================================================================
+
+ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public read products" ON public.products;
+CREATE POLICY "Public read products"
+    ON public.products FOR SELECT
+    USING (true);
+
+DROP POLICY IF EXISTS "Admin write products" ON public.products;
+CREATE POLICY "Admin write products"
+    ON public.products FOR ALL
+    TO authenticated
+    USING ((auth.jwt() ->> 'role') = 'admin' OR auth.role() = 'service_role')
+    WITH CHECK ((auth.jwt() ->> 'role') = 'admin' OR auth.role() = 'service_role');
+
+-- Public storage bucket for product images
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('product-images', 'product-images', true)
+ON CONFLICT (id) DO UPDATE SET public = true;
+
+DROP POLICY IF EXISTS "Public read product images" ON storage.objects;
+CREATE POLICY "Public read product images"
+    ON storage.objects FOR SELECT
+    USING (bucket_id = 'product-images');
+
+DROP POLICY IF EXISTS "Admin upload product images" ON storage.objects;
+CREATE POLICY "Admin upload product images"
+    ON storage.objects FOR ALL
+    TO authenticated
+    USING (bucket_id = 'product-images')
+    WITH CHECK (bucket_id = 'product-images');
