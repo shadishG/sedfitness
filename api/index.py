@@ -15,7 +15,7 @@ import urllib.error
 import urllib.request
 import uuid
 from contextlib import contextmanager
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -43,6 +43,37 @@ SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").stri
 SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "").strip()
 SUPABASE_PRODUCT_BUCKET = os.environ.get("SUPABASE_PRODUCT_BUCKET", "product-images").strip() or "product-images"
 SUPABASE_TRAINER_BUCKET = os.environ.get("SUPABASE_TRAINER_BUCKET", "trainer-photos").strip() or "trainer-photos"
+
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def now_ist() -> datetime:
+    """Return current time in India Standard Time (Asia/Kolkata, UTC+05:30)."""
+    return datetime.now(IST)
+
+
+def now_utc_iso() -> str:
+    """Return canonical UTC ISO-8601 timestamp for chronological DB sorting."""
+    return datetime.now(timezone.utc).isoformat()
+
+
+def today_ist_iso() -> str:
+    """Return YYYY-MM-DD in IST."""
+    return now_ist().date().isoformat()
+
+
+def format_ist_datetime(raw: str | None, fmt: str = "%d %b, %I:%M %p") -> tuple[str, str]:
+    """Parse an ISO timestamp (treating naive legacy strings as UTC) and format in IST."""
+    if not raw:
+        return ("", "")
+    try:
+        dt = datetime.fromisoformat(raw.strip().replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        dt_ist = dt.astimezone(IST)
+        return (dt_ist.strftime(fmt), dt_ist.isoformat())
+    except Exception:
+        return ("", raw)
 
 
 def _infer_supabase_url() -> str:
@@ -421,7 +452,7 @@ def ensure_schema() -> None:
 
         cnt_i = db_fetchone(cur, is_pg, "SELECT COUNT(*) AS cnt FROM inquiries")
         if cnt_i and int(cnt_i["cnt"]) == 0:
-            now_iso = datetime.utcnow().isoformat()
+            now_iso = now_utc_iso()
             for inq_id, name, phone, msg, t_lbl in SEED_INQUIRIES:
                 db_exec(
                     cur,
@@ -435,7 +466,7 @@ def ensure_schema() -> None:
         if cnt_p and int(cnt_p["cnt"]) == 0:
             seed_path = Path(__file__).resolve().parent / "seed_products.json"
             if seed_path.exists():
-                now_iso = datetime.utcnow().isoformat()
+                now_iso = now_utc_iso()
                 seed_items = json.loads(seed_path.read_text(encoding="utf-8"))
                 for p in seed_items:
                     db_exec(
@@ -469,7 +500,7 @@ def ensure_schema() -> None:
 
         cnt_a = db_fetchone(cur, is_pg, "SELECT COUNT(*) AS cnt FROM club_alerts")
         if cnt_a and int(cnt_a["cnt"]) == 0:
-            now_iso = datetime.utcnow().isoformat()
+            now_iso = now_utc_iso()
             for aid, title, msg, cat, act in SEED_ALERTS:
                 db_exec(
                     cur,
@@ -480,7 +511,7 @@ def ensure_schema() -> None:
 
         cnt_t = db_fetchone(cur, is_pg, "SELECT COUNT(*) AS cnt FROM trainers")
         if cnt_t and int(cnt_t["cnt"]) == 0:
-            now_iso = datetime.utcnow().isoformat()
+            now_iso = now_utc_iso()
             for tid, name, spec, bio, photo, avail, exp, rating, act in SEED_TRAINERS:
                 db_exec(
                     cur,
@@ -493,7 +524,7 @@ def ensure_schema() -> None:
 
         cnt_cs = db_fetchone(cur, is_pg, "SELECT COUNT(*) AS cnt FROM class_schedules")
         if cnt_cs and int(cnt_cs["cnt"]) == 0:
-            now_iso = datetime.utcnow().isoformat()
+            now_iso = now_utc_iso()
             for cid, tid, tname, cname, cat, desc, dow, tslot, mcap, rem, act in SEED_SCHEDULES:
                 db_exec(
                     cur,
@@ -627,7 +658,7 @@ def serialize_user(row: dict[str, Any]) -> dict[str, Any]:
         "daysAttended": int(row["days_attended"] or 0),
         "leaveDays": int(row["leave_days"] or 0),
         "lastCheckedInDate": row["last_checked_in_date"] or "",
-        "checkedInToday": (row["last_checked_in_date"] or "") == date.today().isoformat(),
+        "checkedInToday": (row["last_checked_in_date"] or "") == today_ist_iso(),
         "trainer": row["trainer"] or "General Floor",
         "avatar": row["avatar"] or DEFAULT_AVATAR,
     }
@@ -712,13 +743,7 @@ def serialize_product(row: dict[str, Any]) -> dict[str, Any]:
 
 def serialize_alert(row: dict[str, Any]) -> dict[str, Any]:
     created_raw = row.get("created_at") or ""
-    time_display = "Just now"
-    try:
-        if created_raw:
-            dt = datetime.fromisoformat(created_raw.replace("Z", "+00:00"))
-            time_display = dt.strftime("%d %b, %I:%M %p")
-    except Exception:
-        pass
+    time_display, created_ist_iso = format_ist_datetime(created_raw, "%d %b, %I:%M %p")
     return {
         "id": str(row["id"]),
         "title": row["title"],
@@ -726,8 +751,8 @@ def serialize_alert(row: dict[str, Any]) -> dict[str, Any]:
         "category": row.get("category") or "General",
         "isActive": bool(row.get("is_active", True)),
         "is_active": bool(row.get("is_active", True)),
-        "createdAt": created_raw,
-        "time": time_display,
+        "createdAt": created_ist_iso or created_raw,
+        "time": time_display or "Just now",
     }
 
 
@@ -1196,7 +1221,7 @@ def register_member(body: RegisterRequest, response: Response):
             member_id = f"SED-{random.randint(10000, 99999)}"
 
         pwd_hash = hash_password(pwd)
-        now_iso = datetime.utcnow().isoformat()
+        now_iso = now_utc_iso()
         db_exec(
             cur,
             is_pg,
@@ -1281,8 +1306,8 @@ def logout_member(response: Response):
 @app.post("/api/member/checkin")
 def member_checkin(phone: str = Depends(require_member)):
     ensure_schema()
-    today_str = date.today().isoformat()
-    now_time = datetime.now().strftime("%I:%M %p")
+    today_str = today_ist_iso()
+    now_time = now_ist().strftime("%I:%M %p")
     with get_db() as (_, cur, is_pg):
         user_row = db_fetchone(cur, is_pg, "SELECT * FROM users WHERE phone = ?", (phone,))
         if not user_row:
@@ -1372,7 +1397,7 @@ def checkout(body: CheckoutRequest, phone: str = Depends(require_member)):
     is_membership = ("membership" in lower_name) or ("renewal" in lower_name)
     is_store = "gym store order" in lower_name
 
-    now = datetime.now()
+    now = now_ist()
     order_id = f"ORD-{random.randint(10000, 99999)}"
     invoice_no = f"INV-{random.randint(1000, 9999)}"
     order_date = now.strftime("%d %b %Y, %I:%M %p")
@@ -1459,7 +1484,7 @@ def checkout(body: CheckoutRequest, phone: str = Depends(require_member)):
                     cur,
                     is_pg,
                     "UPDATE products SET stock_quantity = ?, in_stock = ?, updated_at = ? WHERE id = ?",
-                    (next_stock, next_stock > 0, datetime.utcnow().isoformat(), pid),
+                    (next_stock, next_stock > 0, now_utc_iso(), pid),
                 )
 
         db_exec(
@@ -1522,7 +1547,7 @@ def book_coach(body: CoachBookingRequest, phone: str = Depends(require_member)):
                 body.title,
                 body.date,
                 body.time,
-                datetime.utcnow().isoformat(),
+                now_utc_iso(),
             ),
         )
         bundle = load_member_bundle(cur, is_pg, user_row)
@@ -1578,7 +1603,7 @@ def book_class(body: ClassBookingRequest, phone: str = Depends(require_member)):
                 f"{cls_row['class_name']} ({cls_row['category']})",
                 day_lbl,
                 cls_row["time_slot"],
-                datetime.utcnow().isoformat(),
+                now_utc_iso(),
             ),
         )
         bundle = load_member_bundle(cur, is_pg, user_row)
@@ -1631,11 +1656,12 @@ def submit_inquiry(body: InquiryRequest):
         raise HTTPException(status_code=400, detail="Please provide your name and phone number.")
     with get_db() as (_, cur, is_pg):
         inq_id = int(time.time() * 1000)
+        now_display = now_ist().strftime("%d %b, %I:%M %p")
         db_exec(
             cur,
             is_pg,
-            "INSERT INTO inquiries (id, name, phone, message, time_label, created_at) VALUES (?, ?, ?, ?, 'Just now', ?)",
-            (inq_id, body.name.strip(), body.phone.strip(), body.message.strip(), datetime.utcnow().isoformat()),
+            "INSERT INTO inquiries (id, name, phone, message, time_label, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            (inq_id, body.name.strip(), body.phone.strip(), body.message.strip(), now_display, now_utc_iso()),
         )
     return {"ok": True}
 
@@ -1692,7 +1718,13 @@ def admin_dashboard(_: str = Depends(require_admin)):
             "members": [serialize_member(r) for r in members_rows],
             "adminOrders": [serialize_admin_order(o) for o in orders_rows],
             "inquiries": [
-                {"id": int(i["id"]), "name": i["name"], "phone": i["phone"], "message": i["message"], "time": i["time_label"]}
+                {
+                    "id": int(i["id"]),
+                    "name": i["name"],
+                    "phone": i["phone"],
+                    "message": i["message"],
+                    "time": format_ist_datetime(i.get("created_at"))[0] or i["time_label"],
+                }
                 for i in inq_rows
             ],
             "adminAlerts": [serialize_alert(a) for a in alert_rows],
@@ -1753,7 +1785,7 @@ def admin_accept_member(member_row_id: int, _: str = Depends(require_admin)):
             raise HTTPException(status_code=404, detail="Member record not found.")
 
         total_days = int(m_row["total_days"] or 30)
-        start = datetime.now()
+        start = now_ist()
         expiry = start + timedelta(days=total_days)
         start_fmt = start.strftime("%d %b %Y")
         expiry_fmt = expiry.strftime("%d %b %Y")
@@ -1783,8 +1815,8 @@ def admin_accept_member(member_row_id: int, _: str = Depends(require_admin)):
 @app.post("/api/admin/members/{member_row_id}/attendance")
 def admin_log_attendance(member_row_id: int, _: str = Depends(require_admin)):
     ensure_schema()
-    today_str = date.today().isoformat()
-    now_time = datetime.now().strftime("%I:%M %p")
+    today_str = today_ist_iso()
+    now_time = now_ist().strftime("%I:%M %p")
     with get_db() as (_, cur, is_pg):
         m_row = db_fetchone(cur, is_pg, "SELECT * FROM members WHERE id = ?", (member_row_id,))
         if not m_row:
@@ -1937,7 +1969,7 @@ def admin_create_product(body: AdminProductRequest, _: str = Depends(require_adm
         raise HTTPException(status_code=400, detail="Price must be zero or positive.")
 
     prod_id = int(time.time() * 1000)
-    now_iso = datetime.utcnow().isoformat()
+    now_iso = now_utc_iso()
     sub_lbl = body.sub_category_label.strip() or category
     sub_cat = (body.sub_category or "all").strip() or category.lower()
     mrp_val = int(body.mrp) if body.mrp is not None and body.mrp > 0 else None
@@ -1988,7 +2020,7 @@ def admin_update_product(product_id: int, body: AdminProductRequest, _: str = De
     if body.price < 0:
         raise HTTPException(status_code=400, detail="Price must be zero or positive.")
 
-    now_iso = datetime.utcnow().isoformat()
+    now_iso = now_utc_iso()
     sub_lbl = body.sub_category_label.strip() or category
     mrp_val = int(body.mrp) if body.mrp is not None and body.mrp > 0 else None
     stock_qty = max(0, int(body.stock_quantity))
@@ -2048,7 +2080,7 @@ def admin_create_alert(body: AdminAlertRequest, _: str = Depends(require_admin))
     if not body.title.strip() or not body.message.strip():
         raise HTTPException(status_code=400, detail="Alert title and message are required.")
     aid = str(uuid.uuid4())
-    now_iso = datetime.utcnow().isoformat()
+    now_iso = now_utc_iso()
     with get_db() as (_, cur, is_pg):
         db_exec(
             cur,
@@ -2105,7 +2137,7 @@ def admin_create_trainer(body: AdminTrainerRequest, _: str = Depends(require_adm
     if not body.name.strip() or not body.specialty.strip():
         raise HTTPException(status_code=400, detail="Trainer name and specialty are required.")
     tid = str(uuid.uuid4())
-    now_iso = datetime.utcnow().isoformat()
+    now_iso = now_utc_iso()
     with get_db() as (_, cur, is_pg):
         db_exec(
             cur,
@@ -2183,7 +2215,7 @@ def admin_create_class_schedule(body: AdminClassScheduleRequest, _: str = Depend
         raise HTTPException(status_code=400, detail="Class name and time slot are required.")
     cid = f"cls-{int(time.time() * 1000)}"
     cap = max(1, int(body.max_capacity))
-    now_iso = datetime.utcnow().isoformat()
+    now_iso = now_utc_iso()
     with get_db() as (_, cur, is_pg):
         trainer_name = "Staff Coach"
         if body.trainer_id:
