@@ -110,7 +110,13 @@
                 <i class="fa-regular fa-copy text-[10px]"></i>
             </button>
         </div>
-        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-[11px] sm:text-xs mx-auto sm:mx-0">
+        <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-[11px] sm:text-xs mx-auto sm:mx-0">
+            <!-- Live IST Clock -->
+            <div x-show="liveIstClock"
+                class="hidden lg:inline-flex items-center gap-1.5 bg-black/25 px-2.5 py-1 rounded-lg font-mono text-amber-100 whitespace-nowrap">
+                <i class="fa-regular fa-clock text-amber-300"></i>
+                <span x-text="liveIstClock"></span>
+            </div>
             <!-- Active Branch Selector -->
             <div class="flex items-center gap-1 bg-black/20 px-2 py-1 rounded-lg max-w-full">
                 <i class="fa-solid fa-location-dot text-amber-300 flex-shrink-0"></i>
@@ -1602,7 +1608,11 @@
                     <h1 class="text-3xl sm:text-4xl font-black text-white mt-1"
                         x-text="user.name + ' (' + user.memberId + ')'"></h1>
                     <p class="text-gray-400 text-sm">Home Club: <strong class="text-gray-200"
-                            x-text="user.branch"></strong></p>
+                            x-text="user.branch"></strong>
+                        <span x-show="liveIstClock" class="text-xs text-amber-400/90 font-mono ml-2 inline-flex items-center gap-1">
+                            <i class="fa-regular fa-clock"></i> <span x-text="liveIstClock"></span>
+                        </span>
+                    </p>
                 </div>
                 <div class="flex gap-3">
                     <template x-if="user.hasActiveMembership">
@@ -1801,6 +1811,7 @@
                                 </div>
                                 <span class="block text-[11px] text-gray-400 mt-2">Scan at turnstile
                                     gate entry</span>
+                                <span x-show="liveIstClock" class="block text-[10px] text-amber-400/90 font-mono mt-1" x-text="liveIstClock"></span>
                             </div>
                             <button @click="printPass()"
                                 class="w-full mt-4 bg-gray-800 hover:bg-gray-700 text-gray-300 font-semibold py-2 rounded-xl text-xs border border-gray-700 transition">
@@ -1845,7 +1856,7 @@
                                                 x-text="session.status || 'Pending'"></span>
                                         </div>
                                         <div class="text-xs text-gray-400 mt-0.5"
-                                            x-text="session.date + ' • ' + session.time + ' • with ' + session.coach">
+                                            x-text="session.date + ' • ' + session.time + ' • with ' + session.coach + (session.createdAtDisplay ? ' • Requested ' + session.createdAtDisplay : '')">
                                         </div>
                                     </div>
                                     <button @click="cancelBooking(idx)"
@@ -1978,7 +1989,12 @@
                             <h1 class="text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
                                 <i class="fa-solid fa-shield-halved text-amber-400"></i> sed fitness Admin Console
                             </h1>
-                            <p class="text-gray-400 text-xs mt-1">Organized control center for Analytics, Store, Members, Trainers & Broadcast Alerts.</p>
+                            <p class="text-gray-400 text-xs mt-1">
+                                Organized control center for Analytics, Store, Members, Trainers & Broadcast Alerts.
+                                <span x-show="liveIstClock" class="text-amber-400 font-mono ml-1.5 inline-flex items-center gap-1">
+                                    • <i class="fa-regular fa-clock"></i> <span x-text="liveIstClock"></span>
+                                </span>
+                            </p>
                         </div>
                         <div class="flex flex-wrap gap-2">
                             <button @click="refreshAdminAnalytics()"
@@ -2625,7 +2641,7 @@
                                                         'bg-gray-700/60 text-gray-300 border border-gray-600': m.status !== 'Pending Approval' && !m.plan.includes('PRO') && !m.plan.includes('Normal')
                                                     }" class="text-xs px-2.5 py-1 rounded-lg font-bold inline-block" x-text="m.plan"></span>
                                                     <div class="text-[10px] text-gray-400 mt-1"
-                                                        x-text="m.status === 'Pending Approval' ? '⏳ Awaiting Approval' : ('Valid till ' + (m.validTill || '31 Dec 2026'))"></div>
+                                                        x-text="m.status === 'Pending Approval' ? '⏳ Awaiting Approval' : ('Valid till ' + (m.validTill || 'Not Set'))"></div>
                                                 </div>
                                             </td>
                                             <td class="p-3.5">
@@ -2645,7 +2661,7 @@
                                                     <i class="fa-solid fa-fire text-orange-500"></i>
                                                     <span x-text="m.streak + ' streak'"></span>
                                                 </div>
-                                                <div class="text-[10px] text-gray-400" x-text="'Last: ' + (m.lastCheckIn || 'Today, 07:15 AM')"></div>
+                                                <div class="text-[10px] text-gray-400" x-text="'Last: ' + (m.lastCheckIn || 'Not Checked In')"></div>
                                             </td>
                                             <td class="p-3.5 text-xs text-gray-300" x-text="m.coach"></td>
                                             <td class="p-3.5 text-right whitespace-nowrap">
@@ -2705,7 +2721,7 @@
                                                 }" class="text-[10px] font-bold px-2 py-0.5 rounded-full border" x-text="bk.status"></span>
                                             </div>
                                             <div class="text-xs text-orange-400 font-semibold mt-1" x-text="bk.title"></div>
-                                            <div class="text-[11px] text-gray-400" x-text="'Coach: ' + (bk.trainerName || bk.coach) + ' • ' + bk.date + ' • ' + bk.time"></div>
+                                            <div class="text-[11px] text-gray-400" x-text="'Coach: ' + (bk.trainerName || bk.coach) + ' • ' + bk.date + ' • ' + bk.time + (bk.createdAtDisplay ? ' • Requested ' + bk.createdAtDisplay : '')"></div>
                                         </div>
                                         <div class="flex gap-2 flex-shrink-0">
                                             <button x-show="bk.status !== 'Approved'" @click="updateBookingStatus(bk, 'Approved')"
@@ -3566,7 +3582,9 @@
                 activeFacilityDetail: null,
                 trialForm: { name: '', phone: '', branch: 'Anna Nagar, Chennai' },
                 contactForm: { name: '', phone: '', message: '' },
-                newMemberForm: { name: '', phone: '', branch: 'Anna Nagar, Chennai', plan: 'PRO+ VIP (Annual)', coach: 'Vikram Singh', attendanceCount: 18, validTill: '31 Dec 2026' },
+                newMemberForm: { name: '', phone: '', branch: 'Anna Nagar, Chennai', plan: 'PRO+ VIP (Annual)', coach: 'Vikram Singh', attendanceCount: 18, validTill: new Date(Date.now() + 365 * 86400000).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) },
+                liveIstClock: '',
+                clockTimer: null,
 
                 user: {
                     name: '',
@@ -3714,6 +3732,10 @@
                 },
 
                 async initApp() {
+                    this.updateLiveClock();
+                    if (!this.clockTimer) {
+                        this.clockTimer = setInterval(() => this.updateLiveClock(), 1000);
+                    }
                     // Load local UI preferences (branch & cart)
                     let savedBranch = localStorage.getItem('sed_selected_branch');
                     if (savedBranch) this.selectedBranch = savedBranch;
@@ -3780,6 +3802,26 @@
                             this.currentTab = hashTab;
                         }
                     }
+                },
+
+                updateLiveClock() {
+                    try {
+                        const now = new Date();
+                        const dPart = now.toLocaleDateString('en-GB', {
+                            day: '2-digit',
+                            month: 'short',
+                            year: 'numeric',
+                            timeZone: 'Asia/Kolkata'
+                        });
+                        const tPart = now.toLocaleTimeString('en-US', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            second: '2-digit',
+                            hour12: true,
+                            timeZone: 'Asia/Kolkata'
+                        });
+                        this.liveIstClock = dPart + ' • ' + tPart + ' IST';
+                    } catch (e) { }
                 },
 
                 renderMemberQR() {

@@ -801,6 +801,7 @@ def serialize_schedule(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def serialize_trainer_booking(row: dict[str, Any]) -> dict[str, Any]:
+    created_display, created_ist_iso = format_ist_datetime(row.get("created_at"), "%d %b, %I:%M %p")
     return {
         "id": str(row["id"]),
         "userId": str(row["user_id"]),
@@ -814,7 +815,8 @@ def serialize_trainer_booking(row: dict[str, Any]) -> dict[str, Any]:
         "date": row.get("booking_date") or "",
         "time": row.get("time_slot") or "",
         "status": row.get("status") or "Pending",
-        "createdAt": row.get("created_at") or "",
+        "createdAt": created_ist_iso or (row.get("created_at") or ""),
+        "createdAtDisplay": created_display or "Just now",
     }
 
 
@@ -1160,6 +1162,7 @@ def public_bootstrap():
             "trainers": [serialize_trainer(r) for r in tr_rows],
             "alerts": [serialize_alert(r) for r in alert_rows],
             "membersCount": int(cnt["cnt"]) if cnt else 8,
+            "serverTimeIst": now_ist().strftime("%d %b %Y, %I:%M %p IST"),
             "supabaseUrl": SUPABASE_URL,
             "supabaseAnonKey": SUPABASE_ANON_KEY,
             **prod_bundle,
@@ -1751,6 +1754,9 @@ def admin_add_member(body: AdminAddMemberRequest, _: str = Depends(require_admin
     row_id = int(time.time() * 1000)
     member_id = f"SED-{random.randint(10000, 99999)}"
     phone = body.phone.strip() or f"98401{random.randint(10000, 99999)}"
+    now = now_ist()
+    default_valid = (now + timedelta(days=365)).strftime("%d %b %Y")
+    checked_in_lbl = f"Today, {now.strftime('%I:%M %p')}"
     with get_db() as (_, cur, is_pg):
         db_exec(
             cur,
@@ -1758,7 +1764,7 @@ def admin_add_member(body: AdminAddMemberRequest, _: str = Depends(require_admin
             """INSERT INTO members
             (id, name, initials, member_id, location, plan, valid_till,
              attendance_count, total_days, streak, last_check_in, coach, phone, status)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 30, 1, 'Just now', ?, ?, 'Active')""",
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 30, 1, ?, ?, ?, 'Active')""",
             (
                 row_id,
                 body.name.strip(),
@@ -1766,8 +1772,9 @@ def admin_add_member(body: AdminAddMemberRequest, _: str = Depends(require_admin
                 member_id,
                 body.branch,
                 body.plan,
-                body.validTill or "31 Dec 2026",
+                body.validTill or default_valid,
                 max(0, int(body.attendanceCount)),
+                checked_in_lbl,
                 body.coach,
                 phone,
             ),
