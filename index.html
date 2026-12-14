@@ -131,10 +131,10 @@
                     </option>
                 </select>
             </div>
-            <button @click="showTrialModal = true"
-                class="bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 whitespace-nowrap">
+            <a href="/trial" @click.prevent="openRouteModal('trial')"
+                class="bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded-lg font-bold transition inline-flex items-center gap-1 whitespace-nowrap">
                 <i class="fa-solid fa-ticket"></i> Free 1-Day Pass
-            </button>
+            </a>
         </div>
     </div>
 
@@ -143,9 +143,9 @@
         <div class="w-full max-w-full px-3 lg:px-5 mx-auto">
             <div class="flex items-center justify-between gap-2 h-16 sm:h-20 w-full">
                 <!-- Brand Logo -->
-                <button type="button"
+                <a href="/home"
                     class="flex items-center gap-2 2xl:gap-3 cursor-pointer flex-shrink-0 text-left focus:outline-none focus:ring-2 focus:ring-orange-500 rounded-xl p-1 min-w-0 max-w-[60vw] sm:max-w-none"
-                    @click="switchTab('home')" aria-label="sed fitness Home">
+                    @click.prevent="switchTab('home')" aria-label="sed fitness Home">
                     <div
                         class="w-9 h-9 2xl:w-11 2xl:h-11 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center shadow-lg shadow-orange-500/30 transform hover:scale-105 transition flex-shrink-0">
                         <i class="fa-solid fa-dumbbell text-white text-base 2xl:text-xl"></i>
@@ -157,47 +157,47 @@
                             class="block text-[9px] 2xl:text-[10px] tracking-widest text-gray-400 font-semibold uppercase truncate mt-0.5"
                             x-text="selectedBranch"></span>
                     </div>
-                </button>
+                </a>
 
                 <!-- Desktop Navigation Links -->
                 <nav
                     class="hidden xl:flex items-center space-x-2.5 xl:space-x-3.5 2xl:space-x-5 text-xs 2xl:text-sm font-medium whitespace-nowrap flex-shrink-0 mr-2">
-                    <button @click="switchTab('home')"
+                    <a href="/home" @click.prevent="switchTab('home')"
                         :class="currentTab === 'home' ? 'text-orange-500 font-bold border-b-2 border-orange-500 pb-1' : 'text-gray-300 hover:text-orange-400'"
-                        class="transition whitespace-nowrap">Home</button>
-                    <button @click="switchTab('memberships')"
+                        class="transition whitespace-nowrap">Home</a>
+                    <a href="/memberships" @click.prevent="switchTab('memberships')"
                         :class="currentTab === 'memberships' ? 'text-orange-500 font-bold border-b-2 border-orange-500 pb-1' : 'text-gray-300 hover:text-orange-400'"
-                        class="transition whitespace-nowrap">Memberships</button>
-                    <button @click="switchTab('facilities')"
+                        class="transition whitespace-nowrap">Memberships</a>
+                    <a href="/facilities" @click.prevent="switchTab('facilities')"
                         :class="currentTab === 'facilities' ? 'text-orange-500 font-bold border-b-2 border-orange-500 pb-1' : 'text-gray-300 hover:text-orange-400'"
-                        class="transition whitespace-nowrap">Facilities</button>
-                    <button @click="switchTab('trainers')"
+                        class="transition whitespace-nowrap">Facilities</a>
+                    <a href="/trainers" @click.prevent="switchTab('trainers')"
                         :class="currentTab === 'trainers' ? 'text-orange-500 font-bold border-b-2 border-orange-500 pb-1' : 'text-gray-300 hover:text-orange-400'"
-                        class="transition whitespace-nowrap">Trainers</button>
-                    <button @click="switchTab('classes')"
+                        class="transition whitespace-nowrap">Trainers</a>
+                    <a href="/classes" @click.prevent="switchTab('classes')"
                         :class="currentTab === 'classes' ? 'text-orange-500 font-bold border-b-2 border-orange-500 pb-1' : 'text-gray-300 hover:text-orange-400'"
-                        class="transition flex items-center gap-1.5 whitespace-nowrap">Classes <span
-                            class="bg-amber-500/20 text-amber-400 text-[10px] px-1.5 py-0.5 rounded font-bold">Live</span></button>
-                    <button @click="switchTab('workout')"
+                        class="transition inline-flex items-center gap-1.5 whitespace-nowrap">Classes <span
+                            class="bg-amber-500/20 text-amber-400 text-[10px] px-1.5 py-0.5 rounded font-bold">Live</span></a>
+                    <a href="/workout" @click.prevent="switchTab('workout')"
                         :class="currentTab === 'workout' ? 'text-orange-500 font-bold border-b-2 border-orange-500 pb-1' : 'text-gray-300 hover:text-orange-400'"
-                        class="transition whitespace-nowrap">Workout & Diet</button>
-                    <button @click="switchTab('store')"
+                        class="transition whitespace-nowrap">Workout & Diet</a>
+                    <a href="/store" @click.prevent="switchTab('store')"
                         :class="currentTab === 'store' ? 'text-orange-500 font-bold border-b-2 border-orange-500 pb-1' : 'text-gray-300 hover:text-orange-400'"
-                        class="transition flex items-center gap-1 whitespace-nowrap">Store <span
+                        class="transition inline-flex items-center gap-1 whitespace-nowrap">Store <span
                             class="bg-orange-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-bold"
-                            x-text="cartCount()"></span></button>
+                            x-text="cartCount()"></span></a>
                     <template x-if="isLoggedIn">
-                        <button @click="switchTab('dashboard')"
+                        <a href="/dashboard" @click.prevent="switchTab('dashboard')"
                             :class="currentTab === 'dashboard' ? 'text-orange-500 font-bold border-b-2 border-orange-500 pb-1' : 'text-gray-300 hover:text-orange-400'"
-                            class="transition whitespace-nowrap">Dashboard</button>
+                            class="transition whitespace-nowrap">Dashboard</a>
                     </template>
-                    <button @click="switchTab('admin')"
+                    <a href="/admin" @click.prevent="switchTab('admin')"
                         :class="currentTab === 'admin' ? 'text-orange-500 font-bold border-b-2 border-orange-500 pb-1' : 'text-amber-400 hover:text-amber-300'"
-                        class="transition flex items-center gap-1 font-semibold whitespace-nowrap"><i
-                            class="fa-solid fa-shield-halved"></i> Admin</button>
-                    <button @click="switchTab('contact')"
+                        class="transition inline-flex items-center gap-1 font-semibold whitespace-nowrap"><i
+                            class="fa-solid fa-shield-halved"></i> Admin</a>
+                    <a href="/contact" @click.prevent="switchTab('contact')"
                         :class="currentTab === 'contact' ? 'text-orange-500 font-bold border-b-2 border-orange-500 pb-1' : 'text-gray-300 hover:text-orange-400'"
-                        class="transition whitespace-nowrap">Contact</button>
+                        class="transition whitespace-nowrap">Contact</a>
                 </nav>
 
                 <!-- Right Header Actions -->
@@ -265,16 +265,16 @@
                     <!-- Auth Block -->
                     <template x-if="!isLoggedIn">
                         <div class="flex items-center gap-2 flex-shrink-0">
-                            <button @click="showLoginModal = true"
-                                class="text-xs 2xl:text-sm font-semibold text-gray-300 hover:text-white px-3 py-2 rounded-xl hover:bg-gray-800 transition flex-shrink-0">Login</button>
-                            <button @click="switchTab('memberships')"
-                                class="bg-gradient-to-r from-orange-500 to-amber-500 text-white text-xs 2xl:text-sm font-bold px-3.5 py-2 rounded-xl shadow-lg shadow-orange-500/20 hover:scale-105 transition transform flex-shrink-0 whitespace-nowrap">Join
-                                Now</button>
+                            <a href="/login" @click.prevent="openRouteModal('login')"
+                                class="text-xs 2xl:text-sm font-semibold text-gray-300 hover:text-white px-3 py-2 rounded-xl hover:bg-gray-800 transition flex-shrink-0 inline-block">Login</a>
+                            <a href="/memberships" @click.prevent="switchTab('memberships')"
+                                class="bg-gradient-to-r from-orange-500 to-amber-500 text-white text-xs 2xl:text-sm font-bold px-3.5 py-2 rounded-xl shadow-lg shadow-orange-500/20 hover:scale-105 transition transform flex-shrink-0 whitespace-nowrap inline-block">Join
+                                Now</a>
                         </div>
                     </template>
                     <template x-if="isLoggedIn">
                         <div class="flex items-center gap-2 flex-shrink-0">
-                            <button type="button" @click="switchTab('dashboard')" aria-label="Open Member Dashboard"
+                            <a href="/dashboard" @click.prevent="switchTab('dashboard')" aria-label="Open Member Dashboard"
                                 class="flex items-center gap-2 bg-gray-800 px-2.5 py-1.5 rounded-xl border border-gray-700 cursor-pointer hover:border-orange-500 transition whitespace-nowrap flex-shrink-0 max-w-[140px]">
                                 <img :src="user.avatar" @error="onImgError($event)" alt="User"
                                     class="w-8 h-8 rounded-lg object-cover border border-orange-500 flex-shrink-0">
@@ -285,7 +285,7 @@
                                         class="block text-[9px] text-orange-400 font-semibold uppercase truncate whitespace-nowrap"
                                         x-text="user.membershipTier"></span>
                                 </div>
-                            </button>
+                            </a>
                             <button @click="logout()" aria-label="Logout" title="Logout"
                                 class="text-gray-400 hover:text-red-400 p-2 bg-gray-800 rounded-xl border border-gray-700 transition flex-shrink-0">
                                 <i class="fa-solid fa-right-from-bracket text-sm"></i>
@@ -364,39 +364,39 @@
         <!-- Mobile Navigation Menu -->
         <div x-show="mobileMenuOpen" x-cloak
             class="xl:hidden bg-gray-900 border-b border-gray-800 px-4 pt-2 pb-6 space-y-3" x-transition>
-            <button @click="switchTab('home'); mobileMenuOpen = false"
-                class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Home</button>
-            <button @click="switchTab('memberships'); mobileMenuOpen = false"
-                class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Memberships</button>
-            <button @click="switchTab('facilities'); mobileMenuOpen = false"
-                class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Facilities</button>
-            <button @click="switchTab('trainers'); mobileMenuOpen = false"
-                class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Trainers</button>
-            <button @click="switchTab('classes'); mobileMenuOpen = false"
+            <a href="/home" @click.prevent="switchTab('home'); mobileMenuOpen = false"
+                class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Home</a>
+            <a href="/memberships" @click.prevent="switchTab('memberships'); mobileMenuOpen = false"
+                class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Memberships</a>
+            <a href="/facilities" @click.prevent="switchTab('facilities'); mobileMenuOpen = false"
+                class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Facilities</a>
+            <a href="/trainers" @click.prevent="switchTab('trainers'); mobileMenuOpen = false"
+                class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Trainers</a>
+            <a href="/classes" @click.prevent="switchTab('classes'); mobileMenuOpen = false"
                 class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Group
-                Classes</button>
-            <button @click="switchTab('workout'); mobileMenuOpen = false"
+                Classes</a>
+            <a href="/workout" @click.prevent="switchTab('workout'); mobileMenuOpen = false"
                 class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Workout &
-                Diet</button>
-            <button @click="switchTab('store'); mobileMenuOpen = false"
-                class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Store</button>
+                Diet</a>
+            <a href="/store" @click.prevent="switchTab('store'); mobileMenuOpen = false"
+                class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Store</a>
             <template x-if="isLoggedIn">
-                <button @click="switchTab('dashboard'); mobileMenuOpen = false"
+                <a href="/dashboard" @click.prevent="switchTab('dashboard'); mobileMenuOpen = false"
                     class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Member
-                    Dashboard</button>
+                    Dashboard</a>
             </template>
-            <button @click="switchTab('admin'); mobileMenuOpen = false"
+            <a href="/admin" @click.prevent="switchTab('admin'); mobileMenuOpen = false"
                 class="block w-full text-left py-2 text-amber-400 font-medium"><i class="fa-solid fa-shield-halved"></i>
-                Admin Control Panel</button>
-            <button @click="switchTab('contact'); mobileMenuOpen = false"
-                class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Contact</button>
+                Admin Control Panel</a>
+            <a href="/contact" @click.prevent="switchTab('contact'); mobileMenuOpen = false"
+                class="block w-full text-left py-2 text-gray-200 hover:text-orange-500 font-medium">Contact</a>
             <div class="pt-4 border-t border-gray-800 flex flex-col gap-3">
                 <template x-if="!isLoggedIn">
                     <div class="flex gap-2">
-                        <button @click="showLoginModal = true; mobileMenuOpen = false"
-                            class="flex-1 bg-gray-800 text-white py-2.5 rounded-xl font-semibold">Login</button>
-                        <button @click="switchTab('memberships'); mobileMenuOpen = false"
-                            class="flex-1 bg-orange-500 text-white py-2.5 rounded-xl font-semibold">Join Now</button>
+                        <a href="/login" @click.prevent="openRouteModal('login'); mobileMenuOpen = false"
+                            class="flex-1 bg-gray-800 text-white py-2.5 rounded-xl font-semibold text-center block">Login</a>
+                        <a href="/memberships" @click.prevent="switchTab('memberships'); mobileMenuOpen = false"
+                            class="flex-1 bg-orange-500 text-white py-2.5 rounded-xl font-semibold text-center block">Join Now</a>
                     </div>
                 </template>
                 <template x-if="isLoggedIn">
@@ -440,14 +440,14 @@
                             including steam and cold plunge ice baths.
                         </p>
                         <div class="flex flex-col sm:flex-row gap-4">
-                            <button @click="switchTab('memberships')"
-                                class="bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold px-8 py-4 rounded-2xl shadow-xl shadow-orange-500/30 hover:scale-105 transition transform text-center">
+                            <a href="/memberships" @click.prevent="switchTab('memberships')"
+                                class="bg-gradient-to-r from-orange-500 to-amber-500 text-white font-bold px-8 py-4 rounded-2xl shadow-xl shadow-orange-500/30 hover:scale-105 transition transform text-center inline-block">
                                 Join Now (From ₹999/mo)
-                            </button>
-                            <button @click="showTrialModal = true"
+                            </a>
+                            <a href="/trial" @click.prevent="openRouteModal('trial')"
                                 class="bg-gray-800/90 hover:bg-gray-800 border border-gray-700 text-white font-semibold px-8 py-4 rounded-2xl transition text-center flex items-center justify-center gap-2">
                                 <i class="fa-solid fa-ticket text-orange-400"></i> Book Free Trial Pass
-                            </button>
+                            </a>
                         </div>
                     </div>
                 </div>
@@ -501,10 +501,11 @@
                         </div>
                     </div>
                     <div class="flex gap-3 w-full md:w-auto">
-                        <button @click="if(!isLoggedIn){showLoginModal=true;}else{switchTab('dashboard');}"
-                            class="flex-1 md:flex-none bg-orange-500 hover:bg-orange-600 text-white font-bold px-6 py-3.5 rounded-xl transition shadow-lg whitespace-nowrap">
+                        <a :href="isLoggedIn ? '/dashboard' : '/login'"
+                            @click.prevent="if(!isLoggedIn){openRouteModal('login');}else{switchTab('dashboard');}"
+                            class="flex-1 md:flex-none bg-orange-500 hover:bg-orange-600 text-white font-bold px-6 py-3.5 rounded-xl transition shadow-lg whitespace-nowrap text-center inline-block">
                             <span x-text="isLoggedIn ? 'Open Turnstile Pass' : 'Member Login to Check-in'"></span>
-                        </button>
+                        </a>
                     </div>
                 </div>
             </section>
@@ -542,9 +543,9 @@
                             </div>
                         </div>
                         <div class="flex gap-4">
-                            <button @click="switchTab('facilities')"
-                                class="text-orange-400 font-bold hover:text-orange-300 flex items-center gap-2">Explore
-                                All Facilities <i class="fa-solid fa-arrow-right"></i></button>
+                            <a href="/facilities" @click.prevent="switchTab('facilities')"
+                                class="text-orange-400 font-bold hover:text-orange-300 inline-flex items-center gap-2">Explore
+                                All Facilities <i class="fa-solid fa-arrow-right"></i></a>
                         </div>
                     </div>
                     <div class="relative">
@@ -990,15 +991,15 @@
                         for <strong>PRO</strong> and <strong>PRO+ VIP</strong> members.
                     </p>
                     <div class="flex flex-col sm:flex-row gap-4 justify-center items-center">
-                        <button @click="switchTab('memberships')"
-                            class="w-full sm:w-auto bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-8 py-3.5 rounded-xl shadow-xl shadow-orange-500/20 transition transform hover:scale-105 text-sm">
+                        <a href="/memberships" @click.prevent="switchTab('memberships')"
+                            class="w-full sm:w-auto bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-8 py-3.5 rounded-xl shadow-xl shadow-orange-500/20 transition transform hover:scale-105 text-sm text-center inline-block">
                             Upgrade to PRO Plan (From ₹2,499)
-                        </button>
+                        </a>
                         <template x-if="!isLoggedIn">
-                            <button @click="showLoginModal = true"
-                                class="w-full sm:w-auto bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 font-semibold px-6 py-3.5 rounded-xl transition text-sm">
+                            <a href="/login" @click.prevent="openRouteModal('login')"
+                                class="w-full sm:w-auto bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-200 font-semibold px-6 py-3.5 rounded-xl transition text-sm text-center inline-block">
                                 Login with PRO Account
-                            </button>
+                            </a>
                         </template>
                         <!-- Fast demo preview trigger -->
                         <button @click="enableProPreview()"
@@ -1677,11 +1678,11 @@
                                 registered but you haven't purchased a membership plan yet. Grab a plan
                                 to unlock your digital pass, track attendance, book coaches, and join
                                 group classes.</p>
-                            <button @click="switchTab('memberships')"
-                                class="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-8 py-3.5 rounded-xl transition shadow-xl shadow-orange-500/20 text-sm">
+                            <a href="/memberships" @click.prevent="switchTab('memberships')"
+                                class="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-8 py-3.5 rounded-xl transition shadow-xl shadow-orange-500/20 text-sm inline-block">
                                 <i class="fa-solid fa-dumbbell mr-2"></i> View & Purchase Membership
                                 Plans
-                            </button>
+                            </a>
                         </div>
                     </template>
                 </div>
@@ -1824,9 +1825,9 @@
                             <i class="fa-solid fa-lock text-gray-600 text-4xl mb-3"></i>
                             <p class="text-xs text-gray-500">Your QR pass will appear here after
                                 purchasing a membership plan.</p>
-                            <button @click="switchTab('memberships')"
-                                class="mt-3 text-xs text-orange-400 font-bold hover:underline">Get a
-                                Plan →</button>
+                            <a href="/memberships" @click.prevent="switchTab('memberships')"
+                                class="mt-3 text-xs text-orange-400 font-bold hover:underline inline-block">Get a
+                                Plan →</a>
                         </div>
                     </template>
                 </div>
@@ -1837,9 +1838,9 @@
                     <div class="bg-gray-800 p-6 rounded-3xl border border-gray-700">
                         <div class="flex justify-between items-center mb-4">
                             <h3 class="font-bold text-lg text-white">My Active Bookings & Sessions</h3>
-                            <button @click="switchTab('classes')"
+                            <a href="/classes" @click.prevent="switchTab('classes')"
                                 class="text-xs text-orange-400 font-bold hover:underline">Book More
-                                Classes</button>
+                                Classes</a>
                         </div>
                         <div class="space-y-3">
                             <template x-for="(session, idx) in bookedSessions" :key="session.id || idx">
@@ -2014,45 +2015,45 @@
 
                     <!-- ORGANIZED ADMIN MODULE TABS -->
                     <div class="flex gap-2 overflow-x-auto pb-2 mb-6 scrollbar-none">
-                        <button @click="adminTab = 'analytics'"
+                        <a href="/admin#analytics" @click.prevent="switchAdminTab('analytics')"
                             :class="adminTab === 'analytics' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-black shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white border border-gray-700'"
                             class="px-4 py-2.5 rounded-xl text-xs whitespace-nowrap transition flex items-center gap-2">
                             <i class="fa-solid fa-chart-line"></i> Revenue & Analytics
-                        </button>
-                        <button @click="adminTab = 'store'"
+                        </a>
+                        <a href="/admin#store" @click.prevent="switchAdminTab('store')"
                             :class="adminTab === 'store' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-black shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white border border-gray-700'"
                             class="px-4 py-2.5 rounded-xl text-xs whitespace-nowrap transition flex items-center gap-2">
                             <i class="fa-solid fa-store"></i> Manage Store
                             <span x-show="(analytics.lowStockCount + analytics.outOfStockCount) > 0"
                                 class="bg-amber-400 text-gray-950 text-[10px] font-black px-1.5 py-0.2 rounded-full"
                                 x-text="analytics.lowStockCount + analytics.outOfStockCount"></span>
-                        </button>
-                        <button @click="adminTab = 'add_member'"
+                        </a>
+                        <a href="/admin#add-member" @click.prevent="switchAdminTab('add_member')"
                             :class="adminTab === 'add_member' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-black shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white border border-gray-700'"
                             class="px-4 py-2.5 rounded-xl text-xs whitespace-nowrap transition flex items-center gap-2">
                             <i class="fa-solid fa-user-plus"></i> Add Member
-                        </button>
-                        <button @click="adminTab = 'view_members'"
+                        </a>
+                        <a href="/admin#view-members" @click.prevent="switchAdminTab('view_members')"
                             :class="adminTab === 'view_members' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-black shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white border border-gray-700'"
                             class="px-4 py-2.5 rounded-xl text-xs whitespace-nowrap transition flex items-center gap-2">
                             <i class="fa-solid fa-users"></i> View Members
                             <span x-show="analytics.pendingMemberApprovals > 0"
                                 class="bg-red-500 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full"
                                 x-text="analytics.pendingMemberApprovals"></span>
-                        </button>
-                        <button @click="adminTab = 'trainers'"
+                        </a>
+                        <a href="/admin#trainers" @click.prevent="switchAdminTab('trainers')"
                             :class="adminTab === 'trainers' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-black shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white border border-gray-700'"
                             class="px-4 py-2.5 rounded-xl text-xs whitespace-nowrap transition flex items-center gap-2">
                             <i class="fa-solid fa-dumbbell"></i> Trainers & Classes
                             <span x-show="analytics.pendingBookingApprovals > 0"
                                 class="bg-red-500 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full"
                                 x-text="analytics.pendingBookingApprovals"></span>
-                        </button>
-                        <button @click="adminTab = 'alerts'"
+                        </a>
+                        <a href="/admin#alerts" @click.prevent="switchAdminTab('alerts')"
                             :class="adminTab === 'alerts' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-black shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white border border-gray-700'"
                             class="px-4 py-2.5 rounded-xl text-xs whitespace-nowrap transition flex items-center gap-2">
                             <i class="fa-solid fa-bullhorn"></i> Club Alerts & Enquiries
-                        </button>
+                        </a>
                     </div>
 
                     <!-- ==================== ADMIN MODULE 1: REVENUE & MEMBER ANALYTICS DASHBOARD ==================== -->
@@ -2081,7 +2082,7 @@
                                 <div class="text-3xl font-black text-orange-500 mt-1.5"
                                     x-text="analytics.activeMembersCount || 0"></div>
                                 <div class="text-xs text-gray-400 mt-2">PRO/PRO+: <strong class="text-amber-300" x-text="getProMembersCount()"></strong> • Avg <strong class="text-emerald-300" x-text="getAverageAttendance()"></strong>d</div>
-                                <button @click="adminTab = 'view_members'" class="mt-3 text-[11px] text-orange-400 font-bold hover:underline">View Member Roster →</button>
+                                <a href="/admin#view-members" @click.prevent="switchAdminTab('view_members')" class="mt-3 text-[11px] text-orange-400 font-bold hover:underline inline-block">View Member Roster →</a>
                             </div>
 
                             <!-- Pending Approvals -->
@@ -2093,14 +2094,14 @@
                                 <div class="text-3xl font-black text-amber-400 mt-1.5"
                                     x-text="analytics.totalPendingApprovals || 0"></div>
                                 <div class="mt-3 flex flex-wrap gap-1.5">
-                                    <button @click="adminPlanFilter = 'pending'; adminTab = 'view_members'"
-                                        class="text-[11px] bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg font-bold transition">
+                                    <a href="/admin#view-members-pending" @click.prevent="switchAdminTab('view_members', 'pending')"
+                                        class="text-[11px] bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-lg font-bold transition inline-block">
                                         Plans: <span x-text="analytics.pendingMemberApprovals || 0"></span>
-                                    </button>
-                                    <button @click="adminTab = 'trainers'"
-                                        class="text-[11px] bg-orange-500/15 hover:bg-orange-500/25 text-orange-300 border border-orange-500/30 px-2.5 py-1 rounded-lg font-bold transition">
+                                    </a>
+                                    <a href="/admin#trainers" @click.prevent="switchAdminTab('trainers')"
+                                        class="text-[11px] bg-orange-500/15 hover:bg-orange-500/25 text-orange-300 border border-orange-500/30 px-2.5 py-1 rounded-lg font-bold transition inline-block">
                                         Bookings: <span x-text="analytics.pendingBookingApprovals || 0"></span>
-                                    </button>
+                                    </a>
                                 </div>
                             </div>
 
@@ -2120,7 +2121,7 @@
                                         <span class="text-[11px] text-red-300 ml-1">Out</span>
                                     </div>
                                 </div>
-                                <button @click="adminTab = 'store'" class="mt-4 text-[11px] text-orange-400 font-bold hover:underline">Manage Store Stock →</button>
+                                <a href="/admin#store" @click.prevent="switchAdminTab('store')" class="mt-4 text-[11px] text-orange-400 font-bold hover:underline inline-block">Manage Store Stock →</a>
                             </div>
                         </div>
 
@@ -2594,10 +2595,10 @@
                                     <option value="pro">PRO</option>
                                     <option value="normal">Normal</option>
                                 </select>
-                                <button @click="adminTab = 'add_member'"
-                                    class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition flex items-center gap-1.5">
+                                <a href="/admin#add-member" @click.prevent="switchAdminTab('add_member')"
+                                    class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-3.5 py-2 rounded-xl text-xs transition inline-flex items-center gap-1.5">
                                     <i class="fa-solid fa-user-plus"></i> Add Member
-                                </button>
+                                </a>
                             </div>
                         </div>
 
@@ -3272,10 +3273,10 @@
                     class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-3.5 rounded-xl transition shadow-lg text-sm">
                     <i class="fa-solid fa-right-to-bracket mr-1.5"></i> Login to Member Account
                 </button>
-                <p class="text-center text-xs text-gray-500">Don't have an account? <button
-                        @click="authTab = 'signup'; loginError = ''; signupError = ''"
+                <p class="text-center text-xs text-gray-500">Don't have an account? <a href="/signup"
+                        @click.prevent="openRouteModal('signup')"
                         class="text-orange-400 font-semibold hover:text-orange-300">Sign up here
-                        →</button></p>
+                        →</a></p>
             </div>
 
             <!-- SIGN UP TAB -->
@@ -3311,18 +3312,18 @@
                     class="w-full bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold py-3.5 rounded-xl transition shadow-lg text-sm">
                     <i class="fa-solid fa-user-plus mr-1.5"></i> Create Account & Join
                 </button>
-                <p class="text-center text-xs text-gray-500">Already a member? <button
-                        @click="authTab = 'login'; loginError = ''; signupError = ''"
+                <p class="text-center text-xs text-gray-500">Already a member? <a href="/login"
+                        @click.prevent="openRouteModal('login')"
                         class="text-orange-400 font-semibold hover:text-orange-300">Login here
-                        →</button></p>
+                        →</a></p>
             </div>
 
             <!-- Admin Gateway -->
             <div class="pt-4 mt-4 border-t border-gray-800">
-                <button @click="showLoginModal = false; loginError = ''; signupError = ''; switchTab('admin')"
+                <a href="/admin" @click.prevent="showLoginModal = false; loginError = ''; signupError = ''; switchTab('admin')"
                     class="w-full bg-gray-800/90 hover:bg-gray-800 border border-amber-500/40 text-amber-400 font-bold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-shield-halved"></i> Club Admin Gateway
-                </button>
+                </a>
             </div>
         </div>
     </div>
@@ -3418,26 +3419,27 @@
                         fitness & wellness destination. Premium equipment, steam & ice baths, and
                         personal training.</p>
                     <div class="flex gap-3 text-gray-400">
-                        <a href="#" class="hover:text-orange-500"><i class="fa-brands fa-instagram text-lg"></i></a>
-                        <a href="#" class="hover:text-orange-500"><i class="fa-brands fa-facebook text-lg"></i></a>
-                        <a href="#" class="hover:text-orange-500"><i class="fa-brands fa-youtube text-lg"></i></a>
+                        <a href="https://instagram.com/sedfitness.in" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="hover:text-orange-500"><i class="fa-brands fa-instagram text-lg"></i></a>
+                        <a href="https://facebook.com/sedfitness.in" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="hover:text-orange-500"><i class="fa-brands fa-facebook text-lg"></i></a>
+                        <a href="https://youtube.com/@sedfitness" target="_blank" rel="noopener noreferrer" aria-label="YouTube" class="hover:text-orange-500"><i class="fa-brands fa-youtube text-lg"></i></a>
                     </div>
                 </div>
                 <div>
                     <h4 class="font-bold text-white text-sm uppercase tracking-wider mb-4">Quick Links
                     </h4>
                     <ul class="space-y-2 text-xs text-gray-400">
-                        <li><button @click="switchTab('home')" class="hover:text-orange-400">Home</button></li>
-                        <li><button @click="switchTab('memberships')" class="hover:text-orange-400">Membership
-                                Plans</button></li>
-                        <li><button @click="switchTab('facilities')" class="hover:text-orange-400">Gym
-                                Facilities & Recovery</button></li>
-                        <li><button @click="switchTab('trainers')" class="hover:text-orange-400">Personal
-                                Coaches</button></li>
-                        <li><button @click="switchTab('classes')" class="hover:text-orange-400">Group
-                                Classes</button></li>
-                        <li><button @click="switchTab('store')" class="hover:text-orange-400">Supplements &
-                                Gear</button></li>
+                        <li><a href="/home" @click.prevent="switchTab('home')" class="hover:text-orange-400 inline-block">Home</a></li>
+                        <li><a href="/memberships" @click.prevent="switchTab('memberships')" class="hover:text-orange-400 inline-block">Membership
+                                Plans</a></li>
+                        <li><a href="/facilities" @click.prevent="switchTab('facilities')" class="hover:text-orange-400 inline-block">Gym
+                                Facilities & Recovery</a></li>
+                        <li><a href="/trainers" @click.prevent="switchTab('trainers')" class="hover:text-orange-400 inline-block">Personal
+                                Coaches</a></li>
+                        <li><a href="/classes" @click.prevent="switchTab('classes')" class="hover:text-orange-400 inline-block">Group
+                                Classes</a></li>
+                        <li><a href="/store" @click.prevent="switchTab('store')" class="hover:text-orange-400 inline-block">Supplements &
+                                Gear</a></li>
+                        <li><a href="/contact" @click.prevent="switchTab('contact')" class="hover:text-orange-400 inline-block">Contact Us</a></li>
                     </ul>
                 </div>
                 <div>
@@ -3744,9 +3746,14 @@
                         try { this.cart = JSON.parse(savedCart); } catch (e) { }
                     }
 
-                    // Restore active tab from URL hash early cleanly
-                    let hashTab = (window.location.hash || '').replace('#', '');
+                    // Restore active tab / route from clean path or legacy URL hash
                     const validTabs = ['home', 'memberships', 'facilities', 'trainers', 'classes', 'workout', 'store', 'dashboard', 'admin', 'contact'];
+                    const initialPathSlug = (window.location.pathname || '').replace(/^\/+|\/+$/g, '').toLowerCase();
+                    const initialHashSlug = (window.location.hash || '').replace('#', '').toLowerCase();
+
+                    window.addEventListener('popstate', () => {
+                        this.applyRouteFromLocation();
+                    });
 
                     // Bootstrap classes, live products & counts, member session, and admin session from backend
                     this.productsLoading = true;
@@ -3795,11 +3802,59 @@
                         }, 30000);
                     }
 
-                    if (validTabs.includes(hashTab)) {
-                        if (hashTab === 'dashboard' && !this.isLoggedIn) {
+                    this.applyRouteFromLocation(validTabs, initialPathSlug, initialHashSlug);
+                },
+
+                applyRouteFromLocation(validTabsOverride, pathSlugOverride, hashSlugOverride) {
+                    const validTabs = validTabsOverride || ['home', 'memberships', 'facilities', 'trainers', 'classes', 'workout', 'store', 'dashboard', 'admin', 'contact'];
+                    const pathSlug = pathSlugOverride !== undefined ? pathSlugOverride : (window.location.pathname || '').replace(/^\/+|\/+$/g, '').toLowerCase();
+                    const hashSlug = hashSlugOverride !== undefined ? hashSlugOverride : (window.location.hash || '').replace('#', '').toLowerCase();
+
+                    if (pathSlug === 'login') {
+                        this.currentTab = 'home';
+                        if (!this.isLoggedIn) {
+                            this.authTab = 'login';
+                            this.showLoginModal = true;
+                        } else {
+                            this.currentTab = 'dashboard';
+                        }
+                        return;
+                    }
+                    if (pathSlug === 'signup') {
+                        this.currentTab = 'home';
+                        if (!this.isLoggedIn) {
+                            this.authTab = 'signup';
+                            this.showLoginModal = true;
+                        } else {
+                            this.currentTab = 'dashboard';
+                        }
+                        return;
+                    }
+                    if (pathSlug === 'trial') {
+                        this.currentTab = 'home';
+                        this.showTrialModal = true;
+                        return;
+                    }
+
+                    const targetTab = validTabs.includes(pathSlug) ? pathSlug : (validTabs.includes(hashSlug) ? hashSlug : null);
+                    if (targetTab) {
+                        if (targetTab === 'dashboard' && !this.isLoggedIn) {
                             this.currentTab = 'home';
                         } else {
-                            this.currentTab = hashTab;
+                            this.currentTab = targetTab;
+                        }
+                        if (targetTab === 'admin') {
+                            const adminSlugMap = {
+                                'analytics': 'analytics',
+                                'store': 'store',
+                                'add-member': 'add_member',
+                                'view-members': 'view_members',
+                                'view-members-pending': 'view_members',
+                                'trainers': 'trainers',
+                                'alerts': 'alerts'
+                            };
+                            if (hashSlug === 'view-members-pending') this.adminPlanFilter = 'pending';
+                            if (adminSlugMap[hashSlug]) this.adminTab = adminSlugMap[hashSlug];
                         }
                     }
                 },
@@ -3844,9 +3899,12 @@
 
                 switchTab(tab) {
                     this.currentTab = tab;
-                    if (window.location.hash !== '#' + tab) {
-                        history.replaceState(null, '', '#' + tab);
-                    }
+                    try {
+                        const nextPath = '/' + tab;
+                        if (window.location.protocol !== 'file:' && (window.location.pathname !== nextPath || window.location.hash)) {
+                            history.pushState({ tab }, '', nextPath);
+                        }
+                    } catch (e) { }
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                     if (tab === 'admin' && this.isAdminLoggedIn) {
                         this.loadAdminDashboard();
@@ -3855,6 +3913,43 @@
                     } else if (tab === 'dashboard' && this.isLoggedIn) {
                         this.refreshMemberSession();
                     }
+                },
+
+                switchAdminTab(tab, planFilter) {
+                    this.currentTab = 'admin';
+                    this.adminTab = tab;
+                    if (planFilter) this.adminPlanFilter = planFilter;
+                    const slugMap = {
+                        analytics: 'analytics',
+                        store: 'store',
+                        add_member: 'add-member',
+                        view_members: planFilter === 'pending' ? 'view-members-pending' : 'view-members',
+                        trainers: 'trainers',
+                        alerts: 'alerts'
+                    };
+                    const slug = slugMap[tab] || tab;
+                    try {
+                        if (window.location.protocol !== 'file:') {
+                            history.pushState({ tab: 'admin', adminTab: tab }, '', '/admin#' + slug);
+                        }
+                    } catch (e) { }
+                },
+
+                openRouteModal(kind) {
+                    this.loginError = '';
+                    this.signupError = '';
+                    if (kind === 'trial') {
+                        this.showTrialModal = true;
+                    } else {
+                        this.authTab = (kind === 'signup') ? 'signup' : 'login';
+                        this.showLoginModal = true;
+                    }
+                    try {
+                        const nextPath = '/' + kind;
+                        if (window.location.protocol !== 'file:' && window.location.pathname !== nextPath) {
+                            history.pushState({ modal: kind }, '', nextPath);
+                        }
+                    } catch (e) { }
                 },
 
                 onImgError(e) {

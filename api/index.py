@@ -2349,6 +2349,18 @@ if not IS_VERCEL and (ROOT_DIR / "assets").exists():
 
 
 if not IS_VERCEL and (ROOT_DIR / "index.html").exists():
+    _SPA_ROUTES = {
+        "home", "memberships", "facilities", "trainers", "classes",
+        "workout", "store", "dashboard", "admin", "contact",
+        "login", "signup", "trial",
+    }
+
     @app.get("/")
     def serve_index():
         return FileResponse(str(ROOT_DIR / "index.html"))
+
+    @app.get("/{spa_route}")
+    def serve_spa_route(spa_route: str):
+        if spa_route.lower() in _SPA_ROUTES:
+            return FileResponse(str(ROOT_DIR / "index.html"))
+        raise HTTPException(status_code=404, detail="Not Found")
