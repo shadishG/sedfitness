@@ -8,8 +8,8 @@
       "destination": "/api/index?__vercel_path=$1"
     },
     {
-      "source": "/(home|memberships|facilities|trainers|classes|workout|store|dashboard|admin|contact|login|signup|trial)",
-      "destination": "/index.html"
+      "source": "/:route(home|memberships|facilities|trainers|classes|workout|store|dashboard|admin|contact|login|signup|trial)",
+      "destination": "/"
     }
   ]
 }
