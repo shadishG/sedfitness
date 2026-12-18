@@ -2072,6 +2072,9 @@ if SUPABASE_TRAINER_BUCKET not in _ALLOWED_UPLOAD_BUCKETS:
 if SUPABASE_FACILITY_BUCKET not in _ALLOWED_UPLOAD_BUCKETS:
     _ALLOWED_UPLOAD_BUCKETS[SUPABASE_FACILITY_BUCKET] = "facility"
 
+MAX_IMAGE_UPLOAD_MB = 20
+MAX_IMAGE_UPLOAD_BYTES = MAX_IMAGE_UPLOAD_MB * 1024 * 1024  # 20971520 bytes
+
 _ALLOWED_IMAGE_MIME_TYPES = {
     "image/jpeg": ".jpg",
     "image/jpg": ".jpg",
@@ -2086,12 +2089,17 @@ _ALLOWED_IMAGE_EXTS = {
 }
 
 
-def _upload_bytes_to_supabase_storage(
-    bucket: str,
-    raw_bytes: bytes,
-    filename: str = "image.jpg",
-    content_type: str = "",
-) -> str:
+def _supabase_service_headers(extra: dict[str, str] | None = None) -> dict[str, str]:
+    hdrs = {"apikey": SUPABASE_SERVICE_ROLE_KEY}
+    # Supabase sb_secret_* keys are not JWTs and fail if sent as Authorization: Bearer
+    if not SUPABASE_SERVICE_ROLE_KEY.startswith("sb_secret_"):
+        hdrs["Authorization"] = f"Bearer {SUPABASE_SERVICE_ROLE_KEY}"
+    if extra:
+        hdrs.update(extra)
+    return hdrs
+
+
+def _validate_upload_metadata(bucket: str, filename: str, content_type: str, file_size: int) -> tuple[str, str, str, str]:
     clean_bucket = (bucket or "").strip()
     if clean_bucket not in _ALLOWED_UPLOAD_BUCKETS:
         raise HTTPException(
@@ -2114,10 +2122,14 @@ def _upload_bytes_to_supabase_storage(
             ),
         )
 
-    if not raw_bytes:
-        raise HTTPException(status_code=400, detail="Image file is empty.")
-    if len(raw_bytes) > 5 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Image must be under 5 MB.")
+    if file_size <= 0:
+        raise HTTPException(status_code=400, detail="Image file is empty (0 bytes).")
+    if file_size > MAX_IMAGE_UPLOAD_BYTES:
+        actual_mb = file_size / (1024 * 1024)
+        raise HTTPException(
+            status_code=400,
+            detail=f"Image size ({actual_mb:.1f} MB) exceeds the {MAX_IMAGE_UPLOAD_MB} MB ({MAX_IMAGE_UPLOAD_BYTES:,} bytes) limit.",
+        )
 
     mime = (content_type or "").split(";", 1)[0].strip().lower()
     raw_ext = Path(filename or "image.jpg").suffix.lower()
@@ -2134,32 +2146,128 @@ def _upload_bytes_to_supabase_storage(
 
     final_ext = _ALLOWED_IMAGE_MIME_TYPES.get(mime) or (raw_ext if raw_ext in _ALLOWED_IMAGE_EXTS else ".jpg")
     final_mime = "image/jpeg" if mime == "image/jpg" else (mime or _ALLOWED_IMAGE_EXTS[final_ext])
+    safe_stem = re.sub(r"[^a-zA-Z0-9._-]", "-", Path(filename or "image").stem).strip("-.")[:40] or "image"
+    object_key = f"{prefix}-{int(time.time() * 1000)}-{random.randint(100, 999)}-{safe_stem}{final_ext}"
+    return clean_bucket, object_key, final_mime, final_ext
 
-    object_key = f"{prefix}_{int(time.time() * 1000)}_{random.randint(100, 999)}{final_ext}"
-    upload_url = f"{SUPABASE_URL}/storage/v1/object/{clean_bucket}/{object_key}"
 
-    def _supabase_service_headers(extra: dict[str, str]) -> dict[str, str]:
-        hdrs = {"apikey": SUPABASE_SERVICE_ROLE_KEY}
-        # Supabase sb_secret_* keys are not JWTs and fail if sent as Authorization: Bearer
-        if not SUPABASE_SERVICE_ROLE_KEY.startswith("sb_secret_"):
-            hdrs["Authorization"] = f"Bearer {SUPABASE_SERVICE_ROLE_KEY}"
-        hdrs.update(extra)
-        return hdrs
+def _ensure_supabase_bucket(clean_bucket: str) -> None:
+    bucket_payload = json.dumps({
+        "id": clean_bucket,
+        "name": clean_bucket,
+        "public": True,
+        "file_size_limit": MAX_IMAGE_UPLOAD_BYTES,
+        "allowed_mime_types": ["image/jpeg", "image/png", "image/webp"],
+    }).encode("utf-8")
+    create_req = urllib.request.Request(
+        f"{SUPABASE_URL}/storage/v1/bucket",
+        data=bucket_payload,
+        method="POST",
+        headers=_supabase_service_headers({"Content-Type": "application/json"}),
+    )
+    try:
+        urllib.request.urlopen(create_req, timeout=10)
+    except urllib.error.HTTPError as exc:
+        if exc.code in (400, 409):
+            upd_req = urllib.request.Request(
+                f"{SUPABASE_URL}/storage/v1/bucket/{clean_bucket}",
+                data=json.dumps({
+                    "public": True,
+                    "file_size_limit": MAX_IMAGE_UPLOAD_BYTES,
+                    "allowed_mime_types": ["image/jpeg", "image/png", "image/webp"],
+                }).encode("utf-8"),
+                method="PUT",
+                headers=_supabase_service_headers({"Content-Type": "application/json"}),
+            )
+            try:
+                urllib.request.urlopen(upd_req, timeout=10)
+            except Exception:
+                pass
+        else:
+            raise
 
-    def _ensure_bucket():
-        bucket_url = f"{SUPABASE_URL}/storage/v1/bucket"
-        payload = json.dumps({"id": clean_bucket, "name": clean_bucket, "public": True}).encode("utf-8")
+
+def create_signed_upload_url(bucket: str, filename: str, content_type: str, file_size: int) -> dict[str, Any]:
+    clean_bucket, object_key, _, _ = _validate_upload_metadata(bucket, filename, content_type, file_size)
+    sign_endpoint = f"{SUPABASE_URL}/storage/v1/object/upload/sign/{clean_bucket}/{object_key}"
+
+    def _request_sign() -> dict[str, Any]:
         req = urllib.request.Request(
-            bucket_url,
-            data=payload,
+            sign_endpoint,
+            data=b"{}",
             method="POST",
-            headers=_supabase_service_headers({"Content-Type": "application/json"}),
+            headers=_supabase_service_headers({
+                "Content-Type": "application/json",
+                "x-upsert": "true",
+            }),
         )
-        try:
-            urllib.request.urlopen(req, timeout=10)
-        except urllib.error.HTTPError as exc:
-            if exc.code not in (400, 409):
-                raise
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+    try:
+        res_json = _request_sign()
+    except urllib.error.HTTPError as exc:
+        err_body = exc.read().decode("utf-8", "ignore")
+        low_err = err_body.lower()
+        if exc.code in (400, 404) and "bucket not found" in low_err:
+            try:
+                _ensure_supabase_bucket(clean_bucket)
+                res_json = _request_sign()
+            except urllib.error.HTTPError as retry_exc:
+                retry_body = retry_exc.read().decode("utf-8", "ignore")
+                if retry_exc.code in (401, 403):
+                    raise HTTPException(
+                        status_code=502,
+                        detail=f"Supabase Storage permission/key error ({retry_exc.code}): verify SUPABASE_SERVICE_ROLE_KEY and Storage policies for '{clean_bucket}'.",
+                    )
+                raise HTTPException(
+                    status_code=404 if retry_exc.code in (400, 404) else 502,
+                    detail=f"Storage bucket '{clean_bucket}' does not exist or could not be created ({retry_exc.code}): {retry_body[:160]}",
+                )
+        elif exc.code in (401, 403) or any(tok in low_err for tok in ("row-level security", "unauthorized", "invalid jwt", "signature verification")):
+            raise HTTPException(
+                status_code=502,
+                detail=f"Supabase Storage permission/authentication failed ({exc.code}): check that SUPABASE_SERVICE_ROLE_KEY is valid and bucket '{clean_bucket}' allows writes.",
+            )
+        else:
+            raise HTTPException(status_code=502, detail=f"Supabase signed URL generation failed ({exc.code}): {err_body[:180]}")
+    except urllib.error.URLError as exc:
+        raise HTTPException(status_code=502, detail=f"Could not reach Supabase Storage at {SUPABASE_URL}: {exc.reason}")
+
+    raw_signed_url = str(res_json.get("url") or "").strip()
+    if raw_signed_url.startswith("http"):
+        full_signed_url = raw_signed_url
+    else:
+        rel = raw_signed_url if raw_signed_url.startswith("/") else f"/{raw_signed_url}"
+        if not rel.startswith("/storage/v1"):
+            rel = f"/storage/v1{rel}"
+        full_signed_url = f"{SUPABASE_URL}{rel}"
+
+    token = str(res_json.get("token") or "").strip()
+    if not token and "token=" in full_signed_url:
+        token = full_signed_url.split("token=", 1)[1].split("&", 1)[0]
+
+    public_url = f"{SUPABASE_URL}/storage/v1/object/public/{clean_bucket}/{object_key}"
+    return {
+        "signedUrl": full_signed_url,
+        "token": token,
+        "path": object_key,
+        "bucket": clean_bucket,
+        "publicUrl": public_url,
+        "maxFileSize": MAX_IMAGE_UPLOAD_BYTES,
+    }
+
+
+def _upload_bytes_to_supabase_storage(
+    bucket: str,
+    raw_bytes: bytes,
+    filename: str = "image.jpg",
+    content_type: str = "",
+) -> str:
+    clean_bucket, object_key, final_mime, _ = _validate_upload_metadata(
+        bucket, filename, content_type, len(raw_bytes)
+    )
+    upload_url = f"{SUPABASE_URL}/storage/v1/object/{clean_bucket}/{object_key}"
 
     def _do_upload():
         req = urllib.request.Request(
@@ -2181,7 +2289,7 @@ def _upload_bytes_to_supabase_storage(
         low_err = err_body.lower()
         if exc.code in (400, 404) and "bucket not found" in low_err:
             try:
-                _ensure_bucket()
+                _ensure_supabase_bucket(clean_bucket)
                 _do_upload()
             except urllib.error.HTTPError as retry_exc:
                 retry_body = retry_exc.read().decode("utf-8", "ignore")
@@ -2250,30 +2358,39 @@ def _parse_multipart_upload(content_type: str, raw_body: bytes) -> tuple[str, by
 async def admin_upload_image(request: Request, _: str = Depends(require_admin)):
     ct = (request.headers.get("content-type") or "").strip()
     raw_body = await request.body()
-    if "multipart/form-data" in ct.lower():
-        bucket, raw_bytes, filename, file_mime = _parse_multipart_upload(ct, raw_body)
-    elif "application/json" in ct.lower():
+    if "application/json" in ct.lower():
         try:
             body_json = json.loads(raw_body.decode("utf-8"))
         except Exception:
             raise HTTPException(status_code=400, detail="Invalid JSON upload payload.")
         bucket = str(body_json.get("bucket") or "").strip()
+        # Preferred 20 MB signed-upload flow: return { signedUrl, token, path, publicUrl }
+        if "fileSize" in body_json or "fileName" in body_json:
+            return create_signed_upload_url(
+                bucket=bucket,
+                filename=str(body_json.get("fileName") or "image.jpg"),
+                content_type=str(body_json.get("contentType") or "image/jpeg"),
+                file_size=int(body_json.get("fileSize") or 0),
+            )
         req_model = ProductImageUploadRequest(
             filename=str(body_json.get("filename") or "image.jpg"),
             contentType=str(body_json.get("contentType") or ""),
             dataBase64=str(body_json.get("dataBase64") or ""),
         )
         return {"imageUrl": _upload_to_supabase_storage(bucket, req_model), "bucket": bucket}
-    else:
-        raise HTTPException(status_code=400, detail="Send multipart/form-data with 'bucket' and 'file' fields.")
-
-    public_url = _upload_bytes_to_supabase_storage(
-        bucket=bucket,
-        raw_bytes=raw_bytes,
-        filename=filename,
-        content_type=file_mime,
+    if "multipart/form-data" in ct.lower():
+        bucket, raw_bytes, filename, file_mime = _parse_multipart_upload(ct, raw_body)
+        public_url = _upload_bytes_to_supabase_storage(
+            bucket=bucket,
+            raw_bytes=raw_bytes,
+            filename=filename,
+            content_type=file_mime,
+        )
+        return {"imageUrl": public_url, "bucket": bucket.strip()}
+    raise HTTPException(
+        status_code=400,
+        detail="Send JSON { bucket, fileName, contentType, fileSize } for signed upload URL generation.",
     )
-    return {"imageUrl": public_url, "bucket": bucket.strip()}
 
 
 @app.post("/api/admin/products/upload-image")

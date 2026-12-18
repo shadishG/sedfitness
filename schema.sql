@@ -129,10 +129,13 @@ CREATE POLICY "Admin write products"
     USING ((auth.jwt() ->> 'role') = 'admin' OR auth.role() = 'service_role')
     WITH CHECK ((auth.jwt() ->> 'role') = 'admin' OR auth.role() = 'service_role');
 
--- Public storage bucket for product images
-INSERT INTO storage.buckets (id, name, public)
-VALUES ('product-images', 'product-images', true)
-ON CONFLICT (id) DO UPDATE SET public = true;
+-- Public storage bucket for product images (20 MB limit)
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('product-images', 'product-images', true, 20971520, ARRAY['image/jpeg', 'image/png', 'image/webp'])
+ON CONFLICT (id) DO UPDATE SET
+    public = true,
+    file_size_limit = 20971520,
+    allowed_mime_types = ARRAY['image/jpeg', 'image/png', 'image/webp'];
 
 DROP POLICY IF EXISTS "Public read product images" ON storage.objects;
 CREATE POLICY "Public read product images"
@@ -257,10 +260,13 @@ CREATE POLICY "Admin manage bookings" ON public.trainer_bookings FOR ALL TO auth
     USING ((auth.jwt() ->> 'role') = 'admin' OR auth.role() = 'service_role')
     WITH CHECK ((auth.jwt() ->> 'role') = 'admin' OR auth.role() = 'service_role');
 
--- Public storage bucket for trainer photos
-INSERT INTO storage.buckets (id, name, public)
-VALUES ('trainer-photos', 'trainer-photos', true)
-ON CONFLICT (id) DO UPDATE SET public = true;
+-- Public storage bucket for trainer photos (20 MB limit)
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('trainer-photos', 'trainer-photos', true, 20971520, ARRAY['image/jpeg', 'image/png', 'image/webp'])
+ON CONFLICT (id) DO UPDATE SET
+    public = true,
+    file_size_limit = 20971520,
+    allowed_mime_types = ARRAY['image/jpeg', 'image/png', 'image/webp'];
 
 DROP POLICY IF EXISTS "Public read trainer photos" ON storage.objects;
 CREATE POLICY "Public read trainer photos" ON storage.objects FOR SELECT USING (bucket_id = 'trainer-photos');
@@ -306,10 +312,13 @@ CREATE POLICY "Admin write facilities"
     USING ((auth.jwt() ->> 'role') = 'admin' OR auth.role() = 'service_role')
     WITH CHECK ((auth.jwt() ->> 'role') = 'admin' OR auth.role() = 'service_role');
 
--- Public storage bucket for facility photos
-INSERT INTO storage.buckets (id, name, public)
-VALUES ('facility-images', 'facility-images', true)
-ON CONFLICT (id) DO UPDATE SET public = true;
+-- Public storage bucket for facility photos (20 MB limit)
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES ('facility-images', 'facility-images', true, 20971520, ARRAY['image/jpeg', 'image/png', 'image/webp'])
+ON CONFLICT (id) DO UPDATE SET
+    public = true,
+    file_size_limit = 20971520,
+    allowed_mime_types = ARRAY['image/jpeg', 'image/png', 'image/webp'];
 
 DROP POLICY IF EXISTS "Public read facility images" ON storage.objects;
 CREATE POLICY "Public read facility images"

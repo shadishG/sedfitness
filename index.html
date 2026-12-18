@@ -2339,7 +2339,7 @@
                                     <!-- Photo Upload + URL -->
                                     <div class="md:col-span-2 bg-gray-800/70 border border-gray-700 rounded-2xl p-3.5 space-y-2">
                                         <div class="flex flex-wrap items-center justify-between gap-2">
-                                            <label class="text-xs font-semibold text-gray-300">Product Image (Supabase Storage or URL)</label>
+                                            <label class="text-xs font-semibold text-gray-300">Product Image (Max 20 MB • JPG, PNG, WebP or URL)</label>
                                             <label
                                                 :class="uploadingProductImage ? 'opacity-60 pointer-events-none' : 'cursor-pointer hover:bg-orange-500/30'"
                                                 class="bg-orange-500/20 border border-orange-500/40 text-orange-300 text-xs font-bold px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1.5">
@@ -2836,18 +2836,23 @@
                                     class="bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
                                 <textarea rows="2" x-model="trainerForm.bio" placeholder="Coach bio & certifications..."
                                     class="sm:col-span-2 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2 text-white text-sm focus:outline-none focus:border-orange-500"></textarea>
-                                <div class="sm:col-span-2 flex flex-col sm:flex-row gap-2.5 items-start sm:items-center">
-                                    <label :class="uploadingTrainerPhoto ? 'opacity-60 pointer-events-none' : 'cursor-pointer hover:bg-orange-500/30'"
-                                        class="bg-orange-500/20 border border-orange-500/40 text-orange-300 text-xs font-bold px-3 py-2 rounded-xl inline-flex items-center gap-1.5 flex-shrink-0 transition">
-                                        <i :class="uploadingTrainerPhoto ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-cloud-arrow-up'"></i>
-                                        <span x-text="uploadingTrainerPhoto ? 'Uploading...' : 'Upload Photo'"></span>
-                                        <input type="file" accept="image/jpeg,image/png,image/webp" :disabled="uploadingTrainerPhoto"
-                                            data-testid="trainer-photo-file-input" class="hidden" @change="handleTrainerPhotoUpload($event)">
-                                    </label>
-                                    <input type="text" x-model="trainerForm.photoUrl" placeholder="Or paste trainer photo URL..."
-                                        class="w-full flex-1 bg-gray-800 border border-gray-700 rounded-xl px-3.5 py-2 text-white text-xs focus:outline-none focus:border-orange-500">
-                                    <img x-show="trainerForm.photoUrl" :src="trainerForm.photoUrl" @error="onImgError($event)"
-                                        class="w-12 h-12 rounded-xl object-cover border border-gray-700 flex-shrink-0">
+                                <div class="sm:col-span-2 bg-gray-800/70 border border-gray-700 rounded-2xl p-3 space-y-2">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <label class="text-xs font-semibold text-gray-300">Trainer Photo (Max 20 MB • JPG, PNG, WebP or URL)</label>
+                                        <label :class="uploadingTrainerPhoto ? 'opacity-60 pointer-events-none' : 'cursor-pointer hover:bg-orange-500/30'"
+                                            class="bg-orange-500/20 border border-orange-500/40 text-orange-300 text-xs font-bold px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 flex-shrink-0 transition">
+                                            <i :class="uploadingTrainerPhoto ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-cloud-arrow-up'"></i>
+                                            <span x-text="uploadingTrainerPhoto ? 'Uploading...' : 'Upload Photo'"></span>
+                                            <input type="file" accept="image/jpeg,image/png,image/webp" :disabled="uploadingTrainerPhoto"
+                                                data-testid="trainer-photo-file-input" class="hidden" @change="handleTrainerPhotoUpload($event)">
+                                        </label>
+                                    </div>
+                                    <div class="flex flex-col sm:flex-row gap-2.5 items-start sm:items-center">
+                                        <input type="text" x-model="trainerForm.photoUrl" placeholder="Or paste trainer photo URL..."
+                                            class="w-full flex-1 bg-gray-900 border border-gray-700 rounded-xl px-3.5 py-2 text-white text-xs focus:outline-none focus:border-orange-500">
+                                        <img x-show="trainerForm.photoUrl" :src="trainerForm.photoUrl" @error="onImgError($event)"
+                                            class="w-12 h-12 rounded-xl object-cover border border-gray-700 flex-shrink-0">
+                                    </div>
                                 </div>
                                 <div class="sm:col-span-2 flex justify-end gap-2">
                                     <button type="submit" :disabled="savingTrainer || uploadingTrainerPhoto"
@@ -3168,7 +3173,7 @@
                                 <!-- Facility Image Upload (facility-images) + URL -->
                                 <div class="md:col-span-2 bg-gray-800/70 border border-gray-700 rounded-2xl p-3.5 space-y-2">
                                     <div class="flex flex-wrap items-center justify-between gap-2">
-                                        <label class="text-xs font-semibold text-gray-300">Facility Image (Supabase Storage: facility-images or URL)</label>
+                                        <label class="text-xs font-semibold text-gray-300">Facility Image (Max 20 MB • JPG, PNG, WebP or URL)</label>
                                         <div class="flex items-center gap-2">
                                             <label
                                                 :class="uploadingFacilityImage ? 'opacity-60 pointer-events-none' : 'cursor-pointer hover:bg-orange-500/30'"
@@ -3822,7 +3827,9 @@
     <!-- ALPINE.JS APPLICATION SCRIPT -->
     <script>
         function sedGymApp() {
+            const MAX_IMAGE_UPLOAD_BYTES = 20 * 1024 * 1024;
             return {
+                MAX_IMAGE_UPLOAD_BYTES,
                 currentTab: 'home',
                 mobileMenuOpen: false,
                 showCartDrawer: false,
@@ -5588,33 +5595,67 @@
 
                     const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
                     const lowerName = (file.name || '').toLowerCase();
-                    const hasValidExt = /\.(jpe?g|png|webp)$/.test(lowerName);
-                    if ((file.type && !allowedTypes.includes(file.type.toLowerCase())) || (!file.type && !hasValidExt)) {
-                        this.toast('Invalid image format. Only JPEG, PNG, and WEBP images are allowed.');
+                    const extToMime = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+                    const extMatch = lowerName.match(/\.(jpe?g|png|webp)$/);
+                    if ((file.type && !allowedTypes.includes(file.type.toLowerCase())) || (!file.type && !extMatch)) {
+                        this.toast('Invalid image format. Max 20 MB (JPG, PNG, WebP only).');
                         if (inputEl) inputEl.value = '';
                         return;
                     }
-                    if (file.size > 5 * 1024 * 1024) {
-                        this.toast('Image file must be under 5 MB.');
+                    if (file.size <= 0) {
+                        this.toast('Selected image file is empty.');
+                        if (inputEl) inputEl.value = '';
+                        return;
+                    }
+                    if (file.size > this.MAX_IMAGE_UPLOAD_BYTES) {
+                        const actualMb = (file.size / (1024 * 1024)).toFixed(1);
+                        this.toast(`Image is ${actualMb} MB — maximum allowed size is 20 MB (JPG, PNG, WebP).`);
                         if (inputEl) inputEl.value = '';
                         return;
                     }
 
+                    const normType = file.type && file.type.toLowerCase() !== 'image/jpg'
+                        ? file.type.toLowerCase()
+                        : (extMatch ? extToMime[extMatch[1]] : 'image/jpeg');
+
                     this[loadingKey] = true;
                     try {
-                        const fd = new FormData();
-                        fd.append('bucket', bucket);
-                        fd.append('file', file);
-                        const res = await this.apiFetch('/api/admin/upload-image', {
+                        // Step 1: Request short-lived Supabase signed upload URL (tiny JSON, bypasses Vercel 4.5 MB limit)
+                        const meta = await this.apiFetch('/api/admin/upload-image', {
                             method: 'POST',
-                            body: fd
+                            body: JSON.stringify({
+                                bucket,
+                                fileName: file.name || 'image.jpg',
+                                contentType: normType,
+                                fileSize: file.size
+                            })
                         });
-                        if (res && res.imageUrl) {
-                            onSuccess(res.imageUrl);
-                            this.toast(successLabel || 'Image uploaded to Supabase Storage!');
-                        } else {
-                            this.toast('Upload succeeded but no image URL was returned.');
+
+                        if (!meta || !meta.signedUrl || !meta.publicUrl) {
+                            throw new Error('Server did not return a valid Supabase signed upload URL.');
                         }
+
+                        // Step 2: PUT binary image directly from browser to Supabase Storage
+                        const putRes = await fetch(meta.signedUrl, {
+                            method: 'PUT',
+                            headers: {
+                                'Content-Type': normType
+                            },
+                            body: file
+                        });
+                        if (!putRes.ok) {
+                            let errDetail = 'Direct Supabase upload failed (' + putRes.status + ')';
+                            try {
+                                const errJson = await putRes.json();
+                                if (errJson && (errJson.message || errJson.error)) {
+                                    errDetail = errJson.message || errJson.error;
+                                }
+                            } catch (parseErr) { }
+                            throw new Error(errDetail);
+                        }
+
+                        onSuccess(meta.publicUrl);
+                        this.toast(successLabel || 'Image uploaded to Supabase Storage!');
                     } catch (e) {
                         this.toast(e.message || 'Image upload failed. You can paste an image URL instead.');
                     } finally {
