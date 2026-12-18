@@ -2138,6 +2138,14 @@ def _upload_bytes_to_supabase_storage(
     object_key = f"{prefix}_{int(time.time() * 1000)}_{random.randint(100, 999)}{final_ext}"
     upload_url = f"{SUPABASE_URL}/storage/v1/object/{clean_bucket}/{object_key}"
 
+    def _supabase_service_headers(extra: dict[str, str]) -> dict[str, str]:
+        hdrs = {"apikey": SUPABASE_SERVICE_ROLE_KEY}
+        # Supabase sb_secret_* keys are not JWTs and fail if sent as Authorization: Bearer
+        if not SUPABASE_SERVICE_ROLE_KEY.startswith("sb_secret_"):
+            hdrs["Authorization"] = f"Bearer {SUPABASE_SERVICE_ROLE_KEY}"
+        hdrs.update(extra)
+        return hdrs
+
     def _ensure_bucket():
         bucket_url = f"{SUPABASE_URL}/storage/v1/bucket"
         payload = json.dumps({"id": clean_bucket, "name": clean_bucket, "public": True}).encode("utf-8")
@@ -2145,11 +2153,7 @@ def _upload_bytes_to_supabase_storage(
             bucket_url,
             data=payload,
             method="POST",
-            headers={
-                "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
-                "apikey": SUPABASE_SERVICE_ROLE_KEY,
-                "Content-Type": "application/json",
-            },
+            headers=_supabase_service_headers({"Content-Type": "application/json"}),
         )
         try:
             urllib.request.urlopen(req, timeout=10)
@@ -2162,12 +2166,10 @@ def _upload_bytes_to_supabase_storage(
             upload_url,
             data=raw_bytes,
             method="POST",
-            headers={
-                "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
-                "apikey": SUPABASE_SERVICE_ROLE_KEY,
+            headers=_supabase_service_headers({
                 "Content-Type": final_mime,
                 "x-upsert": "true",
-            },
+            }),
         )
         with urllib.request.urlopen(req, timeout=20) as resp:
             return resp.status
