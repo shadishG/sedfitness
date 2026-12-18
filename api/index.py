@@ -16,6 +16,8 @@ import urllib.request
 import uuid
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
+from email.parser import BytesParser
+from email.policy import default as email_default_policy
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
@@ -34,13 +36,46 @@ except ImportError:  # pragma: no cover - optional in local SQLite-only setups
     RealDictCursor = None
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+
+
+def _load_local_env() -> None:
+    """Load key=value pairs from project .env for local runs without overriding real env vars."""
+    env_path = ROOT_DIR / ".env"
+    if not env_path.exists():
+        return
+    try:
+        for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            key = k.strip()
+            val = v.strip()
+            if len(val) >= 2 and ((val[0] == '"' and val[-1] == '"') or (val[0] == "'" and val[-1] == "'")):
+                val = val[1:-1]
+            if key and key not in os.environ:
+                os.environ[key] = val.strip()
+    except Exception:
+        pass
+
+
+_load_local_env()
+
 IS_VERCEL = bool(os.environ.get("VERCEL"))
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 SESSION_SECRET = os.environ.get("SESSION_SECRET") or os.urandom(32).hex()
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "").strip().lower()
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
-SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
-SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "").strip()
+SUPABASE_SERVICE_ROLE_KEY = (
+    os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
+    or os.environ.get("SUPABASE_SERVICE_KEY")
+    or ""
+).strip()
+SUPABASE_ANON_KEY = (
+    os.environ.get("SUPABASE_ANON_KEY")
+    or os.environ.get("NEXT_PUBLIC_SUPABASE_ANON_KEY")
+    or ""
+).strip()
 SUPABASE_PRODUCT_BUCKET = os.environ.get("SUPABASE_PRODUCT_BUCKET", "product-images").strip() or "product-images"
 SUPABASE_TRAINER_BUCKET = os.environ.get("SUPABASE_TRAINER_BUCKET", "trainer-photos").strip() or "trainer-photos"
 SUPABASE_FACILITY_BUCKET = os.environ.get("SUPABASE_FACILITY_BUCKET", "facility-images").strip() or "facility-images"
@@ -78,13 +113,17 @@ def format_ist_datetime(raw: str | None, fmt: str = "%d %b, %I:%M %p") -> tuple[
 
 
 def _infer_supabase_url() -> str:
-    explicit = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    explicit = (
+        os.environ.get("SUPABASE_URL")
+        or os.environ.get("NEXT_PUBLIC_SUPABASE_URL")
+        or ""
+    ).strip().rstrip("/")
     if explicit:
         return explicit
     try:
         parsed = urlparse(DATABASE_URL) if DATABASE_URL else None
         if parsed and parsed.username and parsed.username.startswith("postgres."):
-            ref = parsed.username.split(".", 1)[1]
+            ref = parsed.username.split(".", 1)[1].strip()
             if ref:
                 return f"https://{ref}.supabase.co"
     except Exception:
@@ -2021,32 +2060,87 @@ def admin_delete_inquiry(inq_id: int, _: str = Depends(require_admin)):
 # Admin Product CRUD + Supabase Storage Image Upload
 # ---------------------------------------------------------------------------
 
-def _upload_to_supabase_storage(bucket: str, prefix: str, body: ProductImageUploadRequest) -> str:
-    if not SUPABASE_URL or not SUPABASE_SERVICE_ROLE_KEY:
+_ALLOWED_UPLOAD_BUCKETS = {
+    "product-images": "prod",
+    "trainer-photos": "trainer",
+    "facility-images": "facility",
+}
+if SUPABASE_PRODUCT_BUCKET not in _ALLOWED_UPLOAD_BUCKETS:
+    _ALLOWED_UPLOAD_BUCKETS[SUPABASE_PRODUCT_BUCKET] = "prod"
+if SUPABASE_TRAINER_BUCKET not in _ALLOWED_UPLOAD_BUCKETS:
+    _ALLOWED_UPLOAD_BUCKETS[SUPABASE_TRAINER_BUCKET] = "trainer"
+if SUPABASE_FACILITY_BUCKET not in _ALLOWED_UPLOAD_BUCKETS:
+    _ALLOWED_UPLOAD_BUCKETS[SUPABASE_FACILITY_BUCKET] = "facility"
+
+_ALLOWED_IMAGE_MIME_TYPES = {
+    "image/jpeg": ".jpg",
+    "image/jpg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+}
+_ALLOWED_IMAGE_EXTS = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+}
+
+
+def _upload_bytes_to_supabase_storage(
+    bucket: str,
+    raw_bytes: bytes,
+    filename: str = "image.jpg",
+    content_type: str = "",
+) -> str:
+    clean_bucket = (bucket or "").strip()
+    if clean_bucket not in _ALLOWED_UPLOAD_BUCKETS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid storage bucket '{clean_bucket}'. Allowed buckets: {', '.join(sorted(_ALLOWED_UPLOAD_BUCKETS.keys()))}.",
+        )
+    prefix = _ALLOWED_UPLOAD_BUCKETS[clean_bucket]
+
+    missing_vars = []
+    if not SUPABASE_URL:
+        missing_vars.append("SUPABASE_URL")
+    if not SUPABASE_SERVICE_ROLE_KEY:
+        missing_vars.append("SUPABASE_SERVICE_ROLE_KEY")
+    if missing_vars:
         raise HTTPException(
             status_code=503,
-            detail="Supabase Storage is not configured. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel Environment Variables, or paste an image URL.",
+            detail=(
+                f"Supabase Storage missing server environment variable(s): {', '.join(missing_vars)}. "
+                "Add them in Vercel Environment Variables (Production) and redeploy, or paste an image URL."
+            ),
         )
 
-    raw_b64 = body.dataBase64.strip()
-    if "," in raw_b64 and raw_b64.startswith("data:"):
-        raw_b64 = raw_b64.split(",", 1)[1]
-    try:
-        raw_bytes = base64.b64decode(raw_b64, validate=True)
-    except Exception:
-        raise HTTPException(status_code=400, detail="Invalid image payload.")
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Image file is empty.")
     if len(raw_bytes) > 5 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="Image must be under 5 MB.")
 
-    safe_ext = Path(body.filename or "image.jpg").suffix.lower()
-    if safe_ext not in {".jpg", ".jpeg", ".png", ".webp", ".gif"}:
-        safe_ext = ".jpg"
-    object_key = f"{prefix}_{int(time.time() * 1000)}_{random.randint(100, 999)}{safe_ext}"
-    upload_url = f"{SUPABASE_URL}/storage/v1/object/{bucket}/{object_key}"
+    mime = (content_type or "").split(";", 1)[0].strip().lower()
+    raw_ext = Path(filename or "image.jpg").suffix.lower()
+    if mime and mime not in _ALLOWED_IMAGE_MIME_TYPES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported image type '{mime}'. Allowed formats: JPEG, PNG, or WEBP.",
+        )
+    if not mime and raw_ext not in _ALLOWED_IMAGE_EXTS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported file extension '{raw_ext or 'unknown'}'. Allowed formats: .jpg, .jpeg, .png, .webp.",
+        )
+
+    final_ext = _ALLOWED_IMAGE_MIME_TYPES.get(mime) or (raw_ext if raw_ext in _ALLOWED_IMAGE_EXTS else ".jpg")
+    final_mime = "image/jpeg" if mime == "image/jpg" else (mime or _ALLOWED_IMAGE_EXTS[final_ext])
+
+    object_key = f"{prefix}_{int(time.time() * 1000)}_{random.randint(100, 999)}{final_ext}"
+    upload_url = f"{SUPABASE_URL}/storage/v1/object/{clean_bucket}/{object_key}"
 
     def _ensure_bucket():
         bucket_url = f"{SUPABASE_URL}/storage/v1/bucket"
-        payload = json.dumps({"id": bucket, "name": bucket, "public": True}).encode("utf-8")
+        payload = json.dumps({"id": clean_bucket, "name": clean_bucket, "public": True}).encode("utf-8")
         req = urllib.request.Request(
             bucket_url,
             data=payload,
@@ -2071,7 +2165,7 @@ def _upload_to_supabase_storage(bucket: str, prefix: str, body: ProductImageUplo
             headers={
                 "Authorization": f"Bearer {SUPABASE_SERVICE_ROLE_KEY}",
                 "apikey": SUPABASE_SERVICE_ROLE_KEY,
-                "Content-Type": body.contentType or "image/jpeg",
+                "Content-Type": final_mime,
                 "x-upsert": "true",
             },
         )
@@ -2082,28 +2176,117 @@ def _upload_to_supabase_storage(bucket: str, prefix: str, body: ProductImageUplo
         _do_upload()
     except urllib.error.HTTPError as exc:
         err_body = exc.read().decode("utf-8", "ignore")
-        if exc.code in (400, 404) and "Bucket not found" in err_body:
-            _ensure_bucket()
-            _do_upload()
+        low_err = err_body.lower()
+        if exc.code in (400, 404) and "bucket not found" in low_err:
+            try:
+                _ensure_bucket()
+                _do_upload()
+            except urllib.error.HTTPError as retry_exc:
+                retry_body = retry_exc.read().decode("utf-8", "ignore")
+                if retry_exc.code in (401, 403):
+                    raise HTTPException(
+                        status_code=502,
+                        detail=f"Supabase Storage permission/key error ({retry_exc.code}): verify SUPABASE_SERVICE_ROLE_KEY and Storage RLS policies for '{clean_bucket}'.",
+                    )
+                raise HTTPException(
+                    status_code=404 if retry_exc.code in (400, 404) else 502,
+                    detail=f"Storage bucket '{clean_bucket}' does not exist or could not be created ({retry_exc.code}): {retry_body[:160]}",
+                )
+        elif exc.code in (401, 403) or any(tok in low_err for tok in ("row-level security", "unauthorized", "invalid jwt", "signature verification")):
+            raise HTTPException(
+                status_code=502,
+                detail=f"Supabase Storage permission/authentication failed ({exc.code}): check that SUPABASE_SERVICE_ROLE_KEY is valid and bucket '{clean_bucket}' is public with write policies.",
+            )
         else:
             raise HTTPException(status_code=502, detail=f"Supabase Storage upload failed ({exc.code}): {err_body[:180]}")
+    except urllib.error.URLError as exc:
+        raise HTTPException(status_code=502, detail=f"Could not reach Supabase Storage at {SUPABASE_URL}: {exc.reason}")
 
-    return f"{SUPABASE_URL}/storage/v1/object/public/{bucket}/{object_key}"
+    return f"{SUPABASE_URL}/storage/v1/object/public/{clean_bucket}/{object_key}"
+
+
+def _upload_to_supabase_storage(bucket: str, body: ProductImageUploadRequest) -> str:
+    raw_b64 = body.dataBase64.strip()
+    if "," in raw_b64 and raw_b64.startswith("data:"):
+        raw_b64 = raw_b64.split(",", 1)[1]
+    try:
+        raw_bytes = base64.b64decode(raw_b64, validate=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid base64 image payload.")
+    return _upload_bytes_to_supabase_storage(
+        bucket=bucket,
+        raw_bytes=raw_bytes,
+        filename=body.filename or "image.jpg",
+        content_type=body.contentType or "",
+    )
+
+
+def _parse_multipart_upload(content_type: str, raw_body: bytes) -> tuple[str, bytes, str, str]:
+    """Parse multipart/form-data (bucket + file) using stdlib email parser."""
+    msg = BytesParser(policy=email_default_policy).parsebytes(
+        b"Content-Type: " + content_type.encode("latin-1") + b"\r\nMIME-Version: 1.0\r\n\r\n" + raw_body
+    )
+    if not msg.is_multipart():
+        raise HTTPException(status_code=400, detail="Expected multipart/form-data upload.")
+    bucket = ""
+    raw_bytes = b""
+    filename = "image.jpg"
+    file_mime = ""
+    for part in msg.iter_parts():
+        field_name = part.get_param("name", header="content-disposition")
+        if field_name == "bucket":
+            payload = part.get_payload(decode=True)
+            bucket = (payload.decode("utf-8", "ignore") if payload is not None else str(part.get_payload() or "")).strip()
+        elif field_name == "file":
+            raw_bytes = part.get_payload(decode=True) or b""
+            filename = part.get_filename() or "image.jpg"
+            file_mime = (part.get_content_type() or "").strip()
+    return bucket, raw_bytes, filename, file_mime
+
+
+@app.post("/api/admin/upload-image")
+async def admin_upload_image(request: Request, _: str = Depends(require_admin)):
+    ct = (request.headers.get("content-type") or "").strip()
+    raw_body = await request.body()
+    if "multipart/form-data" in ct.lower():
+        bucket, raw_bytes, filename, file_mime = _parse_multipart_upload(ct, raw_body)
+    elif "application/json" in ct.lower():
+        try:
+            body_json = json.loads(raw_body.decode("utf-8"))
+        except Exception:
+            raise HTTPException(status_code=400, detail="Invalid JSON upload payload.")
+        bucket = str(body_json.get("bucket") or "").strip()
+        req_model = ProductImageUploadRequest(
+            filename=str(body_json.get("filename") or "image.jpg"),
+            contentType=str(body_json.get("contentType") or ""),
+            dataBase64=str(body_json.get("dataBase64") or ""),
+        )
+        return {"imageUrl": _upload_to_supabase_storage(bucket, req_model), "bucket": bucket}
+    else:
+        raise HTTPException(status_code=400, detail="Send multipart/form-data with 'bucket' and 'file' fields.")
+
+    public_url = _upload_bytes_to_supabase_storage(
+        bucket=bucket,
+        raw_bytes=raw_bytes,
+        filename=filename,
+        content_type=file_mime,
+    )
+    return {"imageUrl": public_url, "bucket": bucket.strip()}
 
 
 @app.post("/api/admin/products/upload-image")
 def admin_upload_product_image(body: ProductImageUploadRequest, _: str = Depends(require_admin)):
-    return {"imageUrl": _upload_to_supabase_storage(SUPABASE_PRODUCT_BUCKET, "prod", body)}
+    return {"imageUrl": _upload_to_supabase_storage(SUPABASE_PRODUCT_BUCKET, body)}
 
 
 @app.post("/api/admin/trainers/upload-photo")
 def admin_upload_trainer_photo(body: ProductImageUploadRequest, _: str = Depends(require_admin)):
-    return {"imageUrl": _upload_to_supabase_storage(SUPABASE_TRAINER_BUCKET, "trainer", body)}
+    return {"imageUrl": _upload_to_supabase_storage(SUPABASE_TRAINER_BUCKET, body)}
 
 
 @app.post("/api/admin/facilities/upload-image")
 def admin_upload_facility_image(body: ProductImageUploadRequest, _: str = Depends(require_admin)):
-    return {"imageUrl": _upload_to_supabase_storage(SUPABASE_FACILITY_BUCKET, "facility", body)}
+    return {"imageUrl": _upload_to_supabase_storage(SUPABASE_FACILITY_BUCKET, body)}
 
 
 @app.post("/api/admin/products")

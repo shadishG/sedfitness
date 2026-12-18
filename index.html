@@ -2341,10 +2341,12 @@
                                         <div class="flex flex-wrap items-center justify-between gap-2">
                                             <label class="text-xs font-semibold text-gray-300">Product Image (Supabase Storage or URL)</label>
                                             <label
-                                                class="cursor-pointer bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/40 text-orange-300 text-xs font-bold px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1.5">
+                                                :class="uploadingProductImage ? 'opacity-60 pointer-events-none' : 'cursor-pointer hover:bg-orange-500/30'"
+                                                class="bg-orange-500/20 border border-orange-500/40 text-orange-300 text-xs font-bold px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1.5">
                                                 <i :class="uploadingProductImage ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-cloud-arrow-up'"></i>
                                                 <span x-text="uploadingProductImage ? 'Uploading...' : 'Upload Image File'"></span>
-                                                <input type="file" accept="image/*" class="hidden" @change="handleProductImageUpload($event)">
+                                                <input type="file" accept="image/jpeg,image/png,image/webp" :disabled="uploadingProductImage"
+                                                    data-testid="product-image-file-input" class="hidden" @change="handleProductImageUpload($event)">
                                             </label>
                                         </div>
                                         <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
@@ -2835,10 +2837,12 @@
                                 <textarea rows="2" x-model="trainerForm.bio" placeholder="Coach bio & certifications..."
                                     class="sm:col-span-2 bg-gray-800 border border-gray-700 rounded-xl px-4 py-2 text-white text-sm focus:outline-none focus:border-orange-500"></textarea>
                                 <div class="sm:col-span-2 flex flex-col sm:flex-row gap-2.5 items-start sm:items-center">
-                                    <label class="cursor-pointer bg-orange-500/20 border border-orange-500/40 text-orange-300 text-xs font-bold px-3 py-2 rounded-xl inline-flex items-center gap-1.5 flex-shrink-0">
+                                    <label :class="uploadingTrainerPhoto ? 'opacity-60 pointer-events-none' : 'cursor-pointer hover:bg-orange-500/30'"
+                                        class="bg-orange-500/20 border border-orange-500/40 text-orange-300 text-xs font-bold px-3 py-2 rounded-xl inline-flex items-center gap-1.5 flex-shrink-0 transition">
                                         <i :class="uploadingTrainerPhoto ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-cloud-arrow-up'"></i>
                                         <span x-text="uploadingTrainerPhoto ? 'Uploading...' : 'Upload Photo'"></span>
-                                        <input type="file" accept="image/*" class="hidden" @change="handleTrainerPhotoUpload($event)">
+                                        <input type="file" accept="image/jpeg,image/png,image/webp" :disabled="uploadingTrainerPhoto"
+                                            data-testid="trainer-photo-file-input" class="hidden" @change="handleTrainerPhotoUpload($event)">
                                     </label>
                                     <input type="text" x-model="trainerForm.photoUrl" placeholder="Or paste trainer photo URL..."
                                         class="w-full flex-1 bg-gray-800 border border-gray-700 rounded-xl px-3.5 py-2 text-white text-xs focus:outline-none focus:border-orange-500">
@@ -3167,10 +3171,12 @@
                                         <label class="text-xs font-semibold text-gray-300">Facility Image (Supabase Storage: facility-images or URL)</label>
                                         <div class="flex items-center gap-2">
                                             <label
-                                                class="cursor-pointer bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/40 text-orange-300 text-xs font-bold px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1.5">
+                                                :class="uploadingFacilityImage ? 'opacity-60 pointer-events-none' : 'cursor-pointer hover:bg-orange-500/30'"
+                                                class="bg-orange-500/20 border border-orange-500/40 text-orange-300 text-xs font-bold px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1.5">
                                                 <i :class="uploadingFacilityImage ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-cloud-arrow-up'"></i>
                                                 <span x-text="uploadingFacilityImage ? 'Uploading...' : (facilityForm.imageUrl ? 'Replace Image' : 'Upload Image')"></span>
-                                                <input type="file" accept="image/*" class="hidden" @change="handleFacilityImageUpload($event)">
+                                                <input type="file" accept="image/jpeg,image/png,image/webp" :disabled="uploadingFacilityImage"
+                                                    data-testid="facility-image-file-input" class="hidden" @change="handleFacilityImageUpload($event)">
                                             </label>
                                             <button type="button" x-show="facilityForm.imageUrl" @click="facilityForm.imageUrl = ''"
                                                 aria-label="Remove facility image"
@@ -4002,7 +4008,8 @@
                 async apiFetch(url, options = {}) {
                     const isNativeApp = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
                     const fullUrl = (isNativeApp && url.startsWith('/api')) ? ('https://sedfitness.vercel.app' + url) : url;
-                    const headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
+                    const isFormData = (typeof FormData !== 'undefined') && (options.body instanceof FormData);
+                    const headers = Object.assign(isFormData ? {} : { 'Content-Type': 'application/json' }, options.headers || {});
                     const memberToken = localStorage.getItem('sed_member_token');
                     const adminToken = localStorage.getItem('sed_admin_token');
                     if (memberToken && !headers['Authorization']) {
@@ -5574,40 +5581,56 @@
                     this.showInlineProductForm = true;
                 },
 
-                async handleProductImageUpload(event) {
-                    const file = event && event.target && event.target.files ? event.target.files[0] : null;
-                    if (!file) return;
-                    if (file.size > 5 * 1024 * 1024) {
-                        this.toast('Image file must be under 5 MB.');
-                        event.target.value = '';
+                async uploadImageToStorage(event, bucket, loadingKey, onSuccess, successLabel) {
+                    const inputEl = event && event.target ? event.target : null;
+                    const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+                    if (!file || this[loadingKey]) return;
+
+                    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+                    const lowerName = (file.name || '').toLowerCase();
+                    const hasValidExt = /\.(jpe?g|png|webp)$/.test(lowerName);
+                    if ((file.type && !allowedTypes.includes(file.type.toLowerCase())) || (!file.type && !hasValidExt)) {
+                        this.toast('Invalid image format. Only JPEG, PNG, and WEBP images are allowed.');
+                        if (inputEl) inputEl.value = '';
                         return;
                     }
-                    this.uploadingProductImage = true;
+                    if (file.size > 5 * 1024 * 1024) {
+                        this.toast('Image file must be under 5 MB.');
+                        if (inputEl) inputEl.value = '';
+                        return;
+                    }
+
+                    this[loadingKey] = true;
                     try {
-                        const dataUrl = await new Promise((resolve, reject) => {
-                            const reader = new FileReader();
-                            reader.onload = () => resolve(reader.result);
-                            reader.onerror = () => reject(new Error('Failed to read image file.'));
-                            reader.readAsDataURL(file);
-                        });
-                        const res = await this.apiFetch('/api/admin/products/upload-image', {
+                        const fd = new FormData();
+                        fd.append('bucket', bucket);
+                        fd.append('file', file);
+                        const res = await this.apiFetch('/api/admin/upload-image', {
                             method: 'POST',
-                            body: JSON.stringify({
-                                filename: file.name,
-                                contentType: file.type || 'image/jpeg',
-                                dataBase64: dataUrl
-                            })
+                            body: fd
                         });
                         if (res && res.imageUrl) {
-                            this.productForm.imageUrl = res.imageUrl;
-                            this.toast('Image uploaded to Supabase Storage!');
+                            onSuccess(res.imageUrl);
+                            this.toast(successLabel || 'Image uploaded to Supabase Storage!');
+                        } else {
+                            this.toast('Upload succeeded but no image URL was returned.');
                         }
                     } catch (e) {
                         this.toast(e.message || 'Image upload failed. You can paste an image URL instead.');
                     } finally {
-                        this.uploadingProductImage = false;
-                        event.target.value = '';
+                        this[loadingKey] = false;
+                        if (inputEl) inputEl.value = '';
                     }
+                },
+
+                async handleProductImageUpload(event) {
+                    await this.uploadImageToStorage(
+                        event,
+                        'product-images',
+                        'uploadingProductImage',
+                        (url) => { this.productForm.imageUrl = url; },
+                        'Product image uploaded to Supabase Storage!'
+                    );
                 },
 
                 async saveProduct() {
@@ -5820,39 +5843,13 @@
                 },
 
                 async handleTrainerPhotoUpload(event) {
-                    const file = event && event.target && event.target.files ? event.target.files[0] : null;
-                    if (!file) return;
-                    if (file.size > 5 * 1024 * 1024) {
-                        this.toast('Photo file must be under 5 MB.');
-                        event.target.value = '';
-                        return;
-                    }
-                    this.uploadingTrainerPhoto = true;
-                    try {
-                        const dataUrl = await new Promise((resolve, reject) => {
-                            const reader = new FileReader();
-                            reader.onload = () => resolve(reader.result);
-                            reader.onerror = () => reject(new Error('Failed to read photo file.'));
-                            reader.readAsDataURL(file);
-                        });
-                        const res = await this.apiFetch('/api/admin/trainers/upload-photo', {
-                            method: 'POST',
-                            body: JSON.stringify({
-                                filename: file.name,
-                                contentType: file.type || 'image/jpeg',
-                                dataBase64: dataUrl
-                            })
-                        });
-                        if (res && res.imageUrl) {
-                            this.trainerForm.photoUrl = res.imageUrl;
-                            this.toast('Trainer photo uploaded to Supabase Storage!');
-                        }
-                    } catch (e) {
-                        this.toast(e.message || 'Photo upload failed.');
-                    } finally {
-                        this.uploadingTrainerPhoto = false;
-                        event.target.value = '';
-                    }
+                    await this.uploadImageToStorage(
+                        event,
+                        'trainer-photos',
+                        'uploadingTrainerPhoto',
+                        (url) => { this.trainerForm.photoUrl = url; },
+                        'Trainer photo uploaded to Supabase Storage!'
+                    );
                 },
 
                 async saveTrainer() {
@@ -6112,44 +6109,13 @@
                 },
 
                 async handleFacilityImageUpload(event) {
-                    const file = event && event.target && event.target.files ? event.target.files[0] : null;
-                    if (!file) return;
-                    if (file.type && !file.type.startsWith('image/')) {
-                        this.toast('Please choose a valid image file (PNG, JPG, WEBP).');
-                        event.target.value = '';
-                        return;
-                    }
-                    if (file.size > 5 * 1024 * 1024) {
-                        this.toast('Image file must be under 5 MB.');
-                        event.target.value = '';
-                        return;
-                    }
-                    this.uploadingFacilityImage = true;
-                    try {
-                        const dataUrl = await new Promise((resolve, reject) => {
-                            const reader = new FileReader();
-                            reader.onload = () => resolve(reader.result);
-                            reader.onerror = () => reject(new Error('Failed to read image file.'));
-                            reader.readAsDataURL(file);
-                        });
-                        const res = await this.apiFetch('/api/admin/facilities/upload-image', {
-                            method: 'POST',
-                            body: JSON.stringify({
-                                filename: file.name,
-                                contentType: file.type || 'image/jpeg',
-                                dataBase64: dataUrl
-                            })
-                        });
-                        if (res && res.imageUrl) {
-                            this.facilityForm.imageUrl = res.imageUrl;
-                            this.toast('Facility photo uploaded to Supabase Storage!');
-                        }
-                    } catch (e) {
-                        this.toast(e.message || 'Image upload failed.');
-                    } finally {
-                        this.uploadingFacilityImage = false;
-                        event.target.value = '';
-                    }
+                    await this.uploadImageToStorage(
+                        event,
+                        'facility-images',
+                        'uploadingFacilityImage',
+                        (url) => { this.facilityForm.imageUrl = url; },
+                        'Facility photo uploaded to Supabase Storage!'
+                    );
                 },
 
                 async saveFacility() {
