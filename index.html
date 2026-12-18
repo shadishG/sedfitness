@@ -801,7 +801,7 @@
         <!-- ==================== TAB 3: FACILITIES ==================== -->
         <div x-show="currentTab === 'facilities'" x-cloak x-transition.opacity
             class="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center max-w-3xl mx-auto mb-16">
+            <div class="text-center max-w-3xl mx-auto mb-10">
                 <span class="text-orange-500 font-bold uppercase tracking-wider text-sm">World Class
                     Infrastructure</span>
                 <h1 class="text-3xl sm:text-5xl font-black text-white mt-2">Facilities & Wellness Zones
@@ -810,32 +810,76 @@
                     across Chennai and Bangalore clubs.</p>
             </div>
 
+            <!-- Live Category & Branch Filter Bar -->
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4 mb-10 bg-gray-900/70 border border-gray-800 p-4 rounded-2xl">
+                <div class="flex flex-wrap justify-center gap-2">
+                    <button type="button" @click="facilityCategoryFilter = 'all'" data-testid="user-facility-cat-all"
+                        :class="facilityCategoryFilter === 'all' ? 'bg-orange-500 text-white font-bold shadow' : 'bg-gray-800 text-gray-300 hover:text-white border border-gray-700'"
+                        class="px-3.5 py-1.5 rounded-xl text-xs transition">All Zones</button>
+                    <template x-for="cat in availableFacilityCategories()" :key="cat">
+                        <button type="button" @click="facilityCategoryFilter = cat"
+                            :class="facilityCategoryFilter === cat ? 'bg-orange-500 text-white font-bold shadow' : 'bg-gray-800 text-gray-300 hover:text-white border border-gray-700'"
+                            class="px-3.5 py-1.5 rounded-xl text-xs transition" x-text="cat"></button>
+                    </template>
+                </div>
+                <div class="flex flex-wrap justify-center gap-1.5 bg-gray-800 p-1 rounded-xl border border-gray-700">
+                    <button type="button" @click="facilityBranchFilter = 'all'"
+                        :class="facilityBranchFilter === 'all' ? 'bg-amber-500 text-gray-950 font-bold' : 'text-gray-300 hover:text-white'"
+                        class="px-3 py-1 rounded-lg text-xs transition">All Branches</button>
+                    <button type="button" @click="facilityBranchFilter = 'Chennai'"
+                        :class="facilityBranchFilter === 'Chennai' ? 'bg-amber-500 text-gray-950 font-bold' : 'text-gray-300 hover:text-white'"
+                        class="px-3 py-1 rounded-lg text-xs transition">Chennai</button>
+                    <button type="button" @click="facilityBranchFilter = 'Bangalore'"
+                        :class="facilityBranchFilter === 'Bangalore' ? 'bg-amber-500 text-gray-950 font-bold' : 'text-gray-300 hover:text-white'"
+                        class="px-3 py-1 rounded-lg text-xs transition">Bangalore</button>
+                </div>
+            </div>
+
+            <template x-if="facilitiesLoading && (facilities || []).length === 0">
+                <div class="text-center py-12 text-gray-400 text-sm">
+                    <i class="fa-solid fa-spinner fa-spin text-orange-500 mr-2"></i> Loading club facilities...
+                </div>
+            </template>
+
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                <template x-for="facility in facilities" :key="facility.id">
+                <template x-for="facility in filteredPublicFacilities()" :key="facility.id">
                     <div
                         class="bg-gray-800 rounded-3xl overflow-hidden border border-gray-700 hover:border-orange-500/60 transition group flex flex-col justify-between">
                         <div>
-                            <div class="h-56 overflow-hidden relative">
-                                <img :src="facility.image" :alt="facility.name" @error="onImgError($event)"
+                            <div class="h-56 overflow-hidden relative bg-gray-900">
+                                <img :src="facility.imageUrl || facility.image || facilityFallbackImage()"
+                                    :alt="facility.name" @error="onImgError($event)"
                                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
                                 <span
-                                    class="absolute top-3 left-3 bg-black/60 backdrop-blur-md text-orange-400 text-xs font-bold px-3 py-1 rounded-xl"
-                                    x-text="facility.tag"></span>
+                                    class="absolute top-3 left-3 bg-black/70 backdrop-blur-md text-orange-400 text-xs font-bold px-3 py-1 rounded-xl border border-orange-500/30"
+                                    x-text="facility.category || facility.tag"></span>
+                                <span
+                                    class="absolute top-3 right-3 bg-gray-900/80 backdrop-blur-md text-gray-200 text-[11px] font-semibold px-2.5 py-1 rounded-xl border border-gray-700"
+                                    x-text="facility.branch || 'All Branches'"></span>
                             </div>
                             <div class="p-6">
                                 <h3 class="text-xl font-bold text-white mb-2" x-text="facility.name">
                                 </h3>
                                 <p class="text-gray-400 text-sm mb-4 leading-relaxed" x-text="facility.description"></p>
-                                <div
-                                    class="bg-gray-900/60 p-3 rounded-xl border border-gray-800 text-xs text-gray-300 space-y-1">
-                                    <div><strong>Key Equipment:</strong> <span x-text="facility.equipment"></span></div>
-                                    <div><strong>Timing:</strong> <span class="text-amber-400"
-                                            x-text="facility.timing"></span></div>
+                                <div class="bg-gray-900/60 p-3.5 rounded-xl border border-gray-800 text-xs text-gray-300 space-y-2">
+                                    <div x-show="(facility.highlights || []).length > 0">
+                                        <div class="font-bold text-gray-200 mb-1.5">Key Highlights:</div>
+                                        <div class="flex flex-wrap gap-1.5">
+                                            <template x-for="(hl, hIdx) in (facility.highlights || [])" :key="hIdx">
+                                                <span class="bg-gray-800 border border-gray-700 text-gray-200 px-2 py-0.5 rounded-lg text-[11px]" x-text="'• ' + hl"></span>
+                                            </template>
+                                        </div>
+                                    </div>
+                                    <div class="pt-1 border-t border-gray-800/80 flex items-center justify-between gap-2">
+                                        <strong class="text-gray-400">Timing:</strong>
+                                        <span class="text-amber-400 font-semibold" x-text="facility.timings || facility.timing"></span>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                         <div class="p-6 pt-0">
-                            <button @click="showFacilityModal(facility)"
+                            <button type="button" @click="showFacilityModal(facility)"
+                                :aria-label="'View details and protocols for ' + facility.name"
                                 class="w-full bg-gray-700 hover:bg-gray-600 text-white font-bold py-2.5 rounded-xl text-xs transition">
                                 View Details & Protocols
                             </button>
@@ -843,6 +887,18 @@
                     </div>
                 </template>
             </div>
+
+            <template x-if="!facilitiesLoading && filteredPublicFacilities().length === 0">
+                <div class="text-center py-16 bg-gray-900 rounded-3xl border border-gray-800">
+                    <i class="fa-solid fa-building-circle-exclamation text-4xl text-gray-600 mb-3"></i>
+                    <h4 class="text-lg font-bold text-white mb-1">No active facilities found</h4>
+                    <p class="text-gray-400 text-xs mb-4">Try clearing your category or branch filter.</p>
+                    <button type="button" @click="facilityCategoryFilter = 'all'; facilityBranchFilter = 'all'"
+                        class="bg-gray-800 hover:bg-gray-700 text-orange-400 font-bold px-4 py-2 rounded-xl text-xs border border-gray-700">
+                        Show All Facilities
+                    </button>
+                </div>
+            </template>
         </div>
 
         <!-- ==================== TAB 4: TRAINERS ==================== -->
@@ -2049,6 +2105,14 @@
                                 class="bg-red-500 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full"
                                 x-text="analytics.pendingBookingApprovals"></span>
                         </a>
+                        <a href="/admin#facilities" data-testid="admin-tab-facilities" @click.prevent="switchAdminTab('facilities')"
+                            :class="adminTab === 'facilities' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-black shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white border border-gray-700'"
+                            class="px-4 py-2.5 rounded-xl text-xs whitespace-nowrap transition flex items-center gap-2">
+                            <i class="fa-solid fa-building"></i> Facilities
+                            <span x-show="(adminFacilities || []).length > 0"
+                                class="bg-gray-950/60 text-amber-300 text-[10px] font-black px-1.5 py-0.2 rounded-full"
+                                x-text="(adminFacilities || []).length"></span>
+                        </a>
                         <a href="/admin#alerts" @click.prevent="switchAdminTab('alerts')"
                             :class="adminTab === 'alerts' ? 'bg-gradient-to-r from-orange-500 to-amber-500 text-white font-black shadow-lg shadow-orange-500/20' : 'bg-gray-800 text-gray-300 hover:text-white border border-gray-700'"
                             class="px-4 py-2.5 rounded-xl text-xs whitespace-nowrap transition flex items-center gap-2">
@@ -2980,6 +3044,244 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- ==================== ADMIN MODULE 7: FACILITIES MANAGER ==================== -->
+                    <div x-show="adminTab === 'facilities'" class="space-y-6">
+                        <div class="bg-gray-800 rounded-3xl border border-gray-700 p-6 shadow-2xl">
+                            <!-- Header & Quick Stats Row -->
+                            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
+                                <div>
+                                    <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                                        <i class="fa-solid fa-building text-orange-500"></i> Facilities & Wellness Zones
+                                    </h3>
+                                    <p class="text-xs text-gray-400 mt-0.5">Manage zones, highlights, display order, and photos synced live with Supabase.</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2.5">
+                                    <span class="text-xs bg-gray-900 border border-gray-700 text-gray-300 px-3 py-1.5 rounded-xl font-bold">
+                                        Total: <span class="text-white" x-text="(adminFacilities || []).length"></span>
+                                    </span>
+                                    <span class="text-xs bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 px-3 py-1.5 rounded-xl font-bold">
+                                        Active: <span x-text="(adminFacilities || []).filter(f => f.isActive).length"></span>
+                                    </span>
+                                    <span class="text-xs bg-gray-700/60 border border-gray-600 text-gray-300 px-3 py-1.5 rounded-xl font-bold">
+                                        Hidden: <span x-text="(adminFacilities || []).filter(f => !f.isActive).length"></span>
+                                    </span>
+                                    <button type="button" data-testid="add-facility-btn"
+                                        @click="showFacilityForm ? (showFacilityForm = false, editingFacilityId = null) : openAddFacilityForm()"
+                                        class="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-lg flex items-center gap-1.5">
+                                        <i :class="showFacilityForm ? 'fa-solid fa-xmark' : 'fa-solid fa-plus'"></i>
+                                        <span x-text="showFacilityForm ? 'Close Form' : '+ Add Facility'"></span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Inline Add / Edit Facility Panel -->
+                            <form x-show="showFacilityForm" x-transition @submit.prevent="saveFacility()"
+                                class="mb-6 bg-gray-900 border border-orange-500/50 rounded-2xl p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="md:col-span-2 flex items-center justify-between border-b border-gray-800 pb-3">
+                                    <h4 class="font-bold text-white text-sm flex items-center gap-2">
+                                        <i class="fa-solid fa-building-circle-check text-orange-400"></i>
+                                        <span x-text="editingFacilityId ? 'Edit Facility Zone' : 'Add New Facility Zone'"></span>
+                                    </h4>
+                                    <button type="button" @click="showFacilityForm = false; editingFacilityId = null" aria-label="Close facility form"
+                                        class="text-gray-400 hover:text-white text-xs"><i class="fa-solid fa-xmark"></i> Cancel</button>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-300 mb-1">Facility Name *</label>
+                                    <input type="text" x-model="facilityForm.name" required data-testid="facility-name-input"
+                                        placeholder="e.g. Strength Training Zone"
+                                        class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-gray-300 mb-1">Category *</label>
+                                        <select x-model="facilityForm.category" data-testid="facility-category-select"
+                                            class="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                            <option value="Training">Training</option>
+                                            <option value="Cardio">Cardio</option>
+                                            <option value="Recovery">Recovery</option>
+                                            <option value="Studio">Studio</option>
+                                            <option value="Amenities">Amenities</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-gray-300 mb-1">Branch *</label>
+                                        <select x-model="facilityForm.branch" data-testid="facility-branch-select"
+                                            class="w-full bg-gray-800 border border-gray-700 rounded-xl px-3 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                            <option value="All Branches">All Branches</option>
+                                            <option value="Chennai">Chennai</option>
+                                            <option value="Bangalore">Bangalore</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-gray-300 mb-1">Timings *</label>
+                                        <input type="text" x-model="facilityForm.timings" required data-testid="facility-timings-input"
+                                            placeholder="e.g. 5:30 AM - 10:30 PM"
+                                            class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-gray-300 mb-1">Display Order</label>
+                                        <input type="number" min="0" step="1" x-model.number="facilityForm.displayOrder" data-testid="facility-order-input"
+                                            placeholder="1"
+                                            class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-orange-500">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-300 mb-1">Description</label>
+                                    <textarea rows="2" x-model="facilityForm.description" data-testid="facility-desc-input"
+                                        placeholder="Describe equipment, hygiene standards, and recovery benefits..."
+                                        class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2 text-white text-sm focus:outline-none focus:border-orange-500"></textarea>
+                                </div>
+
+                                <!-- Highlights Tag Builder -->
+                                <div class="md:col-span-2 bg-gray-800/70 border border-gray-700 rounded-2xl p-3.5 space-y-2.5">
+                                    <label class="block text-xs font-semibold text-gray-300">Highlights / Features (add tags or comma-separated list)</label>
+                                    <div class="flex gap-2">
+                                        <input type="text" x-model="facilityHighlightInput" @keydown.enter.prevent="addFacilityHighlight()"
+                                            data-testid="facility-highlight-input"
+                                            placeholder="Type feature(s), e.g. Olympic Racks, 3°C Ice Bath, then press Enter or Add"
+                                            class="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-3.5 py-2 text-white text-xs focus:outline-none focus:border-orange-500">
+                                        <button type="button" @click="addFacilityHighlight()"
+                                            class="bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/40 text-orange-300 text-xs font-bold px-3.5 py-2 rounded-xl transition">Add</button>
+                                    </div>
+                                    <div class="flex flex-wrap gap-1.5" x-show="(facilityForm.highlights || []).length > 0">
+                                        <template x-for="(hl, hIdx) in facilityForm.highlights" :key="hIdx">
+                                            <span class="bg-gray-900 border border-gray-700 text-amber-300 text-xs px-2.5 py-1 rounded-lg inline-flex items-center gap-1.5">
+                                                <span x-text="hl"></span>
+                                                <button type="button" @click="removeFacilityHighlight(hIdx)" :aria-label="'Remove highlight ' + hl"
+                                                    class="text-gray-400 hover:text-red-400 font-bold">&times;</button>
+                                            </span>
+                                        </template>
+                                    </div>
+                                </div>
+
+                                <!-- Facility Image Upload (facility-images) + URL -->
+                                <div class="md:col-span-2 bg-gray-800/70 border border-gray-700 rounded-2xl p-3.5 space-y-2">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <label class="text-xs font-semibold text-gray-300">Facility Image (Supabase Storage: facility-images or URL)</label>
+                                        <div class="flex items-center gap-2">
+                                            <label
+                                                class="cursor-pointer bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/40 text-orange-300 text-xs font-bold px-3 py-1.5 rounded-lg transition inline-flex items-center gap-1.5">
+                                                <i :class="uploadingFacilityImage ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-cloud-arrow-up'"></i>
+                                                <span x-text="uploadingFacilityImage ? 'Uploading...' : (facilityForm.imageUrl ? 'Replace Image' : 'Upload Image')"></span>
+                                                <input type="file" accept="image/*" class="hidden" @change="handleFacilityImageUpload($event)">
+                                            </label>
+                                            <button type="button" x-show="facilityForm.imageUrl" @click="facilityForm.imageUrl = ''"
+                                                aria-label="Remove facility image"
+                                                class="bg-red-950/70 hover:bg-red-600 text-red-300 hover:text-white border border-red-800/70 text-xs font-bold px-2.5 py-1.5 rounded-lg transition">Remove</button>
+                                        </div>
+                                    </div>
+                                    <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                                        <input type="text" x-model="facilityForm.imageUrl" data-testid="facility-image-url-input"
+                                            placeholder="Or paste an image URL (https://...)"
+                                            class="w-full flex-1 bg-gray-900 border border-gray-700 rounded-xl px-3.5 py-2 text-white text-xs focus:outline-none focus:border-orange-500">
+                                        <img x-show="facilityForm.imageUrl" :src="facilityForm.imageUrl" @error="onImgError($event)"
+                                            alt="Facility preview" class="w-16 h-12 rounded-xl object-cover border border-gray-600 flex-shrink-0">
+                                    </div>
+                                </div>
+
+                                <div class="md:col-span-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
+                                    <label class="flex items-center gap-2.5 text-xs text-gray-300 cursor-pointer">
+                                        <input type="checkbox" x-model="facilityForm.isActive" data-testid="facility-active-toggle" class="w-4 h-4 accent-emerald-500 rounded">
+                                        <span class="font-semibold">Status: <strong :class="facilityForm.isActive ? 'text-emerald-400' : 'text-gray-400'" x-text="facilityForm.isActive ? 'Active (Visible to Users)' : 'Hidden'"></strong></span>
+                                    </label>
+                                    <div class="flex gap-2.5">
+                                        <button type="button" @click="showFacilityForm = false; editingFacilityId = null"
+                                            class="bg-gray-800 hover:bg-gray-700 text-gray-300 font-bold px-5 py-2.5 rounded-xl text-xs transition">Cancel</button>
+                                        <button type="submit" :disabled="savingFacility || uploadingFacilityImage" data-testid="save-facility-btn"
+                                            class="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-bold px-6 py-2.5 rounded-xl transition text-xs shadow-lg disabled:opacity-50 flex items-center gap-2">
+                                            <i x-show="savingFacility" class="fa-solid fa-spinner fa-spin"></i>
+                                            <span x-text="savingFacility ? 'Saving...' : (editingFacilityId ? 'Update Facility' : 'Save Facility')"></span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+
+                            <!-- Search & Filters -->
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                                <input type="text" x-model="adminFacilitySearch" placeholder="Search facilities or highlights..."
+                                    aria-label="Search facilities"
+                                    class="bg-gray-900 border border-gray-700 rounded-xl px-4 py-2 text-white text-xs focus:outline-none focus:border-orange-500">
+                                <select x-model="adminFacilityCategoryFilter" aria-label="Filter facilities by category"
+                                    class="bg-gray-900 border border-gray-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-orange-500">
+                                    <option value="all">All Categories</option>
+                                    <option value="Training">Training</option>
+                                    <option value="Cardio">Cardio</option>
+                                    <option value="Recovery">Recovery</option>
+                                    <option value="Studio">Studio</option>
+                                    <option value="Amenities">Amenities</option>
+                                </select>
+                                <select x-model="adminFacilityBranchFilter" aria-label="Filter facilities by branch"
+                                    class="bg-gray-900 border border-gray-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-orange-500">
+                                    <option value="all">All Branches Filter</option>
+                                    <option value="All Branches">All Branches</option>
+                                    <option value="Chennai">Chennai</option>
+                                    <option value="Bangalore">Bangalore</option>
+                                </select>
+                            </div>
+
+                            <!-- Facilities Cards List -->
+                            <div class="space-y-3">
+                                <template x-for="(fac, fIdx) in filteredAdminFacilities()" :key="fac.id">
+                                    <div class="bg-gray-900 border border-gray-800 rounded-2xl p-4 flex flex-col md:flex-row gap-4 justify-between items-start md:items-center hover:border-orange-500/50 transition">
+                                        <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                                            <img :src="fac.imageUrl || fac.image || facilityFallbackImage()" @error="onImgError($event)" :alt="fac.name"
+                                                class="w-20 h-16 rounded-xl object-cover border border-gray-700 bg-gray-800 flex-shrink-0">
+                                            <div class="min-w-0 flex-1">
+                                                <div class="flex items-center gap-2 flex-wrap">
+                                                    <span class="font-bold text-white text-sm" x-text="fac.name"></span>
+                                                    <span class="text-[10px] bg-orange-500/15 text-orange-300 border border-orange-500/30 px-2 py-0.5 rounded-full font-bold" x-text="fac.category"></span>
+                                                    <span class="text-[10px] bg-gray-800 text-gray-300 border border-gray-700 px-2 py-0.5 rounded-full font-semibold" x-text="fac.branch"></span>
+                                                    <span :class="fac.isActive ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' : 'bg-gray-700 text-gray-400 border-gray-600'"
+                                                        class="text-[10px] px-2 py-0.5 rounded-full border font-bold"
+                                                        x-text="fac.isActive ? 'Active' : 'Hidden'"></span>
+                                                    <span class="text-[10px] text-amber-400 font-mono" x-text="'Order #' + fac.displayOrder"></span>
+                                                </div>
+                                                <div class="text-xs text-gray-400 mt-1 line-clamp-1" x-text="fac.description"></div>
+                                                <div class="text-[11px] text-gray-400 mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                                                    <span><i class="fa-regular fa-clock text-amber-400 mr-1"></i> <span x-text="fac.timings"></span></span>
+                                                    <span x-show="(fac.highlights || []).length > 0" class="text-gray-500 truncate max-w-md" x-text="'• ' + (fac.highlights || []).join(', ')"></span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="flex flex-wrap gap-1.5 flex-shrink-0">
+                                            <button type="button" @click="reorderFacility(fac, 'up')" :disabled="fIdx === 0 || reorderingFacilityId === fac.id"
+                                                :aria-label="'Move ' + fac.name + ' up'" title="Move Up"
+                                                class="bg-gray-800 hover:bg-gray-700 disabled:opacity-40 text-gray-200 border border-gray-700 text-xs font-bold px-2.5 py-1.5 rounded-lg transition">
+                                                <i class="fa-solid fa-arrow-up"></i>
+                                            </button>
+                                            <button type="button" @click="reorderFacility(fac, 'down')" :disabled="fIdx === filteredAdminFacilities().length - 1 || reorderingFacilityId === fac.id"
+                                                :aria-label="'Move ' + fac.name + ' down'" title="Move Down"
+                                                class="bg-gray-800 hover:bg-gray-700 disabled:opacity-40 text-gray-200 border border-gray-700 text-xs font-bold px-2.5 py-1.5 rounded-lg transition">
+                                                <i class="fa-solid fa-arrow-down"></i>
+                                            </button>
+                                            <button type="button" @click="toggleFacilityStatus(fac)"
+                                                :aria-label="(fac.isActive ? 'Hide ' : 'Activate ') + fac.name"
+                                                class="bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 text-xs font-bold px-3 py-1.5 rounded-lg transition"
+                                                x-text="fac.isActive ? 'Hide' : 'Show'"></button>
+                                            <button type="button" @click="openEditFacilityForm(fac)"
+                                                :aria-label="'Edit facility ' + fac.name"
+                                                class="bg-gray-800 hover:bg-orange-500 text-gray-200 hover:text-white border border-gray-700 text-xs font-bold px-3 py-1.5 rounded-lg transition">Edit</button>
+                                            <button type="button" @click="askDeleteFacility(fac)"
+                                                :aria-label="'Delete facility ' + fac.name"
+                                                class="bg-red-950/70 hover:bg-red-600 text-red-300 hover:text-white border border-red-800/70 text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
+                                <template x-if="filteredAdminFacilities().length === 0">
+                                    <div class="text-center py-8 text-gray-500 text-sm">No facilities match your search or filter.</div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </template>
         </div>
@@ -3212,7 +3514,22 @@
             <h3 class="text-2xl font-black text-white" x-text="activeFacilityDetail?.name"></h3>
             <p class="text-sm text-gray-300" x-text="activeFacilityDetail?.description"></p>
             <div class="bg-gray-800 p-4 rounded-2xl border border-gray-700 space-y-2 text-xs">
-                <div class="font-bold text-orange-400">Hygiene & Safety Standards:</div>
+                <div class="flex flex-wrap gap-2 pb-1">
+                    <span x-show="activeFacilityDetail?.category" class="bg-orange-500/20 text-orange-300 border border-orange-500/30 px-2.5 py-0.5 rounded-full font-bold" x-text="activeFacilityDetail?.category"></span>
+                    <span x-show="activeFacilityDetail?.branch" class="bg-gray-900 text-gray-300 border border-gray-700 px-2.5 py-0.5 rounded-full font-semibold" x-text="activeFacilityDetail?.branch"></span>
+                    <span x-show="activeFacilityDetail?.timings || activeFacilityDetail?.timing" class="bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-full font-semibold" x-text="activeFacilityDetail?.timings || activeFacilityDetail?.timing"></span>
+                </div>
+                <template x-if="(activeFacilityDetail?.highlights || []).length > 0">
+                    <div>
+                        <div class="font-bold text-white mb-1">Zone Highlights:</div>
+                        <ul class="list-disc list-inside space-y-0.5 text-gray-300">
+                            <template x-for="(hl, idx) in (activeFacilityDetail?.highlights || [])" :key="idx">
+                                <li x-text="hl"></li>
+                            </template>
+                        </ul>
+                    </div>
+                </template>
+                <div class="font-bold text-orange-400 pt-1">Hygiene & Safety Standards:</div>
                 <ul class="list-disc list-inside space-y-1 text-gray-300">
                     <li>Sanitized after every hourly session with hospital-grade disinfectant.</li>
                     <li>Shower required prior to steam room and ice bath plunge tubs.</li>
@@ -3221,6 +3538,32 @@
             </div>
             <button @click="showFacilityDetailModal = false"
                 class="w-full bg-orange-500 text-white font-bold py-3 rounded-xl">Got It</button>
+        </div>
+    </div>
+
+    <!-- DELETE FACILITY CONFIRMATION MODAL -->
+    <div x-show="showDeleteFacilityModal" x-cloak @keydown.escape.window="showDeleteFacilityModal = false; facilityPendingDelete = null"
+        role="dialog" aria-modal="true" aria-label="Confirm Delete Facility"
+        class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" x-transition>
+        <div class="bg-gray-900 border border-red-500/40 rounded-3xl max-w-md w-full p-6 space-y-4 relative shadow-2xl">
+            <button type="button" @click="showDeleteFacilityModal = false; facilityPendingDelete = null" aria-label="Close delete facility confirmation"
+                class="absolute top-4 right-4 text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            <div class="w-12 h-12 rounded-2xl bg-red-500/15 border border-red-500/30 text-red-400 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div>
+                <h3 class="text-xl font-black text-white">Delete Facility?</h3>
+                <p class="text-xs text-gray-300 mt-1">Are you sure you want to permanently remove <strong class="text-white" x-text="facilityPendingDelete?.name"></strong>? This updates the user portal immediately.</p>
+            </div>
+            <div class="flex gap-3 pt-2">
+                <button type="button" @click="showDeleteFacilityModal = false; facilityPendingDelete = null"
+                    class="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-200 font-bold py-2.5 rounded-xl text-xs transition">Cancel</button>
+                <button type="button" @click="confirmDeleteFacility()" :disabled="deletingFacilityId !== null" data-testid="confirm-delete-facility-btn"
+                    class="flex-1 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-xl text-xs transition disabled:opacity-50 flex items-center justify-center gap-1.5">
+                    <i x-show="deletingFacilityId !== null" class="fa-solid fa-spinner fa-spin"></i>
+                    <span x-text="deletingFacilityId !== null ? 'Deleting...' : 'Delete Facility'"></span>
+                </button>
+            </div>
         </div>
     </div>
 
@@ -3544,6 +3887,23 @@
                 editingScheduleId: null,
                 savingSchedule: false,
                 scheduleForm: { trainerId: '', className: '', category: 'Strength', description: '', dayOfWeek: 'today', timeSlot: '07:00 AM', maxCapacity: 15 },
+                facilitiesLoading: false,
+                facilityCategoryFilter: 'all',
+                facilityBranchFilter: 'all',
+                adminFacilities: [],
+                adminFacilitySearch: '',
+                adminFacilityCategoryFilter: 'all',
+                adminFacilityBranchFilter: 'all',
+                showFacilityForm: false,
+                editingFacilityId: null,
+                savingFacility: false,
+                uploadingFacilityImage: false,
+                reorderingFacilityId: null,
+                deletingFacilityId: null,
+                showDeleteFacilityModal: false,
+                facilityPendingDelete: null,
+                facilityHighlightInput: '',
+                facilityForm: { name: '', category: 'Training', branch: 'All Branches', description: '', highlights: [], timings: '5:30 AM - 10:30 PM', imageUrl: '', displayOrder: 1, isActive: true },
                 isAdminLoggedIn: false,
                 adminEmail: '',
                 publicMembersCount: 8,
@@ -3602,14 +3962,7 @@
 
                 notifications: [],
 
-                facilities: [
-                    { id: 1, name: 'Cardio Zone', tag: 'All Clubs', image: 'https://images.unsplash.com/photo-1576678927484-cc907957088c?w=600&auto=format&fit=crop&q=80', description: 'LifeFitness treadmills, Concept2 rowers, ski ergs, and curved treadmills with real-time heart rate telemetry.', equipment: '18 Treadmills, 6 Rowers, 4 SkiErgs', timing: '5:30 AM - 10:30 PM' },
-                    { id: 2, name: 'Free Weights & Strength', tag: 'Olympic Grade', image: 'https://images.unsplash.com/photo-1534367507873-d2d7e24c797f?w=600&auto=format&fit=crop&q=80', description: 'Calibrated steel plates, competition power racks, dumbbells up to 55kg, and isolateral plate-loaded lever machines.', equipment: '4 Power Cages, 8 Benches, Dumbbells 2.5-55kg', timing: '5:30 AM - 10:30 PM' },
-                    { id: 3, name: 'Steam & Ice Bath Recovery', tag: 'PRO+ Perk', image: 'https://images.unsplash.com/photo-1507652313519-d4e9174996dd?w=600&auto=format&fit=crop&q=80', description: 'Accelerate muscular recovery, reduce inflammation, and reset the CNS with eucalyptus steam and 3°C cold plunge tubs.', equipment: 'Dual Ice Tubs, 12-Person Steam Room', timing: '6:00 AM - 10:00 PM' },
-                    { id: 4, name: 'Functional Turf & Cross-Arena', tag: 'Athletic Conditioning', image: 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80', description: 'Sled pushes, battle ropes, plyo jump boxes, gymnastics rings, and kettlebells for athletic performance training.', equipment: 'Prowler Sleds, Battle Ropes, Slam Balls', timing: '5:30 AM - 10:00 PM' },
-                    { id: 5, name: 'Dedicated Women\'s Studio', tag: 'Comfort & Privacy', image: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?w=600&auto=format&fit=crop&q=80', description: 'Empowering private fitness zone with certified female coaches, pilates equipment, and full air conditioning.', equipment: 'Pilates reformers, Light Dumbbells, Bands', timing: '6:00 AM - 9:30 PM' },
-                    { id: 6, name: 'Protein Bar & Wellness Lounge', tag: 'Nutrition Hub', image: 'https://images.unsplash.com/photo-1550989460-0adf9ea622e2?w=600&auto=format&fit=crop&q=80', description: 'Post-workout isolate shakes, electrolyte smoothies, tender coconut water, and high-protein snack prep.', equipment: 'Cold-pressed bar, Blender stations', timing: '6:00 AM - 10:00 PM' }
-                ],
+                facilities: [],
 
                 trainers: [
                     { id: 1, name: 'Vikram Singh', role: 'Head Strength & Hypertrophy Coach', experience: '8+ Years Exp', rating: '4.9 (120+)', bio: 'Specializes in powerlifting overload, hypertrophy, and spine rehabilitation.', image: './assets/trainers/vikram_singh.jpg' },
@@ -3707,6 +4060,10 @@
                         }
                         this.adminClassSchedules = Array.isArray(data.classSchedules) ? data.classSchedules : [];
                         this.adminBookings = Array.isArray(data.adminBookings) ? data.adminBookings : [];
+                        this.adminFacilities = Array.isArray(data.adminFacilities) ? data.adminFacilities : [];
+                        if (Array.isArray(data.facilities)) {
+                            this.facilities = data.facilities;
+                        }
                         if (data.analytics && typeof data.analytics === 'object') {
                             this.analytics = { ...this.analytics, ...data.analytics };
                         }
@@ -3773,6 +4130,9 @@
                             }
                             if (Array.isArray(pub.alerts)) {
                                 this.notifications = pub.alerts;
+                            }
+                            if (Array.isArray(pub.facilities)) {
+                                this.facilities = pub.facilities;
                             }
                             if (Array.isArray(pub.products)) {
                                 this.products = pub.products;
@@ -3851,6 +4211,7 @@
                                 'view-members': 'view_members',
                                 'view-members-pending': 'view_members',
                                 'trainers': 'trainers',
+                                'facilities': 'facilities',
                                 'alerts': 'alerts'
                             };
                             if (hashSlug === 'view-members-pending') this.adminPlanFilter = 'pending';
@@ -3910,6 +4271,8 @@
                         this.loadAdminDashboard();
                     } else if (tab === 'store') {
                         this.loadProducts();
+                    } else if (tab === 'facilities') {
+                        this.loadFacilities();
                     } else if (tab === 'dashboard' && this.isLoggedIn) {
                         this.refreshMemberSession();
                     }
@@ -3925,6 +4288,7 @@
                         add_member: 'add-member',
                         view_members: planFilter === 'pending' ? 'view-members-pending' : 'view-members',
                         trainers: 'trainers',
+                        facilities: 'facilities',
                         alerts: 'alerts'
                     };
                     const slug = slugMap[tab] || tab;
@@ -4080,6 +4444,10 @@
                             })
                             .on('postgres_changes', { event: '*', schema: 'public', table: 'trainer_bookings' }, () => {
                                 if (this.isLoggedIn) this.refreshMemberSession();
+                                if (this.isAdminLoggedIn) this.loadAdminDashboard();
+                            })
+                            .on('postgres_changes', { event: '*', schema: 'public', table: 'facilities' }, () => {
+                                this.loadFacilities();
                                 if (this.isAdminLoggedIn) this.loadAdminDashboard();
                             })
                             .subscribe();
@@ -5635,6 +6003,252 @@
                         this.toast('Booking marked ' + status + '!');
                     } catch (e) {
                         this.toast(e.message || 'Unable to update booking status.');
+                    }
+                },
+
+                facilityFallbackImage() {
+                    return "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 400'%3E%3Crect width='600' height='400' fill='%231f2937'/%3E%3Ctext x='50%25' y='48%25' dominant-baseline='middle' text-anchor='middle' fill='%23f97316' font-family='sans-serif' font-size='36' font-weight='bold'%3ESED FITNESS%3C/text%3E%3Ctext x='50%25' y='60%25' dominant-baseline='middle' text-anchor='middle' fill='%239ca3af' font-family='sans-serif' font-size='18'%3EClub Wellness Zone%3C/text%3E%3C/svg%3E";
+                },
+
+                async loadFacilities() {
+                    this.facilitiesLoading = true;
+                    try {
+                        const res = await this.apiFetch('/api/facilities');
+                        if (res && Array.isArray(res.facilities)) {
+                            this.facilities = res.facilities;
+                        }
+                    } catch (e) { } finally {
+                        this.facilitiesLoading = false;
+                    }
+                },
+
+                availableFacilityCategories() {
+                    const seen = [];
+                    (this.facilities || []).forEach(f => {
+                        const c = (f.category || '').trim();
+                        if (c && !seen.includes(c)) seen.push(c);
+                    });
+                    return seen;
+                },
+
+                filteredPublicFacilities() {
+                    return (this.facilities || []).filter(f => {
+                        if (f.isActive === false) return false;
+                        const catOk = this.facilityCategoryFilter === 'all' || (f.category || '') === this.facilityCategoryFilter;
+                        const br = (f.branch || 'All Branches');
+                        const brOk = this.facilityBranchFilter === 'all'
+                            || br === this.facilityBranchFilter
+                            || br === 'All Branches';
+                        return catOk && brOk;
+                    });
+                },
+
+                filteredAdminFacilities() {
+                    return (this.adminFacilities || []).filter(f => {
+                        const q = (this.adminFacilitySearch || '').toLowerCase().trim();
+                        const hlText = (f.highlights || []).join(' ').toLowerCase();
+                        const matchSearch = !q
+                            || (f.name || '').toLowerCase().includes(q)
+                            || (f.description || '').toLowerCase().includes(q)
+                            || (f.category || '').toLowerCase().includes(q)
+                            || hlText.includes(q);
+                        const matchCat = this.adminFacilityCategoryFilter === 'all' || (f.category || '') === this.adminFacilityCategoryFilter;
+                        const matchBranch = this.adminFacilityBranchFilter === 'all' || (f.branch || 'All Branches') === this.adminFacilityBranchFilter;
+                        return matchSearch && matchCat && matchBranch;
+                    });
+                },
+
+                openAddFacilityForm() {
+                    this.editingFacilityId = null;
+                    this.facilityHighlightInput = '';
+                    this.facilityForm = {
+                        name: '',
+                        category: 'Training',
+                        branch: 'All Branches',
+                        description: '',
+                        highlights: [],
+                        timings: '5:30 AM - 10:30 PM',
+                        imageUrl: '',
+                        displayOrder: (this.adminFacilities || []).length + 1,
+                        isActive: true
+                    };
+                    this.showFacilityForm = true;
+                },
+
+                openEditFacilityForm(fac) {
+                    this.editingFacilityId = fac.id;
+                    this.facilityHighlightInput = '';
+                    this.facilityForm = {
+                        name: fac.name || '',
+                        category: fac.category || 'Training',
+                        branch: fac.branch || 'All Branches',
+                        description: fac.description || '',
+                        highlights: Array.isArray(fac.highlights) ? [...fac.highlights] : [],
+                        timings: fac.timings || fac.timing || '5:30 AM - 10:30 PM',
+                        imageUrl: fac.imageUrl || fac.image || '',
+                        displayOrder: fac.displayOrder !== undefined ? fac.displayOrder : 0,
+                        isActive: fac.isActive !== false
+                    };
+                    this.showFacilityForm = true;
+                },
+
+                addFacilityHighlight() {
+                    const raw = (this.facilityHighlightInput || '').trim();
+                    if (!raw) return;
+                    const parts = raw.split(',').map(s => s.trim()).filter(Boolean);
+                    if (!Array.isArray(this.facilityForm.highlights)) this.facilityForm.highlights = [];
+                    parts.forEach(p => {
+                        if (!this.facilityForm.highlights.includes(p)) {
+                            this.facilityForm.highlights.push(p);
+                        }
+                    });
+                    this.facilityHighlightInput = '';
+                },
+
+                removeFacilityHighlight(idx) {
+                    if (Array.isArray(this.facilityForm.highlights)) {
+                        this.facilityForm.highlights.splice(idx, 1);
+                    }
+                },
+
+                async handleFacilityImageUpload(event) {
+                    const file = event && event.target && event.target.files ? event.target.files[0] : null;
+                    if (!file) return;
+                    if (file.type && !file.type.startsWith('image/')) {
+                        this.toast('Please choose a valid image file (PNG, JPG, WEBP).');
+                        event.target.value = '';
+                        return;
+                    }
+                    if (file.size > 5 * 1024 * 1024) {
+                        this.toast('Image file must be under 5 MB.');
+                        event.target.value = '';
+                        return;
+                    }
+                    this.uploadingFacilityImage = true;
+                    try {
+                        const dataUrl = await new Promise((resolve, reject) => {
+                            const reader = new FileReader();
+                            reader.onload = () => resolve(reader.result);
+                            reader.onerror = () => reject(new Error('Failed to read image file.'));
+                            reader.readAsDataURL(file);
+                        });
+                        const res = await this.apiFetch('/api/admin/facilities/upload-image', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                filename: file.name,
+                                contentType: file.type || 'image/jpeg',
+                                dataBase64: dataUrl
+                            })
+                        });
+                        if (res && res.imageUrl) {
+                            this.facilityForm.imageUrl = res.imageUrl;
+                            this.toast('Facility photo uploaded to Supabase Storage!');
+                        }
+                    } catch (e) {
+                        this.toast(e.message || 'Image upload failed.');
+                    } finally {
+                        this.uploadingFacilityImage = false;
+                        event.target.value = '';
+                    }
+                },
+
+                async saveFacility() {
+                    if (this.facilityHighlightInput && this.facilityHighlightInput.trim()) {
+                        this.addFacilityHighlight();
+                    }
+                    const name = (this.facilityForm.name || '').trim();
+                    if (!name) {
+                        this.toast('Please enter a facility name.');
+                        return;
+                    }
+                    this.savingFacility = true;
+                    try {
+                        const payload = {
+                            name,
+                            category: this.facilityForm.category || 'Training',
+                            branch: this.facilityForm.branch || 'All Branches',
+                            description: (this.facilityForm.description || '').trim(),
+                            highlights: Array.isArray(this.facilityForm.highlights) ? this.facilityForm.highlights : [],
+                            timings: (this.facilityForm.timings || '5:30 AM - 10:30 PM').trim(),
+                            image_url: (this.facilityForm.imageUrl || '').trim(),
+                            display_order: Math.max(0, parseInt(this.facilityForm.displayOrder, 10) || 0),
+                            is_active: Boolean(this.facilityForm.isActive)
+                        };
+                        let res;
+                        if (this.editingFacilityId) {
+                            res = await this.apiFetch('/api/admin/facilities/' + this.editingFacilityId, {
+                                method: 'PATCH',
+                                body: JSON.stringify(payload)
+                            });
+                            this.toast('Facility "' + name + '" updated!');
+                        } else {
+                            res = await this.apiFetch('/api/admin/facilities', {
+                                method: 'POST',
+                                body: JSON.stringify(payload)
+                            });
+                            this.toast('Facility "' + name + '" added!');
+                        }
+                        if (Array.isArray(res.adminFacilities)) this.adminFacilities = res.adminFacilities;
+                        if (Array.isArray(res.facilities)) this.facilities = res.facilities;
+                        this.showFacilityForm = false;
+                        this.editingFacilityId = null;
+                        this.playChime();
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to save facility.');
+                    } finally {
+                        this.savingFacility = false;
+                    }
+                },
+
+                async toggleFacilityStatus(fac) {
+                    try {
+                        const res = await this.apiFetch('/api/admin/facilities/' + fac.id + '/toggle', { method: 'PATCH' });
+                        if (Array.isArray(res.adminFacilities)) this.adminFacilities = res.adminFacilities;
+                        if (Array.isArray(res.facilities)) this.facilities = res.facilities;
+                        this.playTickSound();
+                        this.toast(fac.name + (fac.isActive ? ' hidden from users.' : ' set Active!'));
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to toggle facility status.');
+                    }
+                },
+
+                async reorderFacility(fac, direction) {
+                    this.reorderingFacilityId = fac.id;
+                    try {
+                        const res = await this.apiFetch('/api/admin/facilities/' + fac.id + '/reorder', {
+                            method: 'PATCH',
+                            body: JSON.stringify({ direction })
+                        });
+                        if (Array.isArray(res.adminFacilities)) this.adminFacilities = res.adminFacilities;
+                        if (Array.isArray(res.facilities)) this.facilities = res.facilities;
+                        this.playTickSound();
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to reorder facility.');
+                    } finally {
+                        this.reorderingFacilityId = null;
+                    }
+                },
+
+                askDeleteFacility(fac) {
+                    this.facilityPendingDelete = fac;
+                    this.showDeleteFacilityModal = true;
+                },
+
+                async confirmDeleteFacility() {
+                    const fac = this.facilityPendingDelete;
+                    if (!fac) return;
+                    this.deletingFacilityId = fac.id;
+                    try {
+                        const res = await this.apiFetch('/api/admin/facilities/' + fac.id, { method: 'DELETE' });
+                        if (Array.isArray(res.adminFacilities)) this.adminFacilities = res.adminFacilities;
+                        if (Array.isArray(res.facilities)) this.facilities = res.facilities;
+                        this.showDeleteFacilityModal = false;
+                        this.facilityPendingDelete = null;
+                        this.toast('Facility "' + fac.name + '" deleted.');
+                    } catch (e) {
+                        this.toast(e.message || 'Unable to delete facility.');
+                    } finally {
+                        this.deletingFacilityId = null;
                     }
                 }
             }

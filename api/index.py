@@ -43,6 +43,7 @@ SUPABASE_SERVICE_ROLE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").stri
 SUPABASE_ANON_KEY = os.environ.get("SUPABASE_ANON_KEY", "").strip()
 SUPABASE_PRODUCT_BUCKET = os.environ.get("SUPABASE_PRODUCT_BUCKET", "product-images").strip() or "product-images"
 SUPABASE_TRAINER_BUCKET = os.environ.get("SUPABASE_TRAINER_BUCKET", "trainer-photos").strip() or "trainer-photos"
+SUPABASE_FACILITY_BUCKET = os.environ.get("SUPABASE_FACILITY_BUCKET", "facility-images").strip() or "facility-images"
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
@@ -251,6 +252,15 @@ SEED_SCHEDULES = [
     ("cls-107", "tr-2", "Priya Sundaram", "Ice Bath Recovery Circle", "Wellness", "Guided breathwork followed by 3-minute 3°C cold plunge tubs.", "weekend", "09:30 AM", 12, 7, True),
 ]
 
+SEED_FACILITIES = [
+    ("11111111-1111-4111-8111-000000000001", "Cardio Zone", "Cardio", "All Branches", "LifeFitness treadmills, Concept2 rowers, ski ergs, and curved treadmills with real-time heart rate telemetry.", ["18 Treadmills", "6 Concept2 Rowers", "4 SkiErgs", "Curved Treadmills"], "5:30 AM - 10:30 PM", "https://images.unsplash.com/photo-1576678927484-cc907957088c?w=600&auto=format&fit=crop&q=80", 1, True),
+    ("11111111-1111-4111-8111-000000000002", "Free Weights & Strength", "Training", "All Branches", "Calibrated steel plates, competition power racks, dumbbells up to 55kg, and isolateral plate-loaded lever machines.", ["4 Power Cages", "8 Olympic Benches", "Dumbbells 2.5-55kg", "Plate-Loaded Machines"], "5:30 AM - 10:30 PM", "https://images.unsplash.com/photo-1534367507873-d2d7e24c797f?w=600&auto=format&fit=crop&q=80", 2, True),
+    ("11111111-1111-4111-8111-000000000003", "Steam & Ice Bath Recovery", "Recovery", "Chennai", "Accelerate muscular recovery, reduce inflammation, and reset the CNS with eucalyptus steam and 3°C cold plunge tubs.", ["Dual 3°C Ice Tubs", "12-Person Eucalyptus Steam Room", "PRO+ Recovery Perk"], "6:00 AM - 10:00 PM", "https://images.unsplash.com/photo-1507652313519-d4e9174996dd?w=600&auto=format&fit=crop&q=80", 3, True),
+    ("11111111-1111-4111-8111-000000000004", "Functional Turf & Cross-Arena", "Training", "Bangalore", "Sled pushes, battle ropes, plyo jump boxes, gymnastics rings, and kettlebells for athletic performance training.", ["Prowler Sleds", "Battle Ropes", "Plyo Jump Boxes", "Slam Balls & Kettlebells"], "5:30 AM - 10:00 PM", "https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80", 4, True),
+    ("11111111-1111-4111-8111-000000000005", "Dedicated Women's Studio", "Studio", "Chennai", "Empowering private fitness zone with certified female coaches, pilates equipment, and full air conditioning.", ["Pilates Reformers", "Certified Female Coaches", "Light Dumbbells & Bands"], "6:00 AM - 9:30 PM", "https://images.unsplash.com/photo-1518611012118-696072aa579a?w=600&auto=format&fit=crop&q=80", 5, True),
+    ("11111111-1111-4111-8111-000000000006", "Protein Bar & Wellness Lounge", "Amenities", "All Branches", "Post-workout isolate shakes, electrolyte smoothies, tender coconut water, and high-protein snack prep.", ["Cold-Pressed Bar", "Whey Isolate Shakes", "Blender Stations"], "6:00 AM - 10:00 PM", "https://images.unsplash.com/photo-1550989460-0adf9ea622e2?w=600&auto=format&fit=crop&q=80", 6, True),
+]
+
 SCHEMA_DDL = [
     """CREATE TABLE IF NOT EXISTS users (
         phone TEXT PRIMARY KEY,
@@ -403,7 +413,57 @@ SCHEMA_DDL = [
         status TEXT DEFAULT 'Pending',
         created_at TEXT
     )""",
+    """CREATE TABLE IF NOT EXISTS facilities (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        category TEXT DEFAULT 'Training',
+        branch TEXT DEFAULT 'All Branches',
+        description TEXT DEFAULT '',
+        highlights TEXT DEFAULT '[]',
+        timings TEXT DEFAULT '5:30 AM - 10:30 PM',
+        image_url TEXT DEFAULT '',
+        display_order INTEGER DEFAULT 0,
+        is_active BOOLEAN DEFAULT TRUE,
+        created_at TEXT,
+        updated_at TEXT
+    )""",
 ]
+
+
+def _facilities_highlights_is_array(cur, is_pg: bool) -> bool:
+    if not is_pg:
+        return False
+    try:
+        row = db_fetchone(
+            cur,
+            is_pg,
+            "SELECT data_type FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'facilities' AND column_name = 'highlights'",
+        )
+        return bool(row and str(row.get("data_type") or "").upper() == "ARRAY")
+    except Exception:
+        return False
+
+
+def _normalize_highlights(raw: Any) -> list[str]:
+    if isinstance(raw, list):
+        return [str(x).strip() for x in raw if str(x).strip()]
+    if isinstance(raw, str):
+        txt = raw.strip()
+        if not txt:
+            return []
+        if txt.startswith("["):
+            try:
+                parsed = json.loads(txt)
+                if isinstance(parsed, list):
+                    return [str(x).strip() for x in parsed if str(x).strip()]
+            except Exception:
+                pass
+        return [part.strip() for part in txt.split(",") if part.strip()]
+    return []
+
+
+def _encode_highlights_for_db(cur, is_pg: bool, highlights: list[str]) -> Any:
+    return highlights if _facilities_highlights_is_array(cur, is_pg) else json.dumps(highlights)
 
 
 def ensure_schema() -> None:
@@ -534,6 +594,19 @@ def ensure_schema() -> None:
                      time_slot, max_capacity, spots_remaining, is_active, created_at)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                     (cid, tid, tname, cname, cat, desc, dow, tslot, mcap, rem, act, now_iso),
+                )
+
+        cnt_f = db_fetchone(cur, is_pg, "SELECT COUNT(*) AS cnt FROM facilities")
+        if cnt_f and int(cnt_f["cnt"]) == 0:
+            now_iso = now_utc_iso()
+            for fid, name, cat, branch, desc, hlist, timings, img, dorder, act in SEED_FACILITIES:
+                db_exec(
+                    cur,
+                    is_pg,
+                    """INSERT INTO facilities
+                    (id, name, category, branch, description, highlights, timings, image_url, display_order, is_active, created_at, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (fid, name, cat, branch, desc, _encode_highlights_for_db(cur, is_pg, hlist), timings, img, dorder, act, now_iso, now_iso),
                 )
     _schema_initialized = True
 
@@ -772,6 +845,37 @@ def serialize_trainer(row: dict[str, Any]) -> dict[str, Any]:
         "rating": row.get("rating") or "4.9 (90+)",
         "isActive": bool(row.get("is_active", True)),
         "is_active": bool(row.get("is_active", True)),
+    }
+
+
+def serialize_facility(row: dict[str, Any]) -> dict[str, Any]:
+    highlights = _normalize_highlights(row.get("highlights"))
+    img = (row.get("image_url") or "").strip()
+    cat = (row.get("category") or "Training").strip()
+    branch = (row.get("branch") or "All Branches").strip()
+    timings = (row.get("timings") or "5:30 AM - 10:30 PM").strip()
+    created_raw = str(row.get("created_at") or "")
+    updated_raw = str(row.get("updated_at") or "")
+    return {
+        "id": str(row["id"]),
+        "name": row["name"],
+        "category": cat,
+        "tag": cat,
+        "branch": branch,
+        "description": row.get("description") or "",
+        "highlights": highlights,
+        "equipment": ", ".join(highlights) if highlights else "Modern Club Equipment",
+        "timings": timings,
+        "timing": timings,
+        "imageUrl": img,
+        "image_url": img,
+        "image": img,
+        "displayOrder": int(row.get("display_order") or 0),
+        "display_order": int(row.get("display_order") or 0),
+        "isActive": bool(row.get("is_active", True)),
+        "is_active": bool(row.get("is_active", True)),
+        "createdAt": format_ist_datetime(created_raw)[1] or created_raw,
+        "updatedAt": format_ist_datetime(updated_raw)[1] or updated_raw,
     }
 
 
@@ -1103,6 +1207,22 @@ class BookingStatusRequest(BaseModel):
     status: str
 
 
+class AdminFacilityRequest(BaseModel):
+    name: str
+    category: str = "Training"
+    branch: str = "All Branches"
+    description: str = ""
+    highlights: list[str] | str = []
+    timings: str = "5:30 AM - 10:30 PM"
+    image_url: str = ""
+    display_order: int = 0
+    is_active: bool = True
+
+
+class FacilityReorderRequest(BaseModel):
+    direction: str  # "up" | "down"
+
+
 # ---------------------------------------------------------------------------
 # Health & Public Endpoints
 # ---------------------------------------------------------------------------
@@ -1155,18 +1275,33 @@ def public_bootstrap():
         sched_rows = db_fetchall(cur, is_pg, "SELECT * FROM class_schedules WHERE is_active = ? ORDER BY id ASC", (True,))
         tr_rows = db_fetchall(cur, is_pg, "SELECT * FROM trainers WHERE is_active = ? ORDER BY created_at ASC", (True,))
         alert_rows = db_fetchall(cur, is_pg, "SELECT * FROM club_alerts WHERE is_active = ? ORDER BY created_at DESC", (True,))
+        fac_rows = db_fetchall(cur, is_pg, "SELECT * FROM facilities WHERE is_active = ? ORDER BY display_order ASC, created_at ASC", (True,))
         cnt = db_fetchone(cur, is_pg, "SELECT COUNT(*) AS cnt FROM members")
         prod_bundle = fetch_products_bundle(cur, is_pg)
         return {
             "classes": [serialize_schedule(r) for r in sched_rows],
             "trainers": [serialize_trainer(r) for r in tr_rows],
             "alerts": [serialize_alert(r) for r in alert_rows],
+            "facilities": [serialize_facility(f) for f in fac_rows],
             "membersCount": int(cnt["cnt"]) if cnt else 8,
             "serverTimeIst": now_ist().strftime("%d %b %Y, %I:%M %p IST"),
             "supabaseUrl": SUPABASE_URL,
             "supabaseAnonKey": SUPABASE_ANON_KEY,
             **prod_bundle,
         }
+
+
+@app.get("/api/facilities")
+def list_public_facilities():
+    ensure_schema()
+    with get_db() as (_, cur, is_pg):
+        rows = db_fetchall(
+            cur,
+            is_pg,
+            "SELECT * FROM facilities WHERE is_active = ? ORDER BY display_order ASC, created_at ASC",
+            (True,),
+        )
+        return {"facilities": [serialize_facility(r) for r in rows]}
 
 
 @app.get("/api/alerts/active")
@@ -1715,6 +1850,7 @@ def admin_dashboard(_: str = Depends(require_admin)):
         trainer_rows = db_fetchall(cur, is_pg, "SELECT * FROM trainers ORDER BY created_at ASC")
         sched_rows = db_fetchall(cur, is_pg, "SELECT * FROM class_schedules ORDER BY id ASC")
         booking_rows = db_fetchall(cur, is_pg, "SELECT * FROM trainer_bookings ORDER BY created_at DESC")
+        fac_rows = db_fetchall(cur, is_pg, "SELECT * FROM facilities ORDER BY display_order ASC, created_at ASC")
         prod_bundle = fetch_products_bundle(cur, is_pg)
         analytics = compute_admin_analytics(cur, is_pg)
         return {
@@ -1734,6 +1870,8 @@ def admin_dashboard(_: str = Depends(require_admin)):
             "trainers": [serialize_trainer(t) for t in trainer_rows],
             "classSchedules": [serialize_schedule(s) for s in sched_rows],
             "adminBookings": [serialize_trainer_booking(b) for b in booking_rows],
+            "adminFacilities": [serialize_facility(f) for f in fac_rows],
+            "facilities": [serialize_facility(f) for f in fac_rows if bool(f.get("is_active", True))],
             "analytics": analytics,
             **prod_bundle,
         }
@@ -1961,6 +2099,11 @@ def admin_upload_product_image(body: ProductImageUploadRequest, _: str = Depends
 @app.post("/api/admin/trainers/upload-photo")
 def admin_upload_trainer_photo(body: ProductImageUploadRequest, _: str = Depends(require_admin)):
     return {"imageUrl": _upload_to_supabase_storage(SUPABASE_TRAINER_BUCKET, "trainer", body)}
+
+
+@app.post("/api/admin/facilities/upload-image")
+def admin_upload_facility_image(body: ProductImageUploadRequest, _: str = Depends(require_admin)):
+    return {"imageUrl": _upload_to_supabase_storage(SUPABASE_FACILITY_BUCKET, "facility", body)}
 
 
 @app.post("/api/admin/products")
@@ -2338,6 +2481,150 @@ def admin_update_booking_status(booking_id: str, body: BookingStatusRequest, _: 
             "adminBookings": [serialize_trainer_booking(b) for b in booking_rows],
             "analytics": compute_admin_analytics(cur, is_pg),
         }
+
+
+# ---------------------------------------------------------------------------
+# Module 5: Facilities Manager CRUD, Storage Upload & Ordering
+# ---------------------------------------------------------------------------
+
+def _facilities_response(cur, is_pg: bool, facility_row: dict[str, Any] | None = None) -> dict[str, Any]:
+    all_rows = db_fetchall(cur, is_pg, "SELECT * FROM facilities ORDER BY display_order ASC, created_at ASC")
+    all_ser = [serialize_facility(r) for r in all_rows]
+    res: dict[str, Any] = {
+        "adminFacilities": all_ser,
+        "facilities": [f for f in all_ser if f["isActive"]],
+    }
+    if facility_row is not None:
+        res["facility"] = serialize_facility(facility_row)
+    return res
+
+
+@app.post("/api/admin/facilities")
+def admin_create_facility(body: AdminFacilityRequest, _: str = Depends(require_admin)):
+    ensure_schema()
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Facility name is required.")
+    fid = str(uuid.uuid4())
+    now_iso = now_utc_iso()
+    hlist = _normalize_highlights(body.highlights)
+    with get_db() as (_, cur, is_pg):
+        db_exec(
+            cur,
+            is_pg,
+            """INSERT INTO facilities
+            (id, name, category, branch, description, highlights, timings, image_url, display_order, is_active, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                fid,
+                name,
+                body.category.strip() or "Training",
+                body.branch.strip() or "All Branches",
+                body.description.strip(),
+                _encode_highlights_for_db(cur, is_pg, hlist),
+                body.timings.strip() or "5:30 AM - 10:30 PM",
+                body.image_url.strip(),
+                int(body.display_order or 0),
+                bool(body.is_active),
+                now_iso,
+                now_iso,
+            ),
+        )
+        created = db_fetchone(cur, is_pg, "SELECT * FROM facilities WHERE id = ?", (fid,))
+        return _facilities_response(cur, is_pg, created)
+
+
+@app.patch("/api/admin/facilities/{facility_id}")
+def admin_update_facility(facility_id: str, body: AdminFacilityRequest, _: str = Depends(require_admin)):
+    ensure_schema()
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Facility name is required.")
+    now_iso = now_utc_iso()
+    hlist = _normalize_highlights(body.highlights)
+    with get_db() as (_, cur, is_pg):
+        existing = db_fetchone(cur, is_pg, "SELECT id FROM facilities WHERE id = ?", (facility_id,))
+        if not existing:
+            raise HTTPException(status_code=404, detail="Facility not found.")
+        db_exec(
+            cur,
+            is_pg,
+            """UPDATE facilities
+               SET name = ?, category = ?, branch = ?, description = ?, highlights = ?,
+                   timings = ?, image_url = ?, display_order = ?, is_active = ?, updated_at = ?
+               WHERE id = ?""",
+            (
+                name,
+                body.category.strip() or "Training",
+                body.branch.strip() or "All Branches",
+                body.description.strip(),
+                _encode_highlights_for_db(cur, is_pg, hlist),
+                body.timings.strip() or "5:30 AM - 10:30 PM",
+                body.image_url.strip(),
+                int(body.display_order or 0),
+                bool(body.is_active),
+                now_iso,
+                facility_id,
+            ),
+        )
+        updated = db_fetchone(cur, is_pg, "SELECT * FROM facilities WHERE id = ?", (facility_id,))
+        return _facilities_response(cur, is_pg, updated)
+
+
+@app.patch("/api/admin/facilities/{facility_id}/toggle")
+def admin_toggle_facility(facility_id: str, _: str = Depends(require_admin)):
+    ensure_schema()
+    now_iso = now_utc_iso()
+    with get_db() as (_, cur, is_pg):
+        row = db_fetchone(cur, is_pg, "SELECT * FROM facilities WHERE id = ?", (facility_id,))
+        if not row:
+            raise HTTPException(status_code=404, detail="Facility not found.")
+        next_active = not bool(row.get("is_active", True))
+        db_exec(
+            cur,
+            is_pg,
+            "UPDATE facilities SET is_active = ?, updated_at = ? WHERE id = ?",
+            (next_active, now_iso, facility_id),
+        )
+        updated = db_fetchone(cur, is_pg, "SELECT * FROM facilities WHERE id = ?", (facility_id,))
+        return _facilities_response(cur, is_pg, updated)
+
+
+@app.patch("/api/admin/facilities/{facility_id}/reorder")
+def admin_reorder_facility(facility_id: str, body: FacilityReorderRequest, _: str = Depends(require_admin)):
+    ensure_schema()
+    direction = (body.direction or "").strip().lower()
+    if direction not in {"up", "down"}:
+        raise HTTPException(status_code=400, detail="Direction must be 'up' or 'down'.")
+    now_iso = now_utc_iso()
+    with get_db() as (_, cur, is_pg):
+        rows = db_fetchall(cur, is_pg, "SELECT * FROM facilities ORDER BY display_order ASC, created_at ASC")
+        ids = [str(r["id"]) for r in rows]
+        if facility_id not in ids:
+            raise HTTPException(status_code=404, detail="Facility not found.")
+        idx = ids.index(facility_id)
+        swap_idx = idx - 1 if direction == "up" else idx + 1
+        if 0 <= swap_idx < len(ids):
+            rows[idx], rows[swap_idx] = rows[swap_idx], rows[idx]
+        for order_num, r in enumerate(rows, start=1):
+            db_exec(
+                cur,
+                is_pg,
+                "UPDATE facilities SET display_order = ?, updated_at = ? WHERE id = ?",
+                (order_num, now_iso, str(r["id"])),
+            )
+        return _facilities_response(cur, is_pg)
+
+
+@app.delete("/api/admin/facilities/{facility_id}")
+def admin_delete_facility(facility_id: str, _: str = Depends(require_admin)):
+    ensure_schema()
+    with get_db() as (_, cur, is_pg):
+        row = db_fetchone(cur, is_pg, "SELECT id FROM facilities WHERE id = ?", (facility_id,))
+        if not row:
+            raise HTTPException(status_code=404, detail="Facility not found.")
+        db_exec(cur, is_pg, "DELETE FROM facilities WHERE id = ?", (facility_id,))
+        return {"ok": True, **_facilities_response(cur, is_pg)}
 
 
 # ---------------------------------------------------------------------------

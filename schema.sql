@@ -272,3 +272,67 @@ CREATE POLICY "Admin upload trainer photos" ON storage.objects FOR ALL TO authen
 ALTER PUBLICATION supabase_realtime ADD TABLE public.club_alerts;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.products;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.trainer_bookings;
+
+-- ============================================================================
+-- Facilities Manager Module (Table, RLS, Storage, Realtime & Seed Data)
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS public.facilities (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    name text NOT NULL,
+    category text DEFAULT 'Training',
+    branch text DEFAULT 'All Branches',
+    description text DEFAULT '',
+    highlights text[] DEFAULT '{}',
+    timings text DEFAULT '5:30 AM - 10:30 PM',
+    image_url text DEFAULT '',
+    display_order integer DEFAULT 0,
+    is_active boolean DEFAULT true,
+    created_at timestamptz DEFAULT now(),
+    updated_at timestamptz DEFAULT now()
+);
+
+ALTER TABLE public.facilities ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public read active facilities" ON public.facilities;
+CREATE POLICY "Public read active facilities"
+    ON public.facilities FOR SELECT
+    USING (is_active = true);
+
+DROP POLICY IF EXISTS "Admin write facilities" ON public.facilities;
+CREATE POLICY "Admin write facilities"
+    ON public.facilities FOR ALL
+    TO authenticated
+    USING ((auth.jwt() ->> 'role') = 'admin' OR auth.role() = 'service_role')
+    WITH CHECK ((auth.jwt() ->> 'role') = 'admin' OR auth.role() = 'service_role');
+
+-- Public storage bucket for facility photos
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('facility-images', 'facility-images', true)
+ON CONFLICT (id) DO UPDATE SET public = true;
+
+DROP POLICY IF EXISTS "Public read facility images" ON storage.objects;
+CREATE POLICY "Public read facility images"
+    ON storage.objects FOR SELECT
+    USING (bucket_id = 'facility-images');
+
+DROP POLICY IF EXISTS "Admin upload facility images" ON storage.objects;
+CREATE POLICY "Admin upload facility images"
+    ON storage.objects FOR ALL
+    TO authenticated
+    USING (bucket_id = 'facility-images')
+    WITH CHECK (bucket_id = 'facility-images');
+
+-- Enable Realtime broadcasts for facilities
+ALTER PUBLICATION supabase_realtime ADD TABLE public.facilities;
+
+-- Seed existing facilities
+INSERT INTO public.facilities (id, name, category, branch, description, highlights, timings, image_url, display_order, is_active)
+VALUES
+    ('11111111-1111-4111-8111-000000000001', 'Cardio Zone', 'Cardio', 'All Branches', 'LifeFitness treadmills, Concept2 rowers, ski ergs, and curved treadmills with real-time heart rate telemetry.', ARRAY['18 Treadmills', '6 Concept2 Rowers', '4 SkiErgs', 'Curved Treadmills'], '5:30 AM - 10:30 PM', 'https://images.unsplash.com/photo-1576678927484-cc907957088c?w=600&auto=format&fit=crop&q=80', 1, true),
+    ('11111111-1111-4111-8111-000000000002', 'Free Weights & Strength', 'Training', 'All Branches', 'Calibrated steel plates, competition power racks, dumbbells up to 55kg, and isolateral plate-loaded lever machines.', ARRAY['4 Power Cages', '8 Olympic Benches', 'Dumbbells 2.5-55kg', 'Plate-Loaded Machines'], '5:30 AM - 10:30 PM', 'https://images.unsplash.com/photo-1534367507873-d2d7e24c797f?w=600&auto=format&fit=crop&q=80', 2, true),
+    ('11111111-1111-4111-8111-000000000003', 'Steam & Ice Bath Recovery', 'Recovery', 'Chennai', 'Accelerate muscular recovery, reduce inflammation, and reset the CNS with eucalyptus steam and 3°C cold plunge tubs.', ARRAY['Dual 3°C Ice Tubs', '12-Person Eucalyptus Steam Room', 'PRO+ Recovery Perk'], '6:00 AM - 10:00 PM', 'https://images.unsplash.com/photo-1507652313519-d4e9174996dd?w=600&auto=format&fit=crop&q=80', 3, true),
+    ('11111111-1111-4111-8111-000000000004', 'Functional Turf & Cross-Arena', 'Training', 'Bangalore', 'Sled pushes, battle ropes, plyo jump boxes, gymnastics rings, and kettlebells for athletic performance training.', ARRAY['Prowler Sleds', 'Battle Ropes', 'Plyo Jump Boxes', 'Slam Balls & Kettlebells'], '5:30 AM - 10:00 PM', 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=600&auto=format&fit=crop&q=80', 4, true),
+    ('11111111-1111-4111-8111-000000000005', 'Dedicated Women''s Studio', 'Studio', 'Chennai', 'Empowering private fitness zone with certified female coaches, pilates equipment, and full air conditioning.', ARRAY['Pilates Reformers', 'Certified Female Coaches', 'Light Dumbbells & Bands'], '6:00 AM - 9:30 PM', 'https://images.unsplash.com/photo-1518611012118-696072aa579a?w=600&auto=format&fit=crop&q=80', 5, true),
+    ('11111111-1111-4111-8111-000000000006', 'Protein Bar & Wellness Lounge', 'Amenities', 'All Branches', 'Post-workout isolate shakes, electrolyte smoothies, tender coconut water, and high-protein snack prep.', ARRAY['Cold-Pressed Bar', 'Whey Isolate Shakes', 'Blender Stations'], '6:00 AM - 10:00 PM', 'https://images.unsplash.com/photo-1550989460-0adf9ea622e2?w=600&auto=format&fit=crop&q=80', 6, true)
+ON CONFLICT (id) DO NOTHING;
