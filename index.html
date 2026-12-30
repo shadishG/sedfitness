@@ -9,8 +9,8 @@
     <meta name="description"
         content="SED FITNESS brings Olympic-grade strength training, certified personal coaches, group fitness classes, custom Indian diet plans, and steam & ice bath recovery to Chennai and Bengaluru.">
     <link rel="canonical" href="https://sedfitness.vercel.app/">
-    <link rel="icon" type="image/svg+xml"
-        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23f97316'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-size='26' font-weight='900'%3ESF%3C/text%3E%3C/svg%3E">
+    <link rel="icon" type="image/jpeg" href="/assets/logo.jpg">
+    <link rel="apple-touch-icon" href="/assets/logo.jpg">
     <!-- Open Graph / Social Sharing -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="SED FITNESS">
@@ -19,14 +19,14 @@
     <meta property="og:description"
         content="Strength training, certified coaches, group classes, Indian nutrition coaching, and cold plunge & steam recovery across Chennai and Bengaluru.">
     <meta property="og:image"
-        content="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1200&auto=format&fit=crop&q=80">
+        content="https://sedfitness.vercel.app/assets/logo.jpg">
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="SED FITNESS | Premium Fitness & Wellness Club">
     <meta name="twitter:description"
         content="Premium gyms in Chennai and Bengaluru with personal training, group classes, supplements, and ice bath recovery.">
     <meta name="twitter:image"
-        content="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1200&auto=format&fit=crop&q=80">
+        content="https://sedfitness.vercel.app/assets/logo.jpg">
     <!-- Structured Data (HealthClub) -->
     <script type="application/ld+json">
     {
@@ -34,7 +34,8 @@
         "@type": "HealthClub",
         "name": "SED FITNESS",
         "url": "https://sedfitness.vercel.app/",
-        "image": "https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=1200&auto=format&fit=crop&q=80",
+        "logo": "https://sedfitness.vercel.app/assets/logo.jpg",
+        "image": "https://sedfitness.vercel.app/assets/logo.jpg",
         "description": "Premium fitness and wellness clubs in Chennai and Bengaluru featuring strength training, certified coaches, group classes, Indian nutrition plans, and steam & ice bath recovery.",
         "priceRange": "₹999 - ₹4,499 / month",
         "areaServed": ["Chennai", "Bengaluru"],
@@ -232,10 +233,8 @@
                 <a href="/home"
                     class="flex items-center gap-2 2xl:gap-3 cursor-pointer flex-shrink-0 text-left focus:outline-none focus:ring-2 focus:ring-orange-500 rounded-xl p-1 min-w-0 max-w-[56vw] sm:max-w-none"
                     @click.prevent="switchTab('home')" aria-label="SED FITNESS Home">
-                    <div
-                        class="w-9 h-9 2xl:w-11 2xl:h-11 rounded-2xl bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center shadow-lg shadow-orange-500/30 transform hover:scale-105 transition motion-reduce:transition-none flex-shrink-0">
-                        <i class="fa-solid fa-dumbbell text-white text-base 2xl:text-xl"></i>
-                    </div>
+                    <img src="/assets/logo.jpg" alt="sedfitness logo" width="44" height="44" decoding="async"
+                        class="h-9 w-9 2xl:h-11 2xl:w-11 rounded-full object-contain bg-[#121417] ring-1 ring-orange-500/40 shadow-lg shadow-orange-500/20 transform hover:scale-105 transition motion-reduce:transition-none flex-shrink-0">
                     <div class="min-w-0">
                         <span class="text-lg sm:text-xl 2xl:text-2xl font-black tracking-wider text-white block leading-none">SED <span
                                 class="text-orange-500">FITNESS</span></span>
@@ -4021,10 +4020,8 @@
             <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
                 <div>
                     <div class="flex items-center gap-3 mb-4">
-                        <div
-                            class="w-8 h-8 rounded-lg bg-gradient-to-br from-orange-500 to-amber-500 flex items-center justify-center">
-                            <i class="fa-solid fa-dumbbell text-white text-sm"></i>
-                        </div>
+                        <img src="/assets/logo.jpg" alt="sedfitness logo" width="40" height="40" loading="lazy" decoding="async"
+                            class="h-10 w-10 rounded-full object-contain bg-[#121417] ring-1 ring-orange-500/40 flex-shrink-0">
                         <span class="text-xl font-black text-white">SED<span
                                 class="text-orange-500">FITNESS</span></span>
                     </div>
